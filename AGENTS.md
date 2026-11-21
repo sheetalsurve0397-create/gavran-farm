@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All farm data lives in the browser via `src/lib/farm/store.ts` (localStorage + useSyncExternalStore); no backend, so the app works offline.
+- Dashboard numbers come only from pure functions in `src/lib/farm/calc.ts` (covered by `calc.test.ts`); pages never compute totals inline, so every view stays consistent.
+- Entry popups are mounted once in `__root.tsx` and opened through `useForms()`, so any page can open any form.
+- Offline: `vite-plugin-pwa` generateSW limited to the client environment, writing `dist/client/sw.js`; the only registrar is `src/lib/pwa.ts`, which refuses dev/preview/iframe hosts.
+- Marathi text never gets letter-spacing or uppercase utilities; tracking breaks Devanagari conjuncts.

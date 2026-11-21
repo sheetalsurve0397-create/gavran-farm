@@ -1,0 +1,70 @@
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export type Tint = "green" | "amber" | "sky" | "lilac" | "rose";
+
+const TINT_BG: Record<Tint, string> = {
+  green: "bg-tint-green",
+  amber: "bg-tint-amber",
+  sky: "bg-tint-sky",
+  lilac: "bg-tint-lilac",
+  rose: "bg-tint-rose",
+};
+const TINT_INK: Record<Tint, string> = {
+  green: "text-tint-green-ink",
+  amber: "text-tint-amber-ink",
+  sky: "text-tint-sky-ink",
+  lilac: "text-tint-lilac-ink",
+  rose: "text-tint-rose-ink",
+};
+
+export function tintClasses(t: Tint) {
+  return { bg: TINT_BG[t], ink: TINT_INK[t] };
+}
+
+export function StatCard({ label, value, icon: Icon, tint, sub }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string }) {
+  const t = tintClasses(tint);
+  return (
+    <div className="relative overflow-hidden rounded-2xl border bg-card p-4 shadow-card">
+      <div className={cn("corner-blob opacity-70", t.bg)} />
+      <div className="relative flex items-start justify-between gap-2">
+        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", t.bg, t.ink)}>
+          <Icon className="size-[18px]" />
+        </span>
+      </div>
+      <div className="relative mt-4 truncate font-display text-[1.75rem] font-bold leading-none text-foreground">{value}</div>
+      {sub ? <div className="relative mt-1.5 truncate text-xs text-muted-foreground">{sub}</div> : null}
+    </div>
+  );
+}
+
+export function SectionHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  return (
+    <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+      <div className="min-w-0">
+        <h2 className="truncate font-display text-lg font-bold text-foreground">{title}</h2>
+        {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : null}
+      </div>
+      {right ? <div className="shrink-0 text-sm text-muted-foreground">{right}</div> : null}
+    </div>
+  );
+}
+
+export function Panel({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={cn("rounded-3xl border bg-card p-4 shadow-card", className)}>{children}</section>;
+}
+
+export function EmptyNote({ children }: { children: ReactNode }) {
+  return <p className="rounded-2xl border border-dashed bg-muted/60 p-4 text-center text-sm text-muted-foreground">{children}</p>;
+}
+
+export function PageTitle({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div className="mb-4">
+      <h1 className="font-display text-2xl font-bold text-primary">{title}</h1>
+      <p className="text-sm text-muted-foreground">{sub}</p>
+    </div>
+  );
+}

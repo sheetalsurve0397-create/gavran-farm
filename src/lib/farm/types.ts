@@ -1,0 +1,127 @@
+export type Batch = {
+  id: string;
+  name: string;
+  breed: string;
+  /** Date the batch arrived on the farm, YYYY-MM-DD */
+  startDate: string;
+  /** Bird age in days on startDate */
+  ageAtStartDays: number;
+  birdCount: number;
+  note: string;
+};
+
+export type DailyEntry = {
+  id: string;
+  date: string;
+  /** "" when not tied to a batch */
+  batchId: string;
+  eggs: number;
+  brokenEggs: number;
+  feedUsedKg: number;
+  mortality: number;
+  note: string;
+};
+
+export type FeedPurchase = {
+  id: string;
+  date: string;
+  feedType: string;
+  qtyKg: number;
+  ratePerKg: number;
+  total: number;
+  supplier: string;
+};
+
+export type Customer = {
+  id: string;
+  name: string;
+  phone: string;
+  village: string;
+};
+
+export type SaleItem = "eggs" | "birds" | "manure" | "other";
+
+export type Sale = {
+  id: string;
+  date: string;
+  /** "" for a walk-in cash sale */
+  customerId: string;
+  item: SaleItem;
+  /** "" unless item is birds */
+  batchId: string;
+  qty: number;
+  rate: number;
+  total: number;
+  paid: number;
+  note: string;
+};
+
+export type Payment = {
+  id: string;
+  date: string;
+  customerId: string;
+  amount: number;
+  note: string;
+};
+
+export type VaccineDose = {
+  id: string;
+  batchId: string;
+  name: string;
+  dueDate: string;
+  /** "" while pending */
+  doneDate: string;
+  note: string;
+};
+
+export type Settings = {
+  farmName: string;
+  village: string;
+  ownerName: string;
+};
+
+export type FarmData = {
+  version: 1;
+  settings: Settings;
+  batches: Batch[];
+  daily: DailyEntry[];
+  feedPurchases: FeedPurchase[];
+  customers: Customer[];
+  sales: Sale[];
+  payments: Payment[];
+  vaccines: VaccineDose[];
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  farmName: "माझा पोल्ट्री फार्म",
+  village: "मु. पो. वाडीकोतावडे",
+  ownerName: "",
+};
+
+export function emptyFarmData(): FarmData {
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    batches: [],
+    daily: [],
+    feedPurchases: [],
+    customers: [],
+    sales: [],
+    payments: [],
+    vaccines: [],
+  };
+}
+
+export const SALE_ITEM_LABELS: Record<SaleItem, string> = {
+  eggs: "अंडी",
+  birds: "पक्षी",
+  manure: "कोंबडी खत",
+  other: "इतर",
+};
+
+export const SALE_ITEM_UNITS: Record<SaleItem, string> = {
+  eggs: "नग",
+  birds: "पक्षी",
+  manure: "पोती",
+  other: "नग",
+};

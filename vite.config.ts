@@ -8,6 +8,41 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import type { Plugin, PluginOption } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+
+// Offline support: Workbox service worker generated into the client output only.
+// Registration happens solely in src/lib/pwa.ts (guarded against dev/preview).
+const pwaPlugins = (VitePWA({
+  outDir: "dist/client",
+  filename: "sw.js",
+  registerType: "autoUpdate",
+  injectRegister: null,
+  manifest: false,
+  includeAssets: ["favicon.png", "logo-mark.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"],
+  devOptions: { enabled: false },
+  workbox: {
+    navigateFallback: null,
+    cleanupOutdatedCaches: true,
+    globPatterns: ["**/*.{js,css,png,webp,svg,ico,webmanifest,woff2}"],
+    runtimeCaching: [
+      {
+        urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+        handler: "NetworkFirst",
+        options: { cacheName: "gavranfarm-pages", networkTimeoutSeconds: 4 },
+      },
+      {
+        urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com",
+        handler: "StaleWhileRevalidate",
+        options: { cacheName: "gavranfarm-fonts" },
+      },
+    ],
+  },
+}) as Plugin[]).map((p) => ({
+  ...p,
+  // Generate the worker once, from the browser build only
+  applyToEnvironment: (env: { name: string }) => env.name === "client",
+})) as PluginOption[];
 
 export default defineConfig({
   tanstackStart: {
@@ -15,4 +50,5 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  plugins: pwaPlugins,
 });

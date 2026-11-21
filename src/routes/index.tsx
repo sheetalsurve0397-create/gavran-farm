@@ -1,23 +1,119 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AlertTriangle, Bird, ChevronRight, Egg, HandCoins, Package, ShoppingCart, Wallet, Wheat } from "lucide-react";
+import { FarmBanner } from "@/components/farm/farm-banner";
+import { useForms } from "@/components/farm/forms-context";
+import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
+import { VaccineRow } from "@/components/farm/vaccine-list";
+import { eggsOn, eggStock, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
+import { formatDate } from "@/lib/farm/dates";
+import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
+import { useFarm } from "@/lib/farm/store";
+import { useToday } from "@/lib/farm/use-today";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "मुख्य | GavRanFarm" },
+      { name: "description", content: "आजचा फार्म आढावा: एकूण पक्षी, आजची अंडी, शिल्लक अंडी, खाद्य साठा आणि येणे बाकी." },
+      { property: "og:title", content: "मुख्य | GavRanFarm" },
+      { property: "og:description", content: "आजचा फार्म आढावा: एकूण पक्षी, आजची अंडी, शिल्लक अंडी, खाद्य साठा आणि येणे बाकी." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function QuickButton({ label, icon: Icon, onClick, tone }: { label: string; icon: typeof Egg; onClick: () => void; tone: string }) {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border bg-card px-2.5 py-3 text-left shadow-card transition-transform active:scale-[0.98]"
     >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+      <span className={`grid size-8 place-items-center rounded-xl ${tone}`}>
+        <Icon className="size-4" />
+      </span>
+      <span className="text-[15px] font-semibold leading-tight text-foreground">{label}</span>
+      <ChevronRight className="size-3.5 text-muted-foreground" />
+    </button>
+  );
+}
+
+function Home() {
+  const d = useFarm();
+  const today = useToday();
+  const { open } = useForms();
+  const reminders = today ? upcomingVaccines(d, today) : [];
+  const feed = feedStock(d);
+  const lowFeed = d.feedPurchases.length > 0 && feed < 50;
+
+  return (
+    <div className="grid gap-6">
+      <FarmBanner />
+
+      <section className="animate-rise" style={{ animationDelay: "60ms" }}>
+        <SectionHeader
+          title="आजचा फार्म आढावा"
+          sub="रोजचे काम, उपलब्ध साठा आणि महत्त्वाच्या सूचना"
+          right={<span className="font-display text-base font-semibold text-foreground">{today ? formatDate(today) : ""}</span>}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" />
+          <StatCard label="आजची अंडी" value={fmtNum(today ? eggsOn(d, today) : 0)} icon={Egg} tint="amber" />
+          <StatCard label="शिल्लक अंडी" value={fmtNum(eggStock(d))} icon={Package} tint="sky" />
+          <StatCard label="खाद्य शिल्लक" value={fmtKg(feed)} icon={Wheat} tint="green" />
+          <StatCard label="येणे बाकी" value={fmtRupee(pendingCredit(d))} icon={HandCoins} tint="lilac" />
+        </div>
+      </section>
+
+      {reminders.length > 0 || lowFeed ? (
+        <Panel className="border-gold/50">
+          <SectionHeader title="महत्त्वाच्या सूचना" sub="लसीकरण आणि साठ्याची आठवण" />
+          {lowFeed ? (
+            <div className="mb-2 flex items-center gap-3 rounded-2xl bg-tint-rose p-3 text-sm text-tint-rose-ink">
+              <AlertTriangle className="size-5 shrink-0" />
+              <span className="min-w-0 flex-1">खाद्य फक्त {fmtKg(feed)} शिल्लक आहे.</span>
+              <button type="button" className="font-bold underline" onClick={() => open("feed")}>
+                खरेदी नोंद
+              </button>
+            </div>
+          ) : null}
+          {reminders.length > 0 ? (
+            <ul className="divide-y">
+              {reminders.slice(0, 4).map((v) => (
+                <VaccineRow key={v.id} v={v} today={today} showBatch />
+              ))}
+            </ul>
+          ) : null}
+        </Panel>
+      ) : null}
+
+      <Panel>
+        <SectionHeader title="रोजच्या नोंदी · एक क्लिकमध्ये" sub="नोंद भरल्यानंतर माहिती आपोआप अपडेट होते." />
+        <div className="grid grid-cols-2 gap-3">
+          <QuickButton label="अंडी / खाद्य" icon={Egg} tone="bg-tint-amber text-tint-amber-ink" onClick={() => open("daily")} />
+          <QuickButton label="विक्री" icon={ShoppingCart} tone="bg-tint-green text-tint-green-ink" onClick={() => open("sale")} />
+          <QuickButton label="खाद्य खरेदी" icon={Wheat} tone="bg-tint-sky text-tint-sky-ink" onClick={() => open("feed")} />
+          <QuickButton label="जमा रक्कम" icon={Wallet} tone="bg-tint-lilac text-tint-lilac-ink" onClick={() => open("payment")} />
+        </div>
+      </Panel>
+
+      {d.batches.length === 0 ? (
+        <Panel className="bg-tint-green">
+          <p className="text-sm text-foreground">
+            सुरुवात करण्यासाठी तुमची पहिली बॅच जोडा. पक्षी संख्या आणि लसीकरण आठवण आपोआप तयार होतील.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => open("batch")} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+              + नवीन बॅच
+            </button>
+            <Link to="/more" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-primary">
+              बॅच पहा
+            </Link>
+          </div>
+        </Panel>
+      ) : null}
     </div>
   );
 }

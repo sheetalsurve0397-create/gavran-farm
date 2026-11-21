@@ -1,0 +1,117 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Bird, Egg, HandCoins, ShoppingCart, Syringe, Trash2, UserPlus, Wheat } from "lucide-react";
+import { useForms, type FormKind } from "@/components/farm/forms-context";
+import { EmptyNote, PageTitle, Panel, SectionHeader, tintClasses, type Tint } from "@/components/farm/ui-bits";
+import { formatDate } from "@/lib/farm/dates";
+import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
+import { farm, useFarm } from "@/lib/farm/store";
+import { SALE_ITEM_LABELS } from "@/lib/farm/types";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/entry")({
+  head: () => ({
+    meta: [
+      { title: "नोंद भरा | GavRanFarm" },
+      { name: "description", content: "अंडी, खाद्य, विक्री, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा." },
+      { property: "og:title", content: "नोंद भरा | GavRanFarm" },
+      { property: "og:description", content: "अंडी, खाद्य, विक्री, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: EntryPage,
+});
+
+const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tint: Tint }[] = [
+  { kind: "daily", label: "अंडी / खाद्य", sub: "रोजची अंडी, खाद्य वापर, मृत पक्षी", icon: Egg, tint: "amber" },
+  { kind: "sale", label: "विक्री", sub: "अंडी, पक्षी, खत विक्री व उधारी", icon: ShoppingCart, tint: "green" },
+  { kind: "feed", label: "खाद्य खरेदी", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
+  { kind: "payment", label: "जमा रक्कम", sub: "ग्राहकाकडून उधारी वसुली", icon: HandCoins, tint: "lilac" },
+  { kind: "batch", label: "नवीन बॅच", sub: "नवीन पक्षी आणले", icon: Bird, tint: "green" },
+  { kind: "customer", label: "नवीन ग्राहक", sub: "नाव, मोबाईल, गाव", icon: UserPlus, tint: "sky" },
+  { kind: "vaccine", label: "लसीकरण आठवण", sub: "लस / औषधाची तारीख", icon: Syringe, tint: "rose" },
+];
+
+type Item = { id: string; date: string; title: string; detail: string; remove: () => void; tint: Tint; icon: typeof Egg };
+
+function EntryPage() {
+  const d = useFarm();
+  const { open } = useForms();
+  const customerName = (id: string) => d.customers.find((c) => c.id === id)?.name ?? "रोख ग्राहक";
+
+  const items: Item[] = [
+    ...d.daily.map((e) => ({
+      id: e.id, date: e.date, title: `अंडी ${fmtNum(e.eggs)} · खाद्य ${fmtKg(e.feedUsedKg)}`,
+      detail: e.mortality ? `मृत पक्षी ${fmtNum(e.mortality)}` : "रोजची नोंद",
+      remove: () => farm.deleteDaily(e.id), tint: "amber" as Tint, icon: Egg,
+    })),
+    ...d.sales.map((s) => ({
+      id: s.id, date: s.date, title: `${SALE_ITEM_LABELS[s.item]} विक्री · ${fmtRupee(s.total)}`,
+      detail: `${customerName(s.customerId)}${s.total - s.paid > 0 ? ` · उधारी ${fmtRupee(s.total - s.paid)}` : ""}`,
+      remove: () => farm.deleteSale(s.id), tint: "green" as Tint, icon: ShoppingCart,
+    })),
+    ...d.feedPurchases.map((p) => ({
+      id: p.id, date: p.date, title: `खाद्य खरेदी · ${fmtKg(p.qtyKg)}`, detail: `${p.feedType} · ${fmtRupee(p.total)}`,
+      remove: () => farm.deleteFeedPurchase(p.id), tint: "sky" as Tint, icon: Wheat,
+    })),
+    ...d.payments.map((p) => ({
+      id: p.id, date: p.date, title: `जमा · ${fmtRupee(p.amount)}`, detail: customerName(p.customerId),
+      remove: () => farm.deletePayment(p.id), tint: "lilac" as Tint, icon: HandCoins,
+    })),
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 20);
+
+  return (
+    <div className="grid gap-5">
+      <PageTitle title="नोंद भरा" sub="कोणती नोंद भरायची ते निवडा" />
+      <div className="grid grid-cols-2 gap-3">
+        {TILES.map((t) => {
+          const c = tintClasses(t.tint);
+          return (
+            <button
+              key={t.kind}
+              type="button"
+              onClick={() => open(t.kind)}
+              className="relative overflow-hidden rounded-2xl border bg-card p-4 text-left shadow-card transition-transform active:scale-[0.98]"
+            >
+              <div className={cn("corner-blob opacity-60", c.bg)} />
+              <span className={cn("relative grid size-10 place-items-center rounded-xl", c.bg, c.ink)}>
+                <t.icon className="size-5" />
+              </span>
+              <div className="relative mt-3 font-display text-base font-bold">{t.label}</div>
+              <div className="relative text-xs text-muted-foreground">{t.sub}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      <Panel>
+        <SectionHeader title="अलीकडील नोंदी" sub="चुकीची नोंद असल्यास काढून पुन्हा भरा" />
+        {items.length === 0 ? (
+          <EmptyNote>अजून कोणतीही नोंद नाही. वरून पहिली नोंद भरा.</EmptyNote>
+        ) : (
+          <ul className="divide-y">
+            {items.map((it) => {
+              const c = tintClasses(it.tint);
+              return (
+                <li key={it.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                  <span className={cn("grid size-9 place-items-center rounded-xl", c.bg, c.ink)}>
+                    <it.icon className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{it.title}</div>
+                    <div className="truncate text-xs text-muted-foreground">{formatDate(it.date)} · {it.detail}</div>
+                  </div>
+                  <button type="button" aria-label="नोंद काढा" className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive" onClick={() => window.confirm("ही नोंद काढायची?") && it.remove()}>
+                    <Trash2 className="size-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}
