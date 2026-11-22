@@ -32,6 +32,12 @@ const pwaPlugins = (VitePWA({
         options: { cacheName: "gavranfarm-pages", networkTimeoutSeconds: 4 },
       },
       {
+        // Banner and other CDN-hosted media (immutable URLs)
+        urlPattern: ({ url }) => url.pathname.startsWith("/__l5e/assets-v1/"),
+        handler: "CacheFirst",
+        options: { cacheName: "gavranfarm-media" },
+      },
+      {
         urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com",
         handler: "StaleWhileRevalidate",
         options: { cacheName: "gavranfarm-fonts" },

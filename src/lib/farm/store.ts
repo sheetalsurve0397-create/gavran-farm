@@ -74,6 +74,11 @@ export function useFarm(): FarmData {
 const uid = () => crypto.randomUUID();
 
 type Without<T> = Omit<T, "id">;
+type Patch<T> = Partial<Omit<T, "id">>;
+
+function patchList<T extends { id: string }>(xs: T[], id: string, patch: Patch<T>): T[] {
+  return xs.map((x) => (x.id === id ? { ...x, ...patch } : x));
+}
 
 export const farm = {
   updateSettings(s: Partial<Settings>) {
@@ -95,6 +100,10 @@ export const farm = {
       : [];
     commit({ ...d, batches: [...d.batches, batch], vaccines: [...d.vaccines, ...doses] });
   },
+  updateBatch(id: string, p: Patch<Batch>) {
+    const d = load();
+    commit({ ...d, batches: patchList(d.batches, id, p) });
+  },
   deleteBatch(id: string) {
     const d = load();
     commit({
@@ -107,6 +116,10 @@ export const farm = {
     const d = load();
     commit({ ...d, daily: [...d.daily, { ...e, id: uid() }] });
   },
+  updateDaily(id: string, p: Patch<DailyEntry>) {
+    const d = load();
+    commit({ ...d, daily: patchList(d.daily, id, p) });
+  },
   deleteDaily(id: string) {
     const d = load();
     commit({ ...d, daily: d.daily.filter((x) => x.id !== id) });
@@ -114,6 +127,10 @@ export const farm = {
   addFeedPurchase(p: Without<FeedPurchase>) {
     const d = load();
     commit({ ...d, feedPurchases: [...d.feedPurchases, { ...p, id: uid() }] });
+  },
+  updateFeedPurchase(id: string, p: Patch<FeedPurchase>) {
+    const d = load();
+    commit({ ...d, feedPurchases: patchList(d.feedPurchases, id, p) });
   },
   deleteFeedPurchase(id: string) {
     const d = load();
@@ -124,6 +141,10 @@ export const farm = {
     const id = uid();
     commit({ ...d, customers: [...d.customers, { ...c, id }] });
     return id;
+  },
+  updateCustomer(id: string, p: Patch<Customer>) {
+    const d = load();
+    commit({ ...d, customers: patchList(d.customers, id, p) });
   },
   deleteCustomer(id: string) {
     const d = load();
@@ -138,6 +159,10 @@ export const farm = {
     const d = load();
     commit({ ...d, sales: [...d.sales, { ...s, id: uid() }] });
   },
+  updateSale(id: string, p: Patch<Sale>) {
+    const d = load();
+    commit({ ...d, sales: patchList(d.sales, id, p) });
+  },
   deleteSale(id: string) {
     const d = load();
     commit({ ...d, sales: d.sales.filter((x) => x.id !== id) });
@@ -146,6 +171,10 @@ export const farm = {
     const d = load();
     commit({ ...d, payments: [...d.payments, { ...p, id: uid() }] });
   },
+  updatePayment(id: string, p: Patch<Payment>) {
+    const d = load();
+    commit({ ...d, payments: patchList(d.payments, id, p) });
+  },
   deletePayment(id: string) {
     const d = load();
     commit({ ...d, payments: d.payments.filter((x) => x.id !== id) });
@@ -153,6 +182,10 @@ export const farm = {
   addVaccine(v: Without<VaccineDose>) {
     const d = load();
     commit({ ...d, vaccines: [...d.vaccines, { ...v, id: uid() }] });
+  },
+  updateVaccine(id: string, p: Patch<VaccineDose>) {
+    const d = load();
+    commit({ ...d, vaccines: patchList(d.vaccines, id, p) });
   },
   setVaccineDone(id: string, doneDate: string) {
     const d = load();

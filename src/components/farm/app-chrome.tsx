@@ -3,21 +3,22 @@ import { BarChart3, Home, Menu, Plus, UserRound, Wallet } from "lucide-react";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 bg-primary-deep text-primary-foreground">
-      <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">
-        <Link to="/" className="flex min-w-0 items-center gap-3">
-          <img src="/logo-mark.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-xl ring-1 ring-gold/40" />
+    <header className="sticky top-0 z-30 border-b border-gold/40 bg-card">
+      <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-2.5">
+        <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="GavRanFarm मुख्य पान">
+          <img src="/logo-mark.png" alt="GavRan Farm लोगो" width={48} height={48} className="size-12 shrink-0 rounded-full" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate font-brand text-xl font-bold tracking-wide">GavRanFarm</div>
-            <div className="truncate text-xs font-medium text-primary-foreground/75">
-              पोल्ट्री फार्म व्यवस्थापन
+            <div className="truncate font-brand text-[1.4rem] font-extrabold">
+              <span className="text-primary">GavRan</span>
+              <span className="text-gold-deep">Farm</span>
             </div>
+            <div className="truncate text-xs font-medium text-muted-foreground">पोल्ट्री फार्म व्यवस्थापन</div>
           </div>
         </Link>
         <Link
           to="/more"
           aria-label="प्रोफाइल आणि सेटिंग्ज"
-          className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-foreground/10 transition-colors hover:bg-primary-foreground/20"
+          className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary transition-colors hover:bg-accent"
         >
           <UserRound className="size-5" />
         </Link>

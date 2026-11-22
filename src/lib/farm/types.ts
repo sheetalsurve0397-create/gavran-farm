@@ -78,6 +78,7 @@ export type Settings = {
   farmName: string;
   village: string;
   ownerName: string;
+  phone: string;
 };
 
 export type FarmData = {
@@ -96,6 +97,7 @@ export const DEFAULT_SETTINGS: Settings = {
   farmName: "माझा पोल्ट्री फार्म",
   village: "मु. पो. वाडीकोतावडे",
   ownerName: "",
+  phone: "9922566472",
 };
 
 export function emptyFarmData(): FarmData {

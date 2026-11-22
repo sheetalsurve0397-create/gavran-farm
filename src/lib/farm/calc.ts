@@ -30,6 +30,10 @@ export function eggsOn(d: FarmData, date: string): number {
   return sum(d.daily.filter((e) => e.date === date).map((e) => e.eggs));
 }
 
+export function brokenOn(d: FarmData, date: string): number {
+  return sum(d.daily.filter((e) => e.date === date).map((e) => e.brokenEggs));
+}
+
 /** Good eggs collected (total minus broken) minus eggs sold */
 export function eggStock(d: FarmData): number {
   return (
