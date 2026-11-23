@@ -34,7 +34,14 @@ export function StatCard({ label, value, icon: Icon, tint, sub }: { label: strin
           <Icon className="size-[18px]" />
         </span>
       </div>
-      <div className="relative mt-4 truncate font-display text-[1.75rem] font-bold leading-none text-foreground">{value}</div>
+      <div
+        className={cn(
+          "relative mt-4 font-display font-bold leading-none text-foreground",
+          typeof value === "string" && value.length > 9 ? "text-xl leading-tight" : "truncate text-[1.75rem]",
+        )}
+      >
+        {value}
+      </div>
       {sub ? <div className="relative mt-1.5 truncate text-xs text-muted-foreground">{sub}</div> : null}
     </div>
   );

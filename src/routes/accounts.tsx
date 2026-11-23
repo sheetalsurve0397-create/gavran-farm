@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, HandCoins, Phone, ShoppingCart, Trash2, UserPlus } from "lucide-react";
+import { ChevronDown, HandCoins, Pencil, Phone, ShoppingCart, UserPlus } from "lucide-react";
+import { RowActions } from "@/components/farm/row-actions";
 import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
@@ -68,11 +69,11 @@ function Accounts() {
                   id: s.id, date: s.date,
                   text: `${SALE_ITEM_LABELS[s.item]} ${fmtNum(s.qty)} ${SALE_ITEM_UNITS[s.item]} × ₹${fmtNum(s.rate)}`,
                   amount: s.total - s.paid, sub: `एकूण ${fmtRupee(s.total)} · दिले ${fmtRupee(s.paid)}`,
-                  remove: () => farm.deleteSale(s.id),
+                  edit: () => open("sale", { editId: s.id }), remove: () => farm.deleteSale(s.id),
                 })),
                 ...d.payments.filter((p) => p.customerId === c.id).map((p) => ({
                   id: p.id, date: p.date, text: "जमा रक्कम", amount: -p.amount, sub: p.note,
-                  remove: () => farm.deletePayment(p.id),
+                  edit: () => open("payment", { editId: p.id }), remove: () => farm.deletePayment(p.id),
                 })),
               ].sort((a, b) => b.date.localeCompare(a.date));
               return (
@@ -96,6 +97,7 @@ function Accounts() {
                             <a href={`tel:${c.phone}`}><Phone />फोन</a>
                           </Button>
                         ) : null}
+                        <Button size="sm" variant="soft" onClick={() => open("customer", { editId: c.id })}><Pencil />संपादित करा</Button>
                         <Button size="sm" variant="ghost" className="text-destructive" onClick={() => window.confirm(`${c.name} आणि त्यांचे सर्व व्यवहार काढायचे?`) && farm.deleteCustomer(c.id)}>
                           काढा
                         </Button>
@@ -105,7 +107,7 @@ function Accounts() {
                       ) : (
                         <ul className="divide-y divide-border">
                           {ledger.map((l) => (
-                            <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 py-2">
+                            <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-2">
                               <div className="min-w-0">
                                 <div className="truncate text-sm font-medium">{l.text}</div>
                                 <div className="truncate text-xs text-muted-foreground">{formatDate(l.date)}{l.sub ? ` · ${l.sub}` : ""}</div>
@@ -113,9 +115,9 @@ function Accounts() {
                               <span className={cn("text-sm font-bold", l.amount > 0 ? "text-destructive" : "text-success")}>
                                 {l.amount > 0 ? "+" : "−"}{fmtRupee(Math.abs(l.amount))}
                               </span>
-                              <button type="button" aria-label="व्यवहार काढा" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:text-destructive" onClick={() => window.confirm("हा व्यवहार काढायचा?") && l.remove()}>
-                                <Trash2 className="size-4" />
-                              </button>
+                              <div className="col-span-2 flex justify-end">
+                                <RowActions onEdit={l.edit} onDelete={l.remove} confirmText="हा व्यवहार काढायचा?" />
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -136,15 +138,15 @@ function Accounts() {
         ) : (
           <ul className="divide-y">
             {cashSales.map((s) => (
-              <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 py-2.5">
+              <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-2.5">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold">{SALE_ITEM_LABELS[s.item]} {fmtNum(s.qty)} {SALE_ITEM_UNITS[s.item]}</div>
                   <div className="truncate text-xs text-muted-foreground">{formatDate(s.date)}</div>
                 </div>
                 <span className="text-sm font-bold">{fmtRupee(s.total)}</span>
-                <button type="button" aria-label="विक्री काढा" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:text-destructive" onClick={() => window.confirm("ही विक्री काढायची?") && farm.deleteSale(s.id)}>
-                  <Trash2 className="size-4" />
-                </button>
+                <div className="col-span-2 flex justify-end">
+                  <RowActions onEdit={() => open("sale", { editId: s.id })} onDelete={() => farm.deleteSale(s.id)} confirmText="ही विक्री काढायची?" />
+                </div>
               </li>
             ))}
           </ul>

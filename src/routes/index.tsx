@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Bird, ChevronRight, Egg, HandCoins, Package, ShoppingCart, Wallet, Wheat } from "lucide-react";
+import { AlertTriangle, Bird, ChevronRight, Egg, EggOff, HandCoins, Package, ShoppingCart, Wallet, Wheat } from "lucide-react";
 import { FarmBanner } from "@/components/farm/farm-banner";
 import { useForms } from "@/components/farm/forms-context";
 import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
 import { VaccineRow } from "@/components/farm/vaccine-list";
-import { eggsOn, eggStock, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
-import { formatDate } from "@/lib/farm/dates";
+import { brokenOn, eggsOn, eggStock, monthSummary, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
+import { formatDate, monthKey } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
@@ -64,6 +64,13 @@ function Home() {
           <StatCard label="शिल्लक अंडी" value={fmtNum(eggStock(d))} icon={Package} tint="sky" />
           <StatCard label="खाद्य शिल्लक" value={fmtKg(feed)} icon={Wheat} tint="green" />
           <StatCard label="येणे बाकी" value={fmtRupee(pendingCredit(d))} icon={HandCoins} tint="lilac" />
+          <StatCard
+            label="फुटलेली अंडी"
+            value={fmtNum(today ? brokenOn(d, today) : 0)}
+            icon={EggOff}
+            tint="rose"
+            sub={today ? `या महिन्यात ${fmtNum(monthSummary(d, monthKey(today)).brokenEggs)}` : "आज"}
+          />
         </div>
       </section>
 

@@ -1,4 +1,5 @@
-import { Check, Syringe, Trash2 } from "lucide-react";
+import { Check, Pencil, Syringe, Trash2 } from "lucide-react";
+import { useForms } from "./forms-context";
 import { toast } from "sonner";
 import { vaccineStatus, type VaccineStatus } from "@/lib/farm/calc";
 import { formatDate } from "@/lib/farm/dates";
@@ -16,6 +17,7 @@ const STATUS: Record<VaccineStatus, { label: string; cls: string }> = {
 
 export function VaccineRow({ v, today, showBatch = false, allowDelete = false }: { v: VaccineDose; today: string; showBatch?: boolean; allowDelete?: boolean }) {
   const d = useFarm();
+  const { open } = useForms();
   const status = today ? vaccineStatus(v, today) : "later";
   const s = STATUS[status];
   const batch = d.batches.find((b) => b.id === v.batchId);
@@ -48,6 +50,16 @@ export function VaccineRow({ v, today, showBatch = false, allowDelete = false }:
         >
           <Check className="size-4" />
         </button>
+        {allowDelete ? (
+          <button
+            type="button"
+            aria-label="संपादित करा"
+            onClick={() => open("vaccine", { editId: v.id })}
+            className="grid size-9 place-items-center rounded-xl bg-secondary text-secondary-foreground hover:bg-accent"
+          >
+            <Pencil className="size-4" />
+          </button>
+        ) : null}
         {allowDelete ? (
           <button
             type="button"

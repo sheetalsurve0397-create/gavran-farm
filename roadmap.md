@@ -6,8 +6,8 @@
 - [x] Offline PWA + icons
 - [x] Tests for calculations
 - [x] Vaccination reminders per batch (schedule by bird age, due/overdue on home, mark done)
-- [ ] Header wordmark GavRan (green) + Farm (gold), new circular logo + icons
-- [ ] New wooden/green banner as hero; remove location/calendar; editable owner name (+ phone) overlay bottom-right
-- [ ] Feed quantities in kg or grams (entry toggle + display)
-- [ ] Broken eggs metric on home + lists
-- [ ] Edit button on every saved record (batches, daily, feed, sales, payments, customers, vaccines)
+- [x] Header wordmark GavRan (green) + Farm (gold), new circular logo + icons
+- [x] New wooden/green banner as hero; remove location/calendar; editable owner name (+ phone) overlay bottom-right
+- [x] Feed quantities in kg or grams (entry toggle + display)
+- [x] Broken eggs metric on home + lists
+- [x] Edit button on every saved record (batches, daily, feed, sales, payments, customers, vaccines)

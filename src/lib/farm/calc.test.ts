@@ -61,3 +61,18 @@ describe("vaccination reminders", () => {
     expect(upcomingVaccines(d, "2026-11-21").map((x) => x.id)).toEqual(["late", "now", "soon"]);
   });
 });
+
+describe("feed units and broken eggs", () => {
+  it("grams entered are stored as kg", async () => {
+    const { toKg, fmtKg } = await import("./format");
+    expect(toKg(750, "g")).toBe(0.75);
+    expect(toKg(12, "kg")).toBe(12);
+    expect(fmtKg(12.5)).toBe("12 किलो 500 ग्रॅम");
+    expect(fmtKg(0.75)).toBe("750 ग्रॅम");
+  });
+
+  it("today's broken eggs counts only that date", async () => {
+    const { brokenOn } = await import("./calc");
+    expect(brokenOn(sample(), "2026-11-21")).toBe(6);
+  });
+});

@@ -1,7 +1,9 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Egg, Skull, Trash2, Wheat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Egg, EggOff, Skull, Wheat } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EggChart } from "@/components/farm/egg-chart";
+import { useForms } from "@/components/farm/forms-context";
+import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { lastNDaysEggs, monthSummary, totalBirds } from "@/lib/farm/calc";
 import { formatDate, marathiMonth, monthKey } from "@/lib/farm/dates";
@@ -41,6 +43,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 function Reports() {
   const d = useFarm();
   const today = useToday();
+  const { open } = useForms();
   const [ym, setYm] = useState("");
   useEffect(() => {
     if (today && !ym) setYm(monthKey(today));
@@ -109,14 +112,13 @@ function Reports() {
                     {e.batchId ? <span className="font-normal text-muted-foreground"> · {batchName(e.batchId)}</span> : null}
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><Egg className="size-3" />{fmtNum(e.eggs)}{e.brokenEggs ? ` (${fmtNum(e.brokenEggs)} फुटली)` : ""}</span>
+                    <span className="inline-flex items-center gap-1"><Egg className="size-3" />{fmtNum(e.eggs)}</span>
+                    {e.brokenEggs ? <span className="inline-flex items-center gap-1 text-tint-rose-ink"><EggOff className="size-3" />{fmtNum(e.brokenEggs)} फुटली</span> : null}
                     <span className="inline-flex items-center gap-1"><Wheat className="size-3" />{fmtKg(e.feedUsedKg)}</span>
                     {e.mortality ? <span className="inline-flex items-center gap-1 text-destructive"><Skull className="size-3" />{fmtNum(e.mortality)}</span> : null}
                   </div>
                 </div>
-                <button type="button" aria-label="नोंद काढा" className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive" onClick={() => window.confirm("ही नोंद काढायची?") && farm.deleteDaily(e.id)}>
-                  <Trash2 className="size-4" />
-                </button>
+                <RowActions onEdit={() => open("daily", { editId: e.id })} onDelete={() => farm.deleteDaily(e.id)} />
               </li>
             ))}
           </ul>
@@ -137,9 +139,7 @@ function Reports() {
                     {formatDate(p.date)} · {fmtRupee(p.total)}{p.supplier ? ` · ${p.supplier}` : ""}
                   </div>
                 </div>
-                <button type="button" aria-label="खरेदी काढा" className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive" onClick={() => window.confirm("ही खरेदी नोंद काढायची?") && farm.deleteFeedPurchase(p.id)}>
-                  <Trash2 className="size-4" />
-                </button>
+                <RowActions onEdit={() => open("feed", { editId: p.id })} onDelete={() => farm.deleteFeedPurchase(p.id)} confirmText="ही खरेदी नोंद काढायची?" />
               </li>
             ))}
           </ul>

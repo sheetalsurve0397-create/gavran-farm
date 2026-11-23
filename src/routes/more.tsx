@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bird, ChevronDown, Download, Plus, RotateCcw, Save, Syringe, Trash2, Upload } from "lucide-react";
+import { Bird, ChevronDown, Download, Pencil, Plus, RotateCcw, Save, Syringe, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useForms } from "@/components/farm/forms-context";
@@ -76,6 +76,9 @@ function Batches() {
                     <div className="h-full rounded-full bg-primary" style={{ width: `${vacc.length ? (done / vacc.length) * 100 : 0}%` }} />
                   </div>
                   <ChevronDown className={cn("size-4 transition-transform", isOpen && "rotate-180")} />
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <Button size="sm" variant="soft" onClick={() => open("batch", { editId: b.id })}><Pencil />संपादित करा</Button>
                 </div>
                 {isOpen ? (
                   <div className="mt-3 border-t pt-2">

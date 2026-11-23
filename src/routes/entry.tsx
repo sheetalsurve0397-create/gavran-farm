@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bird, Egg, HandCoins, ShoppingCart, Syringe, Trash2, UserPlus, Wheat } from "lucide-react";
+import { Bird, Egg, HandCoins, ShoppingCart, Syringe, UserPlus, Wheat } from "lucide-react";
+import { RowActions } from "@/components/farm/row-actions";
 import { useForms, type FormKind } from "@/components/farm/forms-context";
 import { EmptyNote, PageTitle, Panel, SectionHeader, tintClasses, type Tint } from "@/components/farm/ui-bits";
 import { formatDate } from "@/lib/farm/dates";
@@ -32,7 +33,7 @@ const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tin
   { kind: "vaccine", label: "लसीकरण आठवण", sub: "लस / औषधाची तारीख", icon: Syringe, tint: "rose" },
 ];
 
-type Item = { id: string; date: string; title: string; detail: string; remove: () => void; tint: Tint; icon: typeof Egg };
+type Item = { id: string; date: string; title: string; detail: string; edit: () => void; remove: () => void; tint: Tint; icon: typeof Egg };
 
 function EntryPage() {
   const d = useFarm();
@@ -42,21 +43,21 @@ function EntryPage() {
   const items: Item[] = [
     ...d.daily.map((e) => ({
       id: e.id, date: e.date, title: `अंडी ${fmtNum(e.eggs)} · खाद्य ${fmtKg(e.feedUsedKg)}`,
-      detail: e.mortality ? `मृत पक्षी ${fmtNum(e.mortality)}` : "रोजची नोंद",
-      remove: () => farm.deleteDaily(e.id), tint: "amber" as Tint, icon: Egg,
+      detail: [e.brokenEggs ? `फुटलेली ${fmtNum(e.brokenEggs)}` : "", e.mortality ? `मृत पक्षी ${fmtNum(e.mortality)}` : ""].filter(Boolean).join(" · ") || "रोजची नोंद",
+      edit: () => open("daily", { editId: e.id }), remove: () => farm.deleteDaily(e.id), tint: "amber" as Tint, icon: Egg,
     })),
     ...d.sales.map((s) => ({
       id: s.id, date: s.date, title: `${SALE_ITEM_LABELS[s.item]} विक्री · ${fmtRupee(s.total)}`,
       detail: `${customerName(s.customerId)}${s.total - s.paid > 0 ? ` · उधारी ${fmtRupee(s.total - s.paid)}` : ""}`,
-      remove: () => farm.deleteSale(s.id), tint: "green" as Tint, icon: ShoppingCart,
+      edit: () => open("sale", { editId: s.id }), remove: () => farm.deleteSale(s.id), tint: "green" as Tint, icon: ShoppingCart,
     })),
     ...d.feedPurchases.map((p) => ({
       id: p.id, date: p.date, title: `खाद्य खरेदी · ${fmtKg(p.qtyKg)}`, detail: `${p.feedType} · ${fmtRupee(p.total)}`,
-      remove: () => farm.deleteFeedPurchase(p.id), tint: "sky" as Tint, icon: Wheat,
+      edit: () => open("feed", { editId: p.id }), remove: () => farm.deleteFeedPurchase(p.id), tint: "sky" as Tint, icon: Wheat,
     })),
     ...d.payments.map((p) => ({
       id: p.id, date: p.date, title: `जमा · ${fmtRupee(p.amount)}`, detail: customerName(p.customerId),
-      remove: () => farm.deletePayment(p.id), tint: "lilac" as Tint, icon: HandCoins,
+      edit: () => open("payment", { editId: p.id }), remove: () => farm.deletePayment(p.id), tint: "lilac" as Tint, icon: HandCoins,
     })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -87,7 +88,7 @@ function EntryPage() {
       </div>
 
       <Panel>
-        <SectionHeader title="अलीकडील नोंदी" sub="चुकीची नोंद असल्यास काढून पुन्हा भरा" />
+        <SectionHeader title="अलीकडील नोंदी" sub="चुकीची नोंद असल्यास संपादित करा" />
         {items.length === 0 ? (
           <EmptyNote>अजून कोणतीही नोंद नाही. वरून पहिली नोंद भरा.</EmptyNote>
         ) : (
@@ -95,7 +96,7 @@ function EntryPage() {
             {items.map((it) => {
               const c = tintClasses(it.tint);
               return (
-                <li key={it.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                <li key={it.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 py-2.5">
                   <span className={cn("grid size-9 place-items-center rounded-xl", c.bg, c.ink)}>
                     <it.icon className="size-4" />
                   </span>
@@ -103,9 +104,9 @@ function EntryPage() {
                     <div className="truncate text-sm font-semibold">{it.title}</div>
                     <div className="truncate text-xs text-muted-foreground">{formatDate(it.date)} · {it.detail}</div>
                   </div>
-                  <button type="button" aria-label="नोंद काढा" className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive" onClick={() => window.confirm("ही नोंद काढायची?") && it.remove()}>
-                    <Trash2 className="size-4" />
-                  </button>
+                  <div className="col-start-2 flex justify-end">
+                    <RowActions onEdit={it.edit} onDelete={it.remove} />
+                  </div>
                 </li>
               );
             })}
