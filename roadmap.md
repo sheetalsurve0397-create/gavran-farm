@@ -11,3 +11,7 @@
 - [x] Feed quantities in kg or grams (entry toggle + display)
 - [x] Broken eggs metric on home + lists
 - [x] Edit button on every saved record (batches, daily, feed, sales, payments, customers, vaccines)
+- [ ] Customer reviews on home (submit → pending, approved list) + thank-you message
+- [ ] Farm login (owner sheetalsurve0397@gmail.com) dashboard: Manage Reviews (approve/delete, red pending badge), visitor count
+- [ ] Total Visitors counter in footer
+- [ ] मराठी/English switch for the whole app

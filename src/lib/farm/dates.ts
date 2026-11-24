@@ -46,9 +46,15 @@ export function formatMonthYear(s: string): string {
   return `${MONTHS[m - 1] ?? ""} ${y}`;
 }
 
-export function marathiMonth(ym: string): string {
+const EN_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** Full month name + year in the app language: "नोव्हेंबर 2026" / "November 2026" */
+export function marathiMonth(ym: string, lang: "mr" | "en" = "mr"): string {
   const [y, m] = parts(`${ym}-01`);
-  return `${MR_MONTHS[m - 1] ?? ""} ${y}`;
+  return `${(lang === "en" ? EN_MONTHS : MR_MONTHS)[m - 1] ?? ""} ${y}`;
 }
 
 export function monthKey(s: string): string {

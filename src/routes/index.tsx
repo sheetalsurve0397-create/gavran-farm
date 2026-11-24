@@ -3,6 +3,7 @@ import { AlertTriangle, Bird, ChevronRight, Egg, EggOff, HandCoins, Package, Sho
 import { FarmBanner } from "@/components/farm/farm-banner";
 import { useForms } from "@/components/farm/forms-context";
 import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
+import { ReviewsSection } from "@/components/site/reviews-section";
 import { VaccineRow } from "@/components/farm/vaccine-list";
 import { brokenOn, eggsOn, eggStock, monthSummary, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
 import { formatDate, monthKey } from "@/lib/farm/dates";
@@ -121,6 +122,8 @@ function Home() {
           </div>
         </Panel>
       ) : null}
+
+      <ReviewsSection />
     </div>
   );
 }

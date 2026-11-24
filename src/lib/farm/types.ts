@@ -127,3 +127,25 @@ export const SALE_ITEM_UNITS: Record<SaleItem, string> = {
   manure: "पोती",
   other: "नग",
 };
+
+export const SALE_ITEM_LABELS_EN: Record<SaleItem, string> = {
+  eggs: "Eggs",
+  birds: "Birds",
+  manure: "Chicken manure",
+  other: "Other",
+};
+
+export const SALE_ITEM_UNITS_EN: Record<SaleItem, string> = {
+  eggs: "pcs",
+  birds: "birds",
+  manure: "bags",
+  other: "pcs",
+};
+
+export function saleItemLabel(item: SaleItem, lang: "mr" | "en"): string {
+  return (lang === "en" ? SALE_ITEM_LABELS_EN : SALE_ITEM_LABELS)[item];
+}
+
+export function saleItemUnit(item: SaleItem, lang: "mr" | "en"): string {
+  return (lang === "en" ? SALE_ITEM_UNITS_EN : SALE_ITEM_UNITS)[item];
+}

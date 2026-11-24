@@ -17,6 +17,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
+import { SiteFooter } from "@/components/site/site-footer";
+import { supabase } from "@/integrations/supabase/client";
+import { useLang } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -134,19 +137,33 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  const lang = useLang();
   useEffect(() => {
     setupServiceWorker();
   }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      router.invalidate();
+      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <FormsProvider>
         <div className="min-h-dvh bg-background">
           <AppHeader />
-          <main className="mx-auto max-w-md px-4 pb-32 pt-4">
+          <main className="mx-auto max-w-md px-4 pb-4 pt-4">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
+          <SiteFooter />
           <BottomNav />
         </div>
         <FarmDialogs />
