@@ -1,0 +1,3 @@
+CREATE POLICY "Farm gallery viewing" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'farm-gallery');
+CREATE POLICY "Owner uploads farm photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'farm-gallery' AND public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "Owner removes farm photos" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'farm-gallery' AND public.has_role(auth.uid(), 'admin'));

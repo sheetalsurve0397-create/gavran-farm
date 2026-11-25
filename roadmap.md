@@ -14,4 +14,10 @@
 - [ ] Customer reviews on home (submit → pending, approved list) + thank-you message
 - [ ] Farm login (owner sheetalsurve0397@gmail.com) dashboard: Manage Reviews (approve/delete, red pending badge), visitor count
 - [ ] Total Visitors counter in footer
-- [ ] मराठी/English switch for the whole app
+- [ ] Marathi/Hindi/English dropdown and full interface translation
+- [ ] Contact replacement (awaiting actual new number; keep existing number meanwhile)
+- [ ] Home 7/30-day egg chart and typed feed stock tracker
+- [ ] Active/completed batches, weight, mortality, feed and accounts
+- [ ] Accounting totals, customer ledgers, invoice and monthly PDF downloads
+- [ ] Farm showcase gallery uploads and WhatsApp inquiry
+- [ ] End-to-end verification and saved version

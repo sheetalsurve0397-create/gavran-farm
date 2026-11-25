@@ -8,6 +8,13 @@
       "when": 1795491168119,
       "tag": "0000_reviews_visitors_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795571126829,
+      "tag": "0001_farm_gallery_access",
+      "breakpoints": true
     }
   ]
 }

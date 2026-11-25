@@ -105,3 +105,45 @@ export function lastNDaysEggs(d: FarmData, today: string, n = 7) {
     return { date, eggs: eggsOn(d, date) };
   });
 }
+
+/** Sale revenue less recorded feed and batch purchase costs (not cash flow). */
+export function accountingSummary(d: FarmData, ym?: string) {
+  const sales = d.sales.filter(x => !ym || monthKey(x.date) === ym);
+  const feed = d.feedPurchases.filter(x => !ym || monthKey(x.date) === ym);
+  const batches = d.batches.filter(x => !ym || monthKey(x.startDate) === ym);
+  const revenue = sum(sales.map(x => x.total));
+  const expenses = sum(feed.map(x => x.total)) + sum(batches.map(x => x.purchaseCost ?? 0));
+  return { revenue, expenses, profit: revenue - expenses };
+}
+export function customerLedger(d: FarmData, customerId: string) {
+  const sales = d.sales.filter(s => s.customerId === customerId);
+  const total = sum(sales.map(s => s.total));
+  const paid = sum(sales.map(s => s.paid)) + sum(d.payments.filter(p => p.customerId === customerId).map(p => p.amount));
+  return { total, paid, due: total - paid };
+}
+export function batchSummary(d: FarmData, batchId: string) {
+  const b = d.batches.find(b => b.id === batchId);
+  const entries = d.daily.filter(e => e.batchId === batchId);
+  const deaths = sum(entries.map(e => e.mortality));
+  const sales = d.sales.filter(s => s.batchId === batchId);
+  return { deaths, mortalityPct: b?.birdCount ? deaths / b.birdCount * 100 : 0,
+    feedKg: sum(entries.map(e => e.feedUsedKg)), eggs: sum(entries.map(e => e.eggs)),
+    revenue: sum(sales.map(s => s.total)), paid: sum(sales.map(s => s.paid)), purchaseCost: b?.purchaseCost ?? 0 };
+}
+export const FEED_TYPES = ["स्टार्टर", "फिनिशर", "मका", "लेयर खाद्य", "ग्रोवर खाद्य", "भरड", "इतर"] as const;
+function canonicalFeed(t: string) { return t === "चिक स्टार्टर" ? "स्टार्टर" : t; }
+export function feedStocks(d: FarmData) {
+  const types = Array.from(new Set([...FEED_TYPES, ...d.feedPurchases.map(p => canonicalFeed(p.feedType)), ...d.daily.map(e => canonicalFeed(e.feedType ?? "इतर"))]));
+  return types.map(type => {
+    const bought = sum(d.feedPurchases.filter(p => canonicalFeed(p.feedType) === type).map(p => p.qtyKg));
+    const used = sum(d.daily.filter(e => canonicalFeed(e.feedType ?? "इतर") === type).map(e => e.feedUsedKg));
+    const remaining = bought - used;
+    return { type, bought, used, remaining, percent: bought > 0 ? Math.max(0, Math.min(100, remaining / bought * 100)) : 0 };
+  });
+}
+export function eggPeriodSummary(d: FarmData, today: string, n: number) {
+  const rows = lastNDaysEggs(d, today, n);
+  const eggs = sum(rows.map(r => r.eggs));
+  const birds = totalBirds(d);
+  return { rows, eggs, layRate: birds > 0 ? Math.round(eggs / n / birds * 100) : 0 };
+}

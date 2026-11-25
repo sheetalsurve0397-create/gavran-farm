@@ -7,6 +7,9 @@ export type Batch = {
   /** Bird age in days on startDate */
   ageAtStartDays: number;
   birdCount: number;
+  status?: "active" | "completed";
+  avgWeightG?: number;
+  purchaseCost?: number;
   note: string;
 };
 
@@ -18,6 +21,7 @@ export type DailyEntry = {
   eggs: number;
   brokenEggs: number;
   feedUsedKg: number;
+  feedType?: string;
   mortality: number;
   note: string;
 };
@@ -95,7 +99,7 @@ export type FarmData = {
 
 export const DEFAULT_SETTINGS: Settings = {
   farmName: "माझा पोल्ट्री फार्म",
-  village: "मु. पो. वाडीकोतावडे",
+  village: "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा",
   ownerName: "",
   phone: "9922566472",
 };

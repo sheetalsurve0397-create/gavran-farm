@@ -57,7 +57,7 @@ describe("vaccination reminders", () => {
     const d = emptyFarmData();
     const v = (id: string, dueDate: string, doneDate = "") => ({ id, batchId: "b", name: id, dueDate, doneDate, note: "" });
     d.vaccines = [v("late", "2026-11-19"), v("now", "2026-11-21"), v("soon", "2026-11-24"), v("far", "2026-12-10"), v("done", "2026-11-20", "2026-11-20")];
-    expect(vaccineStatus(d.vaccines[0]!, "2026-11-21")).toBe("overdue");
+    expect(vaccineStatus(v("late", "2026-11-19"), "2026-11-21")).toBe("overdue");
     expect(upcomingVaccines(d, "2026-11-21").map((x) => x.id)).toEqual(["late", "now", "soon"]);
   });
 });
@@ -74,5 +74,38 @@ describe("feed units and broken eggs", () => {
   it("today's broken eggs counts only that date", async () => {
     const { brokenOn } = await import("./calc");
     expect(brokenOn(sample(), "2026-11-21")).toBe(6);
+  });
+});
+
+describe("extended summaries", () => {
+  it("keeps 7 and 30 day chart windows exact", async () => {
+    const { eggPeriodSummary } = await import("./calc");
+    expect(eggPeriodSummary(sample(), "2026-11-21", 7).rows).toHaveLength(7);
+    expect(eggPeriodSummary(sample(), "2026-11-21", 30).rows).toHaveLength(30);
+    expect(eggPeriodSummary(sample(), "2026-11-21", 7).eggs).toBe(250);
+  });
+  it("tracks starter, finisher and maize independently including grams", async () => {
+    const { feedStocks } = await import("./calc");
+    const d = sample();
+    d.feedPurchases = ["स्टार्टर", "फिनिशर", "मका"].map((feedType, i) => ({ id: String(i), feedType, date: "2026-11-21", qtyKg: 10, ratePerKg: 20, total: 200, supplier: "" }));
+    d.daily = [{ id: "d", date: "2026-11-21", batchId: "b1", eggs: 20, brokenEggs: 2, feedType: "स्टार्टर", feedUsedKg: 0.75, mortality: 0, note: "" }];
+    expect(feedStocks(d).find(x => x.type === "स्टार्टर")?.remaining).toBe(9.25);
+    expect(feedStocks(d).find(x => x.type === "फिनिशर")?.remaining).toBe(10);
+    expect(feedStocks(d).find(x => x.type === "मका")?.remaining).toBe(10);
+    expect(eggStock(d)).toBe(-82);
+  });
+  it("profit uses billed sales less recorded expenses, not cash collected", async () => {
+    const { accountingSummary } = await import("./calc");
+    expect(accountingSummary(sample())).toEqual({ revenue: 4700, expenses: 15000, profit: -10300 });
+  });
+  it("ledger paid includes later payments and matches dashboard credit", async () => {
+    const { customerLedger } = await import("./calc");
+    expect(customerLedger(sample(), "c1")).toEqual({ total: 700, paid: 350, due: 350 });
+  });
+  it("batch mortality counts deaths only, excluding birds sold", async () => {
+    const { batchSummary } = await import("./calc");
+    expect(batchSummary(sample(), "b1").mortalityPct).toBe(0.6);
+    expect(batchSummary(sample(), "b1").feedKg).toBe(82);
+    expect(batchSummary(sample(), "b2").mortalityPct).toBe(0);
   });
 });
