@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LogIn, Phone, Users } from "lucide-react";
+import { Images, LogIn, Phone, Users } from "lucide-react";
 import { fmtNum } from "@/lib/farm/format";
 import { useFarm } from "@/lib/farm/store";
 import { useT } from "@/lib/i18n";
@@ -31,6 +31,10 @@ export function SiteFooter() {
               {d.settings.phone}
             </a>
           ) : null}
+          <Link to="/showcase" className="inline-flex items-center gap-1 font-semibold text-primary">
+            <Images className="size-3.5" />
+            फार्म झलक व संपर्क
+          </Link>
           <Link to="/owner" className="inline-flex items-center gap-1 font-semibold text-primary">
             <LogIn className="size-3.5" />
             {t("फार्म लॉगिन", "Farm Login")}

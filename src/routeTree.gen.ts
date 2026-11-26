@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EntryRouteImport } from './routes/entry'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as ShowcaseRouteImport } from './routes/showcase'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +53,11 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShowcaseRoute = ShowcaseRouteImport.update({
+  id: '/showcase',
+  path: '/showcase',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   id: '/owner',
   path: '/owner',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/entry': typeof EntryRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
+  '/showcase': typeof ShowcaseRoute
   '/owner': typeof AuthenticatedOwnerRoute
 }
 export interface FileRoutesByTo {
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/entry': typeof EntryRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
+  '/showcase': typeof ShowcaseRoute
   '/owner': typeof AuthenticatedOwnerRoute
 }
 export interface FileRoutesById {
@@ -85,14 +93,30 @@ export interface FileRoutesById {
   '/entry': typeof EntryRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
+  '/showcase': typeof ShowcaseRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/accounts' | '/auth' | '/entry' | '/more' | '/reports' | '/owner'
+    | '/'
+    | '/accounts'
+    | '/auth'
+    | '/entry'
+    | '/more'
+    | '/reports'
+    | '/showcase'
+    | '/owner'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/accounts' | '/auth' | '/entry' | '/more' | '/reports' | '/owner'
+  to:
+    | '/'
+    | '/accounts'
+    | '/auth'
+    | '/entry'
+    | '/more'
+    | '/reports'
+    | '/showcase'
+    | '/owner'
   id:
     | '__root__'
     | '/'
@@ -102,6 +126,7 @@ export interface FileRouteTypes {
     | '/entry'
     | '/more'
     | '/reports'
+    | '/showcase'
     | '/_authenticated/owner'
   fileRoutesById: FileRoutesById
 }
@@ -113,6 +138,7 @@ export interface RootRouteChildren {
   EntryRoute: typeof EntryRoute
   MoreRoute: typeof MoreRoute
   ReportsRoute: typeof ReportsRoute
+  ShowcaseRoute: typeof ShowcaseRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -166,6 +192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/showcase': {
+      id: '/showcase'
+      path: '/showcase'
+      fullPath: '/showcase'
+      preLoaderRoute: typeof ShowcaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/owner': {
       id: '/_authenticated/owner'
       path: '/owner'
@@ -195,6 +228,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntryRoute: EntryRoute,
   MoreRoute: MoreRoute,
   ReportsRoute: ReportsRoute,
+  ShowcaseRoute: ShowcaseRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

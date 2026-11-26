@@ -1,20 +1,40 @@
 import { Link } from "@tanstack/react-router";
 import { BarChart3, Home, Menu, Plus, UserRound, Wallet } from "lucide-react";
+import { LANGS, setLang, useLang, type Lang } from "@/lib/i18n";
+
+function LangPicker() {
+  const lang = useLang();
+  return (
+    <select
+      data-no-translate
+      aria-label="भाषा / Language"
+      value={lang}
+      onChange={(e) => setLang(e.target.value as Lang)}
+      className="h-9 shrink-0 rounded-full border border-gold/50 bg-secondary px-3 text-sm font-semibold text-primary"
+    >
+      {LANGS.map((l) => (
+        <option key={l.id} value={l.id}>{l.label}</option>
+      ))}
+    </select>
+  );
+}
 
 export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-gold/40 bg-card">
       <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-2.5">
         <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="GavRanFarm मुख्य पान">
-          <img src="/logo-mark.png" alt="GavRan Farm लोगो" width={48} height={48} className="size-12 shrink-0 rounded-full" />
+          <img src="/logo-mark.png" alt="GavRan Farm लोगो" width={48} height={48} className="size-11 shrink-0 rounded-full" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate font-brand text-[1.4rem] font-extrabold">
+            <div className="truncate font-brand text-[1.25rem] font-extrabold">
               <span className="text-primary">GavRan</span>
               <span className="text-gold-deep">Farm</span>
             </div>
             <div className="truncate text-xs font-medium text-muted-foreground">पोल्ट्री फार्म व्यवस्थापन</div>
           </div>
         </Link>
+        <div className="flex shrink-0 items-center gap-2">
+        <LangPicker />
         <Link
           to="/more"
           aria-label="प्रोफाइल आणि सेटिंग्ज"
@@ -22,6 +42,7 @@ export function AppHeader() {
         >
           <UserRound className="size-5" />
         </Link>
+        </div>
       </div>
     </header>
   );

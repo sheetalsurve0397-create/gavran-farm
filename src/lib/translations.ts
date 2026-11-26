@@ -1,4 +1,14 @@
 export const translations: Record<string, readonly [string, string]> = {
+  "अंडी उत्पादन": ["Egg production", "अंडा उत्पादन"],
+  "या महिन्याचा हिशोब": ["This month's accounts", "इस महीने का हिसाब"],
+  "आमच्या फार्मचे फोटो आणि ऑर्डर": ["Photos of our farm and orders", "हमारे फार्म की तस्वीरें और ऑर्डर"],
+  "अजून फोटो नाहीत": ["No photos yet", "अभी कोई फोटो नहीं"],
+  "माहिती भरा, WhatsApp वर पाठवली जाईल": ["Fill details, it will be sent on WhatsApp", "जानकारी भरें, WhatsApp पर भेजी जाएगी"],
+  "तुमचे नाव": ["Your name", "आपका नाम"],
+  "संख्या": ["Quantity", "संख्या"],
+  "चौकशी पाठवा": ["Send inquiry", "पूछताछ भेजें"],
+  "संपर्क": ["Contact", "संपर्क"],
+  "भाषा / Language": ["Language", "भाषा"],
   "मुख्य": [
     "Home",
     "मुख्य"

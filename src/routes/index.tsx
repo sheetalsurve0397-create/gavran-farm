@@ -5,7 +5,9 @@ import { useForms } from "@/components/farm/forms-context";
 import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
 import { ReviewsSection } from "@/components/site/reviews-section";
 import { VaccineRow } from "@/components/farm/vaccine-list";
-import { brokenOn, eggsOn, eggStock, monthSummary, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
+import { EggChart } from "@/components/farm/egg-chart";
+import { useState } from "react";
+import { eggPeriodSummary, brokenOn, eggsOn, eggStock, monthSummary, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
 import { formatDate, monthKey } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { useFarm } from "@/lib/farm/store";
@@ -47,6 +49,8 @@ function Home() {
   const { open } = useForms();
   const reminders = today ? upcomingVaccines(d, today) : [];
   const feed = feedStock(d);
+  const [days, setDays] = useState<7 | 30>(7);
+  const period = today ? eggPeriodSummary(d, today, days) : null;
   const lowFeed = d.feedPurchases.length > 0 && feed < 50;
 
   return (
@@ -74,6 +78,23 @@ function Home() {
           />
         </div>
       </section>
+
+      <Panel>
+        <SectionHeader
+          title="अंडी उत्पादन"
+          sub={period ? `${fmtNum(period.eggs)} अंडी · ${period.layRate}%` : ""}
+          right={
+            <div className="flex gap-1 rounded-full bg-secondary p-1 text-xs font-semibold">
+              {([7, 30] as const).map((n) => (
+                <button key={n} type="button" onClick={() => setDays(n)} className={`rounded-full px-3 py-1 ${days === n ? "bg-primary text-primary-foreground" : "text-primary"}`}>
+                  {n === 7 ? "७ दिवस" : "३० दिवस"}
+                </button>
+              ))}
+            </div>
+          }
+        />
+        <EggChart data={(period?.rows ?? []).map((r) => ({ label: r.date.slice(8), eggs: r.eggs }))} />
+      </Panel>
 
       {reminders.length > 0 || lowFeed ? (
         <Panel className="border-gold/50">

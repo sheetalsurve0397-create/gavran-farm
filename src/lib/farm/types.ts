@@ -146,10 +146,10 @@ export const SALE_ITEM_UNITS_EN: Record<SaleItem, string> = {
   other: "pcs",
 };
 
-export function saleItemLabel(item: SaleItem, lang: "mr" | "en"): string {
+export function saleItemLabel(item: SaleItem, lang: "mr" | "hi" | "en"): string {
   return (lang === "en" ? SALE_ITEM_LABELS_EN : SALE_ITEM_LABELS)[item];
 }
 
-export function saleItemUnit(item: SaleItem, lang: "mr" | "en"): string {
+export function saleItemUnit(item: SaleItem, lang: "mr" | "hi" | "en"): string {
   return (lang === "en" ? SALE_ITEM_UNITS_EN : SALE_ITEM_UNITS)[item];
 }

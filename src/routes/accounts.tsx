@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, HandCoins, Pencil, Phone, ShoppingCart, UserPlus } from "lucide-react";
+import { ChevronDown, FileDown, HandCoins, Pencil, Phone, ShoppingCart, UserPlus } from "lucide-react";
 import { RowActions } from "@/components/farm/row-actions";
 import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
-import { customerBalance, pendingCredit } from "@/lib/farm/calc";
+import { accountingSummary, customerBalance, customerLedger, pendingCredit } from "@/lib/farm/calc";
+import { customerBillPdf, monthlyPdf } from "@/lib/farm/pdf";
+import { monthKey } from "@/lib/farm/dates";
+import { useToday } from "@/lib/farm/use-today";
 import { formatDate } from "@/lib/farm/dates";
 import { fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
@@ -31,6 +34,9 @@ function Accounts() {
   const { open } = useForms();
   const [expanded, setExpanded] = useState<string | null>(null);
   const customers = [...d.customers].sort((a, b) => customerBalance(d, b.id) - customerBalance(d, a.id));
+  const today = useToday();
+  const ym = today ? monthKey(today) : "";
+  const acc = accountingSummary(d, ym || undefined);
   const cashSales = d.sales.filter((s) => !s.customerId).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
   return (
@@ -54,6 +60,16 @@ function Accounts() {
           </button>
         </div>
       </section>
+
+      <Panel>
+        <SectionHeader title="या महिन्याचा हिशोब" sub={ym} />
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-2xl bg-tint-green p-2.5"><div className="text-xs text-muted-foreground">एकूण विक्री</div><div className="font-display font-bold">{fmtRupee(acc.revenue)}</div></div>
+          <div className="rounded-2xl bg-tint-rose p-2.5"><div className="text-xs text-muted-foreground">एकूण खर्च</div><div className="font-display font-bold">{fmtRupee(acc.expenses)}</div></div>
+          <div className="rounded-2xl bg-tint-amber p-2.5"><div className="text-xs text-muted-foreground">निव्वळ नफा</div><div className={cn("font-display font-bold", acc.profit < 0 && "text-destructive")}>{fmtRupee(acc.profit)}</div></div>
+        </div>
+        <Button className="mt-3 w-full" variant="soft" disabled={!ym} onClick={() => void monthlyPdf(d, ym)}><FileDown />मासिक हिशोब PDF</Button>
+      </Panel>
 
       <Panel>
         <SectionHeader title="ग्राहक खाती" sub="नावावर टॅप करून सर्व व्यवहार पहा" />
@@ -89,8 +105,15 @@ function Accounts() {
                   </button>
                   {isOpen ? (
                     <div className="mt-2 rounded-2xl bg-muted p-3">
+                      {(() => { const l = customerLedger(d, c.id); return (
+                        <div className="mb-2 grid grid-cols-3 gap-2 text-center text-xs">
+                          <div><div className="text-muted-foreground">एकूण बिल</div><div className="font-bold">{fmtRupee(l.total)}</div></div>
+                          <div><div className="text-muted-foreground">जमा</div><div className="font-bold text-success">{fmtRupee(l.paid)}</div></div>
+                          <div><div className="text-muted-foreground">येणे बाकी</div><div className="font-bold text-destructive">{fmtRupee(l.due)}</div></div>
+                        </div>); })()}
                       <div className="mb-2 flex flex-wrap gap-2">
-                        <Button size="sm" onClick={() => open("payment", { customerId: c.id })}>जमा नोंद</Button>
+                        <Button size="sm" onClick={() => open("payment", { customerId: c.id })}>रक्कम जमा करा</Button>
+                        <Button size="sm" variant="soft" onClick={() => void customerBillPdf(d, c.id)}><FileDown />PDF डाउनलोड करा</Button>
                         <Button size="sm" variant="soft" onClick={() => open("sale", { customerId: c.id })}>विक्री नोंद</Button>
                         {c.phone ? (
                           <Button size="sm" variant="soft" asChild>

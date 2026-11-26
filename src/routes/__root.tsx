@@ -19,7 +19,7 @@ import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
 import { SiteFooter } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
-import { useLang } from "@/lib/i18n";
+import { startDomTranslation, useLang } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -142,6 +142,7 @@ function RootComponent() {
   useEffect(() => {
     setupServiceWorker();
   }, []);
+  useEffect(() => startDomTranslation(), []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
