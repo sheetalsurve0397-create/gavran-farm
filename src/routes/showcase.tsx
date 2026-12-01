@@ -7,6 +7,7 @@ import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useFarm } from "@/lib/farm/store";
+import { listGalleryPhotos } from "@/lib/site/gallery.functions";
 
 const DESC = "GavRanFarm फार्मचे फोटो, ऑर्डर चौकशी, पत्ता आणि WhatsApp संपर्क.";
 export const Route = createFileRoute("/showcase")({
@@ -25,15 +26,7 @@ export const Route = createFileRoute("/showcase")({
 
 const BUCKET = "farm-gallery";
 
-async function loadPhotos() {
-  const { data, error } = await supabase.storage.from(BUCKET).list("", { limit: 50, sortBy: { column: "created_at", order: "desc" } });
-  if (error) throw error;
-  const names = (data ?? []).filter((f) => f.id).map((f) => f.name);
-  if (names.length === 0) return [];
-  const { data: urls, error: e2 } = await supabase.storage.from(BUCKET).createSignedUrls(names, 3600);
-  if (e2) throw e2;
-  return (urls ?? []).flatMap((u, i) => (u.signedUrl ? [{ name: names[i] ?? "", url: u.signedUrl }] : []));
-}
+const loadPhotos = () => listGalleryPhotos();
 
 function useIsOwner() {
   const [owner, setOwner] = useState(false);
