@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { emptyFarmData, type FarmData } from "./types";
+import { DEFAULT_SETTINGS, emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
 import type { Batch, Customer, DailyEntry, FeedPurchase, Payment, Sale, Settings, VaccineDose } from "./types";
 
@@ -9,13 +9,18 @@ let cache: FarmData | null = null;
 let serverSnapshot: FarmData | null = null;
 const listeners = new Set<() => void>();
 
+// The farm's old number is swapped for the current default; any other number the user typed is kept.
+function migrateSettings(s: FarmData["settings"]): FarmData["settings"] {
+  return s.phone === "9922566472" ? { ...s, phone: DEFAULT_SETTINGS.phone } : s;
+}
+
 function normalize(raw: unknown): FarmData {
   const base = emptyFarmData();
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Partial<FarmData>;
   return {
     version: 1,
-    settings: { ...base.settings, ...(r.settings ?? {}) },
+    settings: migrateSettings({ ...base.settings, ...(r.settings ?? {}) }),
     batches: Array.isArray(r.batches) ? r.batches : [],
     daily: Array.isArray(r.daily) ? r.daily : [],
     feedPurchases: Array.isArray(r.feedPurchases) ? r.feedPurchases : [],

@@ -14,13 +14,14 @@ async function savePdf(title: string, lines: Line[], file: string, d: FarmData) 
   const g = c.getContext("2d");
   if (!g) throw new Error("canvas unavailable");
   g.fillStyle = "#fffdf6"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#1f5a2e"; g.fillRect(0, 0, W, 190);
+  g.fillStyle = "#1f5a2e"; g.fillRect(0, 0, W, 200);
   g.fillStyle = "#ffffff"; g.font = "800 58px 'Baloo 2', Mukta, sans-serif";
   g.fillText("GavRan", M, 95);
   const gw = g.measureText("GavRan").width;
   g.fillStyle = "#e3b23c"; g.fillText("Farm", M + gw + 8, 95);
   g.fillStyle = "#ffffff"; g.font = "500 26px Mukta, sans-serif";
   g.fillText(`${d.settings.village} · मो. ${d.settings.phone}`, M, 145);
+  if (d.settings.upiId) g.fillText(`UPI: ${d.settings.upiId}`, M, 178);
   let y = 270;
   g.fillStyle = "#1f2a1f"; g.font = "700 42px Mukta, sans-serif"; g.fillText(title, M, y);
   y += 30;

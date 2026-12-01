@@ -31,6 +31,7 @@ export function SiteFooter() {
               {d.settings.phone}
             </a>
           ) : null}
+          {d.settings.upiId ? <span data-no-translate className="font-semibold text-primary">UPI: {d.settings.upiId}</span> : null}
           <Link to="/showcase" className="inline-flex items-center gap-1 font-semibold text-primary">
             <Images className="size-3.5" />
             फार्म झलक व संपर्क

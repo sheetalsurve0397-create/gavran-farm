@@ -537,13 +537,14 @@ function OwnerForm() {
   const d = useFarm();
   const [ownerName, setOwnerName] = useState(d.settings.ownerName);
   const [phone, setPhone] = useState(d.settings.phone);
+  const [upiId, setUpiId] = useState(d.settings.upiId);
   return (
     <Shell
       title="मालकाची माहिती"
       desc="बॅनरवर दिसणारे मालकाचे नाव आणि मोबाईल नंबर."
       submitLabel="जतन करा"
       onSubmit={() => {
-        farm.updateSettings({ ownerName: ownerName.trim(), phone: phone.trim() });
+        farm.updateSettings({ ownerName: ownerName.trim(), phone: phone.trim(), upiId: upiId.trim() });
         toast.success("माहिती जतन झाली");
         return true;
       }}
@@ -553,6 +554,9 @@ function OwnerForm() {
       </Field>
       <Field label="मो. नं.">
         <input className="field" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </Field>
+      <Field label="UPI ID">
+        <input className="field" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="name@okaxis" />
       </Field>
     </Shell>
   );

@@ -83,6 +83,7 @@ export type Settings = {
   village: string;
   ownerName: string;
   phone: string;
+  upiId: string;
 };
 
 export type FarmData = {
@@ -101,7 +102,8 @@ export const DEFAULT_SETTINGS: Settings = {
   farmName: "माझा पोल्ट्री फार्म",
   village: "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा",
   ownerName: "",
-  phone: "9922566472",
+  phone: "9185266472",
+  upiId: "sheetalsurve0397@okaxis",
 };
 
 export function emptyFarmData(): FarmData {
