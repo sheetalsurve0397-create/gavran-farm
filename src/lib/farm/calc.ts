@@ -6,6 +6,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /** Birds placed minus deaths minus birds sold */
 export function totalBirds(d: FarmData): number {
   return (
+    (d.settings.looseBirds ?? 0) +
     sum(d.batches.map((b) => b.birdCount)) -
     sum(d.daily.map((e) => e.mortality)) -
     sum(d.sales.filter((s) => s.item === "birds").map((s) => s.qty))
@@ -146,4 +147,25 @@ export function eggPeriodSummary(d: FarmData, today: string, n: number) {
   const eggs = sum(rows.map(r => r.eggs));
   const birds = totalBirds(d);
   return { rows, eggs, layRate: birds > 0 ? Math.round(eggs / n / birds * 100) : 0 };
+}
+
+export function batchKind(b: { kind?: "meat" | "egg" }): "meat" | "egg" {
+  return b.kind ?? "meat";
+}
+export function isBatchActive(b: { status?: "active" | "completed" }) {
+  return b.status !== "completed";
+}
+export function batchCounts(d: FarmData) {
+  const active = d.batches.filter(isBatchActive).length;
+  return { total: d.batches.length, active, completed: d.batches.length - active, looseBirds: d.settings.looseBirds ?? 0 };
+}
+export function filterBatches<T extends { status?: "active" | "completed" }>(list: T[], f: "active" | "completed" | "all"): T[] {
+  return f === "all" ? list : list.filter(b => (f === "active") === isBatchActive(b));
+}
+export function lastWeightG(b: { weights?: { date: string; g: number }[]; avgWeightG?: number }): number | undefined {
+  const w = b.weights ?? [];
+  return w.length ? w[w.length - 1]!.g : b.avgWeightG;
+}
+export function nextVaccine(d: FarmData, batchId: string) {
+  return d.vaccines.filter(v => v.batchId === batchId && !v.doneDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 }

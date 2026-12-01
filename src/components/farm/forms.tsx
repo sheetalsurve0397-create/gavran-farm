@@ -6,7 +6,7 @@ import { batchBirds, customerBalance, eggStock, feedStock } from "@/lib/farm/cal
 import { todayStr } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee, fromKg, toKg, type FeedUnit } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
-import { SALE_ITEM_LABELS, SALE_ITEM_UNITS, type SaleItem } from "@/lib/farm/types";
+import { BATCH_KIND_LABELS, type BatchKind, SALE_ITEM_LABELS, SALE_ITEM_UNITS, type SaleItem } from "@/lib/farm/types";
 import { cn } from "@/lib/utils";
 import { useForms, type FormKind } from "./forms-context";
 
@@ -127,7 +127,7 @@ function DailyForm() {
   const ex = preset.editId ? d.daily.find((x) => x.id === preset.editId) : undefined;
   const feed0 = fromKg(ex?.feedUsedKg ?? 0);
   const [date, setDate] = useState(ex?.date ?? todayStr());
-  const [batchId, setBatchId] = useState(ex ? ex.batchId : d.batches.length === 1 ? (d.batches[0]?.id ?? "") : "");
+  const [batchId, setBatchId] = useState(ex ? ex.batchId : preset.batchId ? preset.batchId : d.batches.length === 1 ? (d.batches[0]?.id ?? "") : "");
   const [eggs, setEggs] = useState(str(ex?.eggs));
   const [broken, setBroken] = useState(str(ex?.brokenEggs));
   const [feed, setFeed] = useState(feed0.value);
@@ -338,6 +338,7 @@ function BatchForm() {
   const [count, setCount] = useState(str(ex?.birdCount));
   const [note, setNote] = useState(ex?.note ?? "");
   const [withSchedule, setWithSchedule] = useState(true);
+  const [kind, setKind] = useState<BatchKind>(ex?.kind ?? "meat");
   return (
     <Shell
       title={ex ? "बॅच संपादित करा" : "नवीन बॅच"}
@@ -352,7 +353,7 @@ function BatchForm() {
           toast.error("पक्ष्यांची संख्या भरा");
           return false;
         }
-        const rec = { name: name.trim(), breed, startDate, ageAtStartDays: Math.max(0, Math.round(n(age))), birdCount: Math.round(n(count)), note };
+        const rec = { name: name.trim(), breed, startDate, ageAtStartDays: Math.max(0, Math.round(n(age))), birdCount: Math.round(n(count)), note, kind };
         if (ex) {
           farm.updateBatch(ex.id, rec);
           toast.success("बॅच अपडेट झाली");
@@ -366,6 +367,14 @@ function BatchForm() {
       <Field label="बॅचचे नाव">
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="उदा. बॅच १ - शेड A" autoFocus />
       </Field>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="बॅचचा प्रकार">
+        {(["meat", "egg"] as const).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+            className={cn("rounded-xl border px-2 py-2.5 text-sm font-semibold", kind === k ? "border-primary bg-tint-green text-primary" : "bg-background text-muted-foreground")}>
+            {BATCH_KIND_LABELS[k]}
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="जात">
           <select className="field" value={breed} onChange={(e) => setBreed(e.target.value)}>
@@ -562,7 +571,57 @@ function OwnerForm() {
   );
 }
 
+function WeightForm() {
+  const d = useFarm();
+  const { preset } = useForms();
+  const b = d.batches.find((x) => x.id === preset.batchId);
+  const [date, setDate] = useState(todayStr());
+  const [g, setG] = useState("");
+  return (
+    <Shell
+      title="वजन नोंद"
+      desc={b ? `${b.name} · सरासरी पक्ष्याचे वजन ग्रॅममध्ये` : ""}
+      onSubmit={() => {
+        if (!b || n(g) <= 0) {
+          toast.error("वजन भरा");
+          return false;
+        }
+        const weights = [...(b.weights ?? []), { date, g: Math.round(n(g)) }].sort((x, y) => x.date.localeCompare(y.date));
+        farm.updateBatch(b.id, { weights, avgWeightG: weights[weights.length - 1]!.g });
+        toast.success("वजन जतन झाले");
+        return true;
+      }}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="तारीख"><DateInput value={date} onChange={setDate} /></Field>
+        <Field label="सरासरी वजन (ग्रॅम)"><NumInput value={g} onChange={setG} step="1" autoFocus /></Field>
+      </div>
+    </Shell>
+  );
+}
+
+function LooseBirdsForm() {
+  const d = useFarm();
+  const [count, setCount] = useState(String(d.settings.looseBirds ?? 0));
+  return (
+    <Shell
+      title="बॅचमध्ये न जोडलेले पक्षी"
+      desc="फार्मवरील जे पक्षी कोणत्याही बॅचमध्ये नाहीत त्यांची संख्या. एकूण पक्ष्यांमध्ये मोजले जातात."
+      submitLabel="जतन करा"
+      onSubmit={() => {
+        farm.updateSettings({ looseBirds: Math.max(0, Math.round(n(count))) });
+        toast.success("माहिती जतन झाली");
+        return true;
+      }}
+    >
+      <Field label="पक्ष्यांची संख्या"><NumInput value={count} onChange={setCount} step="1" autoFocus /></Field>
+    </Shell>
+  );
+}
+
 const FORMS: Record<FormKind, () => ReactNode> = {
+  weight: WeightForm,
+  loose: LooseBirdsForm,
   daily: DailyForm,
   sale: SaleForm,
   feed: FeedForm,
@@ -579,7 +638,7 @@ export function FarmDialogs() {
   const Form = kind ? FORMS[kind] : null;
   return (
     <Dialog open={kind !== null} onOpenChange={(o) => !o && close()}>
-      <DialogContent>{Form ? <Form key={`${kind}-${preset.editId ?? "new"}-${preset.customerId ?? ""}`} /> : null}</DialogContent>
+      <DialogContent>{Form ? <Form key={`${kind}-${preset.editId ?? "new"}-${preset.customerId ?? ""}-${preset.batchId ?? ""}`} /> : null}</DialogContent>
     </Dialog>
   );
 }

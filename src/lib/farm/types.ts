@@ -1,3 +1,6 @@
+export type BatchKind = "meat" | "egg";
+export const BATCH_KIND_LABELS: Record<BatchKind, string> = { meat: "गावरान वजन बॅच", egg: "गावरान अंडी बॅच" };
+
 export type Batch = {
   id: string;
   name: string;
@@ -8,6 +11,10 @@ export type Batch = {
   ageAtStartDays: number;
   birdCount: number;
   status?: "active" | "completed";
+  /** "meat" = गावरान वजन बॅच, "egg" = गावरान अंडी बॅच; old batches without it count as meat */
+  kind?: BatchKind;
+  /** Weighings, oldest first; the last one is the batch's current weight */
+  weights?: { date: string; g: number }[];
   avgWeightG?: number;
   purchaseCost?: number;
   note: string;
@@ -84,6 +91,8 @@ export type Settings = {
   ownerName: string;
   phone: string;
   upiId: string;
+  /** Birds on the farm that belong to no batch */
+  looseBirds?: number;
 };
 
 export type FarmData = {

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-export type FormKind = "daily" | "sale" | "feed" | "batch" | "customer" | "payment" | "vaccine" | "owner";
+export type FormKind = "daily" | "sale" | "feed" | "batch" | "customer" | "payment" | "vaccine" | "owner" | "weight" | "loose";
 
 /** editId opens the form pre-filled to update that record instead of adding a new one */
 export type FormPreset = { customerId?: string; batchId?: string; editId?: string };

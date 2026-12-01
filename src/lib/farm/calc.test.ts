@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerBalance, eggStock, eggsOn, feedStock, pendingCredit, totalBirds, upcomingVaccines, vaccineStatus } from "./calc";
+import { batchCounts, filterBatches, lastWeightG, customerBalance, eggStock, eggsOn, feedStock, pendingCredit, totalBirds, upcomingVaccines, vaccineStatus } from "./calc";
 import { emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
 
@@ -107,5 +107,25 @@ describe("extended summaries", () => {
     expect(batchSummary(sample(), "b1").mortalityPct).toBe(0.6);
     expect(batchSummary(sample(), "b1").feedKg).toBe(82);
     expect(batchSummary(sample(), "b2").mortalityPct).toBe(0);
+  });
+});
+
+describe("batch management", () => {
+  it("counts total, active and completed batches", () => {
+    const d = sample();
+    d.batches[1]!.status = "completed";
+    expect(batchCounts(d)).toMatchObject({ total: 2, active: 1, completed: 1 });
+    expect(filterBatches(d.batches, "active").map(b => b.id)).toEqual(["b1"]);
+    expect(filterBatches(d.batches, "completed").map(b => b.id)).toEqual(["b2"]);
+    expect(filterBatches(d.batches, "all")).toHaveLength(2);
+  });
+  it("birds not in a batch add to total birds", () => {
+    const d = sample();
+    d.settings.looseBirds = 25;
+    expect(totalBirds(d)).toBe(25 + 800 - 3 - 10);
+  });
+  it("last weight is the newest weighing", () => {
+    expect(lastWeightG({ weights: [{ date: "2026-11-01", g: 400 }, { date: "2026-11-08", g: 650 }] })).toBe(650);
+    expect(lastWeightG({ avgWeightG: 300 })).toBe(300);
   });
 });
