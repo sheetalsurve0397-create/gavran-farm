@@ -1,17 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Bird, ChevronDown, Download, Pencil, Plus, RotateCcw, Save, Syringe, Trash2, Upload } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Download, Images, RotateCcw, Save, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useForms } from "@/components/farm/forms-context";
-import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
-import { VaccineRow } from "@/components/farm/vaccine-list";
+import { Batches } from "@/components/farm/batches";
+import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
-import { batchAgeDays, batchBirds } from "@/lib/farm/calc";
-import { formatDate, todayStr } from "@/lib/farm/dates";
-import { fmtNum } from "@/lib/farm/format";
+import { todayStr } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
-import { useToday } from "@/lib/farm/use-today";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/more")({
   head: () => ({
@@ -26,86 +21,6 @@ export const Route = createFileRoute("/more")({
   }),
   component: More,
 });
-
-function ageLabel(days: number) {
-  if (days < 0) return "अजून आले नाहीत";
-  const w = Math.floor(days / 7);
-  return w > 0 ? `${w} आठवडे ${days % 7} दिवस` : `${days} दिवस`;
-}
-
-function Batches() {
-  const d = useFarm();
-  const today = useToday();
-  const { open } = useForms();
-  const [expanded, setExpanded] = useState<string | null>(null);
-  return (
-    <Panel>
-      <SectionHeader
-        title="बॅच व्यवस्थापन"
-        sub="प्रत्येक बॅचचे पक्षी, वय आणि लसीकरण"
-        right={<Button size="sm" onClick={() => open("batch")}><Plus />नवीन बॅच</Button>}
-      />
-      {d.batches.length === 0 ? (
-        <EmptyNote>अजून बॅच नाही. "नवीन बॅच" दाबून पक्षी जोडा.</EmptyNote>
-      ) : (
-        <ul className="grid gap-3">
-          {d.batches.map((b) => {
-            const vacc = d.vaccines.filter((v) => v.batchId === b.id).sort((x, y) => x.dueDate.localeCompare(y.dueDate));
-            const done = vacc.filter((v) => v.doneDate).length;
-            const isOpen = expanded === b.id;
-            const alive = batchBirds(d, b.id);
-            return (
-              <li key={b.id} className="rounded-2xl border bg-background p-3">
-                <button type="button" onClick={() => setExpanded(isOpen ? null : b.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
-                  <span className="grid size-11 place-items-center rounded-xl bg-tint-green text-tint-green-ink"><Bird className="size-5" /></span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-display text-base font-bold">{b.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {b.breed} · {today ? ageLabel(batchAgeDays(b.startDate, b.ageAtStartDays, today)) : ""}
-                    </span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-display text-lg font-bold text-primary">{fmtNum(alive)}</span>
-                    <span className="block text-[11px] text-muted-foreground">/{fmtNum(b.birdCount)} पक्षी</span>
-                  </span>
-                </button>
-                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                  <Syringe className="size-3.5" />
-                  लसीकरण {done}/{vacc.length}
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${vacc.length ? (done / vacc.length) * 100 : 0}%` }} />
-                  </div>
-                  <ChevronDown className={cn("size-4 transition-transform", isOpen && "rotate-180")} />
-                </div>
-                <div className="mt-3 flex justify-end">
-                  <Button size="sm" variant="soft" onClick={() => open("batch", { editId: b.id })}><Pencil />संपादित करा</Button>
-                </div>
-                {isOpen ? (
-                  <div className="mt-3 border-t pt-2">
-                    <p className="text-xs text-muted-foreground">आल्याची तारीख: {formatDate(b.startDate)} · मृत/विकलेले: {fmtNum(b.birdCount - alive)}{b.note ? ` · ${b.note}` : ""}</p>
-                    {vacc.length === 0 ? (
-                      <p className="py-3 text-sm text-muted-foreground">या बॅचसाठी लसीकरण आठवण नाही.</p>
-                    ) : (
-                      <ul className="divide-y">
-                        {vacc.map((v) => <VaccineRow key={v.id} v={v} today={today} allowDelete />)}
-                      </ul>
-                    )}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button size="sm" variant="soft" onClick={() => open("vaccine", { batchId: b.id })}><Syringe />लस आठवण जोडा</Button>
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => window.confirm(`${b.name} बॅच काढायची? त्याची लसीकरण आठवणही जाईल.`) && farm.deleteBatch(b.id)}>
-                        <Trash2 />बॅच काढा
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Panel>
-  );
-}
 
 function SettingsForm() {
   const d = useFarm();
@@ -194,6 +109,7 @@ function More() {
   return (
     <div className="grid gap-5">
       <PageTitle title="अधिक" sub="बॅच, लसीकरण आणि सेटिंग्ज" />
+      <Button asChild variant="soft"><Link to="/showcase"><Images />फार्म झलक व संपर्क</Link></Button>
       <Batches />
       <SettingsForm />
       <Backup />

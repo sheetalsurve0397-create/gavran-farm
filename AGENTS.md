@@ -35,3 +35,4 @@ use the editor.
 - Entry popups are mounted once in `__root.tsx` and opened through `useForms()`, so any page can open any form.
 - Offline: `vite-plugin-pwa` generateSW limited to the client environment, writing `dist/client/sw.js`; the only registrar is `src/lib/pwa.ts`, which refuses dev/preview/iframe hosts.
 - Marathi text never gets letter-spacing or uppercase utilities; tracking breaks Devanagari conjuncts.
+- Batch management lives in a dedicated farm component mounted on More; completing or reopening only patches status, preserving every historical record.

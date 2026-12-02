@@ -15,9 +15,10 @@
 - [ ] Farm login (owner sheetalsurve0397@gmail.com) dashboard: Manage Reviews (approve/delete, red pending badge), visitor count
 - [ ] Total Visitors counter in footer
 - [ ] Marathi/Hindi/English dropdown and full interface translation
-- [ ] Contact replacement (awaiting actual new number; keep existing number meanwhile)
+- [x] Contact replacement: +91 9185266472 and UPI sheetalsurve0397@okaxis
 - [ ] Home 7/30-day egg chart and typed feed stock tracker
-- [ ] Active/completed batches, weight, mortality, feed and accounts
+- [x] Active/completed batches, weight, mortality, feed and accounts
+- [ ] Verify batch creation, weights, vaccination, completion/reopening and showcase navigation; save this update
 - [ ] Accounting totals, customer ledgers, invoice and monthly PDF downloads
 - [ ] Farm showcase gallery uploads and WhatsApp inquiry
 - [ ] End-to-end verification and saved version

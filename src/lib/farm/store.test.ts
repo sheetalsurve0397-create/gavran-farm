@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { farm } from "./store";
+import { emptyFarmData, type FarmData } from "./types";
+
+describe("batch lifecycle preserves records", () => {
+  beforeEach(() => {
+    const d = emptyFarmData();
+    d.batches = [{ id: "b", name: "My batch", breed: "गावरान", kind: "meat", startDate: "2026-12-01", ageAtStartDays: 1, birdCount: 100, note: "Keep me", weights: [{ date: "2026-12-01", g: 450 }] }];
+    d.daily = [{ id: "d", date: "2026-12-02", batchId: "b", eggs: 20, brokenEggs: 2, feedUsedKg: 0.75, mortality: 1, note: "Daily" }];
+    d.vaccines = [{ id: "v", batchId: "b", name: "Checkup", dueDate: "2026-12-03", doneDate: "", note: "Keep" }];
+    d.sales = [{ id: "s", date: "2026-12-02", batchId: "b", customerId: "", item: "birds", qty: 2, rate: 400, total: 800, paid: 800, note: "Sale" }];
+    farm.importJson(JSON.stringify(d));
+  });
+
+  it("completing changes only status, never deletes records", () => {
+    const before = JSON.parse(farm.exportJson()) as FarmData;
+    farm.updateBatch("b", { status: "completed" });
+    const after = JSON.parse(farm.exportJson()) as FarmData;
+    expect(after).toEqual({ ...before, batches: before.batches.map(b => ({ ...b, status: "completed" })) });
+    expect(JSON.parse(window.localStorage.getItem("gavranfarm:data:v1") ?? "null")).toEqual(after);
+  });
+
+  it("reopening restores active status and keeps every historical entry", () => {
+    const before = JSON.parse(farm.exportJson()) as FarmData;
+    farm.updateBatch("b", { status: "completed" });
+    farm.updateBatch("b", { status: "active" });
+    expect(JSON.parse(farm.exportJson())).toEqual({ ...before, batches: before.batches.map(b => ({ ...b, status: "active" })) });
+  });
+});

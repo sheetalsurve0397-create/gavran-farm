@@ -164,7 +164,7 @@ export function filterBatches<T extends { status?: "active" | "completed" }>(lis
 }
 export function lastWeightG(b: { weights?: { date: string; g: number }[]; avgWeightG?: number }): number | undefined {
   const w = b.weights ?? [];
-  return w.length ? w[w.length - 1]!.g : b.avgWeightG;
+  return w.at(-1)?.g ?? b.avgWeightG;
 }
 export function nextVaccine(d: FarmData, batchId: string) {
   return d.vaccines.filter(v => v.batchId === batchId && !v.doneDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];

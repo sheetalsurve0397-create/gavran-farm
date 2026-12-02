@@ -113,7 +113,9 @@ describe("extended summaries", () => {
 describe("batch management", () => {
   it("counts total, active and completed batches", () => {
     const d = sample();
-    d.batches[1]!.status = "completed";
+    const batch = d.batches[1];
+    if (!batch) throw new Error("Missing fixture batch");
+    batch.status = "completed";
     expect(batchCounts(d)).toMatchObject({ total: 2, active: 1, completed: 1 });
     expect(filterBatches(d.batches, "active").map(b => b.id)).toEqual(["b1"]);
     expect(filterBatches(d.batches, "completed").map(b => b.id)).toEqual(["b2"]);
@@ -123,9 +125,32 @@ describe("batch management", () => {
     const d = sample();
     d.settings.looseBirds = 25;
     expect(totalBirds(d)).toBe(25 + 800 - 3 - 10);
+    expect(batchCounts(d).looseBirds).toBe(25);
   });
   it("last weight is the newest weighing", () => {
     expect(lastWeightG({ weights: [{ date: "2026-11-01", g: 400 }, { date: "2026-11-08", g: 650 }] })).toBe(650);
     expect(lastWeightG({ avgWeightG: 300 })).toBe(300);
+    expect(lastWeightG({})).toBeUndefined();
+  });
+  it("supports meat and egg batches and treats old batches as meat", async () => {
+    const { batchKind } = await import("./calc");
+    expect(batchKind({})).toBe("meat");
+    expect(batchKind({ kind: "meat" })).toBe("meat");
+    expect(batchKind({ kind: "egg" })).toBe("egg");
+  });
+  it("adds arrival age to elapsed days", async () => {
+    const { batchAgeDays } = await import("./calc");
+    expect(batchAgeDays("2026-11-01", 10, "2026-11-21")).toBe(30);
+  });
+  it("finds the earliest unfinished vaccination without reordering saved records", async () => {
+    const { nextVaccine } = await import("./calc");
+    const d = sample();
+    d.vaccines = [
+      { id: "later", batchId: "b1", name: "Later", dueDate: "2026-12-10", doneDate: "", note: "" },
+      { id: "done", batchId: "b1", name: "Done", dueDate: "2026-11-01", doneDate: "2026-11-01", note: "" },
+      { id: "next", batchId: "b1", name: "Next", dueDate: "2026-12-02", doneDate: "", note: "" },
+    ];
+    expect(nextVaccine(d, "b1")?.id).toBe("next");
+    expect(d.vaccines.map(v => v.id)).toEqual(["later", "done", "next"]);
   });
 });

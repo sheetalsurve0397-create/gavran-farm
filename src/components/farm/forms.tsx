@@ -575,19 +575,25 @@ function WeightForm() {
   const d = useFarm();
   const { preset } = useForms();
   const b = d.batches.find((x) => x.id === preset.batchId);
-  const [date, setDate] = useState(todayStr());
-  const [g, setG] = useState("");
+  const editIndex = preset.editId === undefined ? undefined : Number(preset.editId);
+  const existing = editIndex === undefined ? undefined : b?.weights?.[editIndex];
+  const [date, setDate] = useState(existing?.date ?? todayStr());
+  const [g, setG] = useState(existing ? String(existing.g) : "");
   return (
     <Shell
-      title="वजन नोंद"
+      title={existing ? "वजन नोंद संपादित करा" : "वजन नोंद"}
+      submitLabel={existing ? UPDATE_LABEL : "नोंद जतन करा"}
       desc={b ? `${b.name} · सरासरी पक्ष्याचे वजन ग्रॅममध्ये` : ""}
       onSubmit={() => {
         if (!b || n(g) <= 0) {
           toast.error("वजन भरा");
           return false;
         }
-        const weights = [...(b.weights ?? []), { date, g: Math.round(n(g)) }].sort((x, y) => x.date.localeCompare(y.date));
-        farm.updateBatch(b.id, { weights, avgWeightG: weights[weights.length - 1]!.g });
+        const record = { date, g: Math.round(n(g)) };
+        const weights = (existing ? (b.weights ?? []).map((w, i) => i === editIndex ? record : w) : [...(b.weights ?? []), record]).sort((x, y) => x.date.localeCompare(y.date));
+        const latest = weights.at(-1);
+        if (!latest) return false;
+        farm.updateBatch(b.id, { weights, avgWeightG: latest.g });
         toast.success("वजन जतन झाले");
         return true;
       }}
