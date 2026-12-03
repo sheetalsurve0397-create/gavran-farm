@@ -23,26 +23,26 @@ export function tintClasses(t: Tint) {
   return { bg: TINT_BG[t], ink: TINT_INK[t] };
 }
 
-export function StatCard({ label, value, icon: Icon, tint, sub }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string }) {
+export function StatCard({ label, value, icon: Icon, tint, sub, featured }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string; featured?: boolean }) {
   const t = tintClasses(tint);
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card p-4 shadow-card">
-      <div className={cn("corner-blob opacity-70", t.bg)} />
+    <div className={cn("relative overflow-hidden rounded-2xl border p-4 shadow-card", featured ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card")}>
+      {featured ? null : <div className={cn("corner-blob opacity-70", t.bg)} />}
       <div className="relative flex items-start justify-between gap-2">
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", t.bg, t.ink)}>
+        <span className={cn("text-sm font-medium", featured ? "text-pine-foreground/80" : "text-muted-foreground")}>{label}</span>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : cn(t.bg, t.ink))}>
           <Icon className="size-[18px]" />
         </span>
       </div>
       <div
         className={cn(
-          "relative mt-4 font-display font-bold leading-none text-foreground",
+          "relative mt-4 font-display font-bold leading-none", featured ? "text-pine-foreground" : "text-foreground",
           typeof value === "string" && value.length > 9 ? "text-xl leading-tight" : "truncate text-[1.75rem]",
         )}
       >
         {value}
       </div>
-      {sub ? <div className="relative mt-1.5 truncate text-xs text-muted-foreground">{sub}</div> : null}
+      {sub ? <div className={cn("relative mt-1.5 truncate text-xs", featured ? "text-pine-foreground/75" : "text-muted-foreground")}>{sub}</div> : null}
     </div>
   );
 }

@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Bird, ChevronRight, Egg, EggOff, HandCoins, Package, ShoppingCart, Wallet, Wheat } from "lucide-react";
-import { FarmBanner } from "@/components/farm/farm-banner";
+import { AlertTriangle, BellRing, Bird, ChevronRight, Egg, EggOff, HandCoins, Package, ShoppingCart, Wallet, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
 import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
-import { ReviewsSection } from "@/components/site/reviews-section";
 import { VaccineRow } from "@/components/farm/vaccine-list";
 import { EggChart } from "@/components/farm/egg-chart";
 import { useState } from "react";
@@ -43,7 +41,10 @@ function QuickButton({ label, icon: Icon, onClick, tone }: { label: string; icon
   );
 }
 
+const FARM_TYPES = ["अंडी", "मांस", "हॅचरी / इनक्युबेटर", "मिश्रित"] as const;
+
 function Home() {
+  const [farmType, setFarmType] = useState<(typeof FARM_TYPES)[number]>("मिश्रित");
   const d = useFarm();
   const today = useToday();
   const { open } = useForms();
@@ -55,7 +56,26 @@ function Home() {
 
   return (
     <div className="grid gap-6">
-      <FarmBanner />
+      <section className="grid gap-3 animate-rise">
+        <h1 className="font-display text-xl font-bold text-foreground">नमस्कार, शेतकरी मित्रा 👋</h1>
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="फार्म प्रकार">
+          {FARM_TYPES.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={farmType === f}
+              onClick={() => setFarmType(f)}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${farmType === f ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card text-foreground"}`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-start gap-2.5 rounded-xl border border-alert-line bg-alert p-3 text-sm text-alert-ink">
+          <BellRing className="mt-0.5 size-4 shrink-0" />
+          <span><b>सूचना व आठवण</b> · {lowFeed ? `खाद्य फक्त ${fmtKg(feed)} शिल्लक आहे` : reminders.length > 0 ? `${fmtNum(reminders.length)} लसीकरण बाकी` : "लसीकरण आणि खाद्य साठा तपासा"}</span>
+        </div>
+      </section>
 
       <section className="animate-rise" style={{ animationDelay: "60ms" }}>
         <SectionHeader
@@ -63,8 +83,8 @@ function Home() {
           sub="रोजचे काम, उपलब्ध साठा आणि महत्त्वाच्या सूचना"
           right={<span className="font-display text-base font-semibold text-foreground">{today ? formatDate(today) : ""}</span>}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <StatCard featured label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" />
           <StatCard label="आजची अंडी" value={fmtNum(today ? eggsOn(d, today) : 0)} icon={Egg} tint="amber" />
           <StatCard label="शिल्लक अंडी" value={fmtNum(eggStock(d))} icon={Package} tint="sky" />
           <StatCard label="खाद्य शिल्लक" value={fmtKg(feed)} icon={Wheat} tint="green" />
@@ -144,7 +164,6 @@ function Home() {
         </Panel>
       ) : null}
 
-      <ReviewsSection />
     </div>
   );
 }

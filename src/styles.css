@@ -50,6 +50,12 @@
   --color-gold-foreground: var(--gold-foreground);
   --color-gold-deep: var(--gold-deep);
   --color-banner-green: var(--banner-green);
+  --color-pine: var(--pine);
+  --color-pine-foreground: var(--pine-foreground);
+  --color-card-line: var(--card-line);
+  --color-alert: var(--alert);
+  --color-alert-line: var(--alert-line);
+  --color-alert-ink: var(--alert-ink);
   --color-overlay: var(--overlay);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -85,7 +91,13 @@
 
 :root {
   --radius: 1rem;
-  --background: oklch(0.972 0.014 88);
+  --background: #F7F5EE;
+  --pine: #0E3A2A;
+  --pine-foreground: #FFFFFF;
+  --card-line: #EAE5D9;
+  --alert: #FEF6E7;
+  --alert-line: #F3D9A4;
+  --alert-ink: oklch(0.42 0.09 65);
   --foreground: oklch(0.24 0.03 160);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.24 0.03 160);
