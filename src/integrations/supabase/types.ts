@@ -14,10 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      early_access_leads: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          phone: string
+          plan: string
+          village: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          phone: string
+          plan: string
+          village?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+          plan?: string
+          village?: string
+        }
+        Relationships: []
+      }
+      farm_data: {
+        Row: {
+          data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       owner_emails: {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
@@ -36,6 +84,7 @@ export type Database = {
           rating: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string
@@ -61,6 +110,7 @@ export type Database = {
           id: number
           visitors: number
         }
+        ComputedFields: never
         Insert: {
           id: number
           visitors?: number
@@ -77,6 +127,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -94,7 +145,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_visitor_count: { Args: never; Returns: number }
+      get_visitor_count: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -102,7 +153,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      record_visit: { Args: never; Returns: number }
+      record_visit: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"

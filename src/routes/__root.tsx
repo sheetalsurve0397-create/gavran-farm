@@ -20,6 +20,7 @@ import { FarmDialogs } from "@/components/farm/forms";
 import { SiteFooter } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { startDomTranslation, useLang } from "@/lib/i18n";
+import { startCloudSync } from "@/lib/farm/cloud-sync";
 
 function NotFoundComponent() {
   return (
@@ -143,6 +144,7 @@ function RootComponent() {
     setupServiceWorker();
   }, []);
   useEffect(() => startDomTranslation(), []);
+  useEffect(() => startCloudSync(), []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);

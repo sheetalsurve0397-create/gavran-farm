@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS, emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
-import type { Batch, Customer, DailyEntry, FeedPurchase, Payment, Sale, Settings, VaccineDose } from "./types";
+import type { Batch, Customer, Hatch, DailyEntry, FeedPurchase, Payment, Sale, Settings, VaccineDose } from "./types";
 
 const STORAGE_KEY = "gavranfarm:data:v1";
 
@@ -28,6 +28,7 @@ function normalize(raw: unknown): FarmData {
     sales: Array.isArray(r.sales) ? r.sales : [],
     payments: Array.isArray(r.payments) ? r.payments : [],
     vaccines: Array.isArray(r.vaccines) ? r.vaccines : [],
+    hatches: Array.isArray(r.hatches) ? r.hatches : [],
   };
 }
 
@@ -42,7 +43,15 @@ function load(): FarmData {
   return cache;
 }
 
-function commit(next: FarmData) {
+const changeListeners = new Set<(fromCloud: boolean) => void>();
+
+/** Notified after every save; fromCloud is true when the change came from the account copy. */
+export function onFarmChange(cb: (fromCloud: boolean) => void) {
+  changeListeners.add(cb);
+  return () => void changeListeners.delete(cb);
+}
+
+function commit(next: FarmData, fromCloud = false) {
   cache = next;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -50,6 +59,7 @@ function commit(next: FarmData) {
     // storage full or blocked: keep the in-memory copy
   }
   listeners.forEach((l) => l());
+  changeListeners.forEach((l) => l(fromCloud));
 }
 
 function subscribe(cb: () => void) {
@@ -199,6 +209,26 @@ export const farm = {
   deleteVaccine(id: string) {
     const d = load();
     commit({ ...d, vaccines: d.vaccines.filter((x) => x.id !== id) });
+  },
+  addHatch(h: Without<Hatch>) {
+    const d = load();
+    commit({ ...d, hatches: [...d.hatches, { ...h, id: uid() }] });
+  },
+  updateHatch(id: string, p: Patch<Hatch>) {
+    const d = load();
+    commit({ ...d, hatches: patchList(d.hatches, id, p) });
+  },
+  deleteHatch(id: string) {
+    const d = load();
+    commit({ ...d, hatches: d.hatches.filter((x) => x.id !== id) });
+  },
+  /** Current data, for the account sync. */
+  snapshot(): FarmData {
+    return load();
+  },
+  /** Replace local data with the copy saved in the farmer's account. */
+  replaceFromCloud(raw: unknown) {
+    commit(normalize(raw), true);
   },
   exportJson(): string {
     return JSON.stringify(load(), null, 2);

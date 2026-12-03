@@ -105,6 +105,16 @@ export type FarmData = {
   sales: Sale[];
   payments: Payment[];
   vaccines: VaccineDose[];
+  hatches: Hatch[];
+};
+
+/** One incubator run: eggs set on a date and how many chicks hatched. */
+export type Hatch = {
+  id: string;
+  setDate: string;
+  eggsSet: number;
+  hatched: number;
+  note: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -126,6 +136,7 @@ export function emptyFarmData(): FarmData {
     sales: [],
     payments: [],
     vaccines: [],
+    hatches: [],
   };
 }
 
