@@ -29,6 +29,13 @@
       "when": 1796264783099,
       "tag": "0003_farm_data_and_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796367515134,
+      "tag": "0004_tighten_early_access_insert",
+      "breakpoints": true
     }
   ]
 }
