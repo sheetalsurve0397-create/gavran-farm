@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, Images, RotateCcw, Save, Upload } from "lucide-react";
+import { Download, FlaskConical, Images, RotateCcw, Save, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AccountSync } from "@/components/farm/account-sync";
 import { Batches } from "@/components/farm/batches";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ function Backup() {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <Panel>
-      <SectionHeader title="डेटा बॅकअप" sub="सर्व नोंदी याच फोनमध्ये साठवल्या जातात. वेळोवेळी बॅकअप घ्या." />
+      <SectionHeader title="डेटा बॅकअप" sub="नोंदी या फोनमध्ये आणि लॉगिन असल्यास तुमच्या खात्यात साठवल्या जातात." />
       <div className="grid grid-cols-2 gap-3">
         <Button
           variant="soft"
@@ -109,7 +110,11 @@ function More() {
   return (
     <div className="grid gap-5">
       <PageTitle title="अधिक" sub="बॅच, लसीकरण आणि सेटिंग्ज" />
-      <Button asChild variant="soft"><Link to="/showcase"><Images />फार्म झलक व संपर्क</Link></Button>
+      <AccountSync />
+      <div className="grid grid-cols-2 gap-2">
+        <Button asChild variant="soft"><Link to="/showcase"><Images />फार्म झलक</Link></Button>
+        <Button asChild variant="soft"><Link to="/lab"><FlaskConical />फार्म लॅब</Link></Button>
+      </div>
       <Batches />
       <SettingsForm />
       <Backup />

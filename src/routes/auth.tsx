@@ -42,11 +42,16 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    const go = () => {
+      const next = sessionStorage.getItem("gavranfarm:after-login");
+      sessionStorage.removeItem("gavranfarm:after-login");
+      navigate({ to: next === "/more" ? "/more" : "/owner", replace: true });
+    };
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/owner", replace: true });
+      if (data.session) go();
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) navigate({ to: "/owner", replace: true });
+      if (event === "SIGNED_IN" && session) go();
     });
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
@@ -79,7 +84,7 @@ function AuthPage() {
 
   return (
     <div className="grid gap-4">
-      <PageTitle title={t("फार्म लॉगिन", "Farm Login")} sub={t("फक्त फार्म मालकासाठी", "For the farm owner only")} />
+      <PageTitle title={t("फार्म लॉगिन", "Farm Login")} sub={t("तुमच्या नोंदी खात्यात सुरक्षित ठेवा", "Keep your records safe in your account")} />
       <Panel>
         <div className="grid gap-2">
           <Button type="button" variant="outline" className="h-11 border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#FFFFFF]" onClick={() => oauth("google")}>

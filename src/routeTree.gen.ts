@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EntryRouteImport } from './routes/entry'
+import { Route as LabRouteImport } from './routes/lab'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ShowcaseRouteImport } from './routes/showcase'
@@ -43,6 +44,11 @@ const EntryRoute = EntryRouteImport.update({
   path: '/entry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MoreRoute = MoreRouteImport.update({
   id: '/more',
   path: '/more',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/accounts': typeof AccountsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
+  '/lab': typeof LabRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AccountsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
+  '/lab': typeof LabRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/accounts': typeof AccountsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
+  '/lab': typeof LabRoute
   '/more': typeof MoreRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/auth'
     | '/entry'
+    | '/lab'
     | '/more'
     | '/reports'
     | '/showcase'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/auth'
     | '/entry'
+    | '/lab'
     | '/more'
     | '/reports'
     | '/showcase'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/auth'
     | '/entry'
+    | '/lab'
     | '/more'
     | '/reports'
     | '/showcase'
@@ -136,6 +148,7 @@ export interface RootRouteChildren {
   AccountsRoute: typeof AccountsRoute
   AuthRoute: typeof AuthRoute
   EntryRoute: typeof EntryRoute
+  LabRoute: typeof LabRoute
   MoreRoute: typeof MoreRoute
   ReportsRoute: typeof ReportsRoute
   ShowcaseRoute: typeof ShowcaseRoute
@@ -176,6 +189,13 @@ declare module '@tanstack/react-router' {
       path: '/entry'
       fullPath: '/entry'
       preLoaderRoute: typeof EntryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/more': {
@@ -226,6 +246,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountsRoute: AccountsRoute,
   AuthRoute: AuthRoute,
   EntryRoute: EntryRoute,
+  LabRoute: LabRoute,
   MoreRoute: MoreRoute,
   ReportsRoute: ReportsRoute,
   ShowcaseRoute: ShowcaseRoute,

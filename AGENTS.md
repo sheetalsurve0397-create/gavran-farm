@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- All farm data lives in the browser via `src/lib/farm/store.ts` (localStorage + useSyncExternalStore); no backend, so the app works offline.
+- Farm data works offline from the browser store (`src/lib/farm/store.ts`); when signed in it is mirrored to the per-account `farm_data` row by `src/lib/farm/cloud-sync.ts`, so records survive device loss while the app stays offline-first.
 - Dashboard numbers come only from pure functions in `src/lib/farm/calc.ts` (covered by `calc.test.ts`); pages never compute totals inline, so every view stays consistent.
 - Entry popups are mounted once in `__root.tsx` and opened through `useForms()`, so any page can open any form.
 - Offline: `vite-plugin-pwa` generateSW limited to the client environment, writing `dist/client/sw.js`; the only registrar is `src/lib/pwa.ts`, which refuses dev/preview/iframe hosts.

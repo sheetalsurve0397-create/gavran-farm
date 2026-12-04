@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, ImagePlus, LogIn, MapPin, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, LogIn, Mail, MapPin, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
@@ -144,6 +144,7 @@ function Showcase() {
             <Button asChild><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><MessageCircle />WhatsApp संदेश</a></Button>
             <Button variant="soft" asChild><a href={`tel:${d.settings.phone}`}><Phone />{d.settings.phone}</a></Button>
           </div>
+          <a href="mailto:support@gavranfarm.in" className="flex gap-2 font-semibold text-primary"><Mail className="size-5 shrink-0" />support@gavranfarm.in</a>
           <Button variant="ghost" asChild><Link to="/owner"><LogIn />फार्म लॉगिन</Link></Button>
         </div>
       </Panel>

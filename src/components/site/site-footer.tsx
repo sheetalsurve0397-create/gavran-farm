@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Images, LogIn, Phone } from "lucide-react";
+import { FlaskConical, Images, LogIn, Mail, Phone } from "lucide-react";
 import { useFarm } from "@/lib/farm/store";
 import { useT } from "@/lib/i18n";
 
@@ -24,6 +24,14 @@ export function SiteFooter() {
           <Link to="/showcase" className="inline-flex items-center gap-1 font-semibold text-primary">
             <Images className="size-3.5" />
             फार्म झलक व संपर्क
+          </Link>
+          <a href="mailto:support@gavranfarm.in" className="inline-flex items-center gap-1 font-semibold text-primary">
+            <Mail className="size-3.5" />
+            support@gavranfarm.in
+          </a>
+          <Link to="/lab" className="inline-flex items-center gap-1 font-semibold text-primary">
+            <FlaskConical className="size-3.5" />
+            फार्म लॅब
           </Link>
           <Link to="/owner" className="inline-flex items-center gap-1 font-semibold text-primary">
             <LogIn className="size-3.5" />

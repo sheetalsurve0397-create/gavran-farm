@@ -22,3 +22,4 @@
 - [ ] Accounting totals, customer ledgers, invoice and monthly PDF downloads
 - [ ] Farm showcase gallery uploads and WhatsApp inquiry
 - [ ] End-to-end verification and saved version
+- [x] Per-account cloud save of farm records (login on More), support email, Farm Lab page (incubator story, hatch logs, ₹75 e-book link, ₹99/₹799 plans + early-access form)
