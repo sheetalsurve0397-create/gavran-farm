@@ -17,7 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
-import { SiteFooter } from "@/components/site/site-footer";
+import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { startDomTranslation, useLang } from "@/lib/i18n";
 import { startCloudSync } from "@/lib/farm/cloud-sync";
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
       { name: "description", content: "अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये." },
       { name: "author", content: "GavRanFarm" },
-      { name: "theme-color", content: "#ffffff" },
+      { name: "theme-color", content: "#0D3324" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "GavRanFarm" },
       { property: "og:title", content: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
@@ -167,6 +167,7 @@ function RootComponent() {
             <Outlet />
           </main>
           <SiteFooter />
+          <WhatsAppButton />
           <BottomNav />
         </div>
         <FarmDialogs />

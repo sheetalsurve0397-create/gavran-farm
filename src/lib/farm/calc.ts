@@ -169,3 +169,8 @@ export function lastWeightG(b: { weights?: { date: string; g: number }[]; avgWei
 export function nextVaccine(d: FarmData, batchId: string) {
   return d.vaccines.filter(v => v.batchId === batchId && !v.doneDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 }
+
+/** Incubator totals across all hatch runs */
+export function hatchTotals(d: FarmData) {
+  return { eggsSet: sum(d.hatches.map((h) => h.eggsSet)), hatched: sum(d.hatches.map((h) => h.hatched)) };
+}

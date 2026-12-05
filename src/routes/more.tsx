@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, FlaskConical, Images, RotateCcw, Save, Upload } from "lucide-react";
+import { Download, FlaskConical, Images, RotateCcw, Save, Tag, Upload } from "lucide-react";
+import { UserGuide } from "@/components/site/user-guide";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
@@ -114,6 +115,8 @@ function More() {
       <div className="grid grid-cols-2 gap-2">
         <Button asChild variant="soft"><Link to="/showcase"><Images />फार्म झलक</Link></Button>
         <Button asChild variant="soft"><Link to="/lab"><FlaskConical />फार्म लॅब</Link></Button>
+        <Button asChild variant="soft"><Link to="/plans"><Tag />प्लॅन्स आणि ई-बुक</Link></Button>
+        <UserGuide className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-secondary px-3 text-sm font-semibold text-primary" />
       </div>
       <Batches />
       <SettingsForm />

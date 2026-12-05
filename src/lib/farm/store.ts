@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS, emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
+import { demoFarm } from "./demo";
+import { todayStr } from "./dates";
 import type { Batch, Customer, Hatch, DailyEntry, FeedPurchase, Payment, Sale, Settings, VaccineDose } from "./types";
 
 const STORAGE_KEY = "gavranfarm:data:v1";
@@ -82,8 +84,25 @@ function getServerSnapshot(): FarmData {
   return serverSnapshot;
 }
 
+// Demo mode swaps what screens read for sample data; real records are untouched.
+let demo: FarmData | null = null;
+const demoListeners = new Set<() => void>();
+export function setDemoMode(on: boolean) {
+  demo = on ? demoFarm(todayStr()) : null;
+  listeners.forEach((l) => l());
+  demoListeners.forEach((l) => l());
+}
+export function useDemoMode(): boolean {
+  return useSyncExternalStore(
+    (cb) => { demoListeners.add(cb); return () => void demoListeners.delete(cb); },
+    () => demo !== null,
+    () => false,
+  );
+}
+const read = () => demo ?? load();
+
 export function useFarm(): FarmData {
-  return useSyncExternalStore(subscribe, load, getServerSnapshot);
+  return useSyncExternalStore(subscribe, read, getServerSnapshot);
 }
 
 const uid = () => crypto.randomUUID();

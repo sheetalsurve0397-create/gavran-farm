@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EntryRouteImport } from './routes/entry'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as MoreRouteImport } from './routes/more'
+import { Route as PlansRouteImport } from './routes/plans'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ShowcaseRouteImport } from './routes/showcase'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
@@ -54,6 +55,11 @@ const MoreRoute = MoreRouteImport.update({
   path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlansRoute = PlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/entry': typeof EntryRoute
   '/lab': typeof LabRoute
   '/more': typeof MoreRoute
+  '/plans': typeof PlansRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
   '/owner': typeof AuthenticatedOwnerRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/entry': typeof EntryRoute
   '/lab': typeof LabRoute
   '/more': typeof MoreRoute
+  '/plans': typeof PlansRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
   '/owner': typeof AuthenticatedOwnerRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/entry': typeof EntryRoute
   '/lab': typeof LabRoute
   '/more': typeof MoreRoute
+  '/plans': typeof PlansRoute
   '/reports': typeof ReportsRoute
   '/showcase': typeof ShowcaseRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/entry'
     | '/lab'
     | '/more'
+    | '/plans'
     | '/reports'
     | '/showcase'
     | '/owner'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/entry'
     | '/lab'
     | '/more'
+    | '/plans'
     | '/reports'
     | '/showcase'
     | '/owner'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/entry'
     | '/lab'
     | '/more'
+    | '/plans'
     | '/reports'
     | '/showcase'
     | '/_authenticated/owner'
@@ -150,6 +162,7 @@ export interface RootRouteChildren {
   EntryRoute: typeof EntryRoute
   LabRoute: typeof LabRoute
   MoreRoute: typeof MoreRoute
+  PlansRoute: typeof PlansRoute
   ReportsRoute: typeof ReportsRoute
   ShowcaseRoute: typeof ShowcaseRoute
 }
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plans': {
+      id: '/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof PlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -248,6 +268,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntryRoute: EntryRoute,
   LabRoute: LabRoute,
   MoreRoute: MoreRoute,
+  PlansRoute: PlansRoute,
   ReportsRoute: ReportsRoute,
   ShowcaseRoute: ShowcaseRoute,
 }

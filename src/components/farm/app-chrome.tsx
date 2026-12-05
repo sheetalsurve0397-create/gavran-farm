@@ -10,7 +10,7 @@ function LangPicker() {
       aria-label="भाषा / Language"
       value={lang}
       onChange={(e) => setLang(e.target.value as Lang)}
-      className="h-8 shrink-0 rounded-full border border-pine-foreground/30 bg-pine px-2 text-xs font-semibold text-pine-foreground"
+      className="h-8 shrink-0 rounded-full border border-gold/60 bg-pine px-2 text-xs font-semibold text-pine-foreground"
     >
       {LANGS.map((l) => (
         <option key={l.id} value={l.id}>{l.label}</option>
@@ -29,7 +29,7 @@ export function AppHeader() {
             <div className="truncate font-brand text-lg font-extrabold">
               <span>GavRan</span> <span className="text-gold">Farm</span>
             </div>
-            <div className="truncate text-[11px] text-pine-foreground/75">पोल्ट्री फार्म व्यवस्थापन</div>
+            <div className="truncate text-[11px] text-pine-foreground/75">मातीचा सुगंध, तंत्रज्ञानाची साथ</div>
           </div>
         </Link>
         <div className="flex shrink-0 flex-col items-end gap-1">

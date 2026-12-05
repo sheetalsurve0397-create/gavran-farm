@@ -24,13 +24,12 @@ export function tintClasses(t: Tint) {
 }
 
 export function StatCard({ label, value, icon: Icon, tint, sub, featured }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string; featured?: boolean }) {
-  const t = tintClasses(tint);
+  void tint;
   return (
     <div className={cn("relative overflow-hidden rounded-2xl border p-4 shadow-card", featured ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card")}>
-      {featured ? null : <div className={cn("corner-blob opacity-70", t.bg)} />}
-      <div className="relative flex items-start justify-between gap-2">
+            <div className="relative flex items-start justify-between gap-2">
         <span className={cn("text-sm font-medium", featured ? "text-pine-foreground/80" : "text-muted-foreground")}>{label}</span>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : cn(t.bg, t.ink))}>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : "bg-secondary text-primary")}>
           <Icon className="size-[18px]" />
         </span>
       </div>

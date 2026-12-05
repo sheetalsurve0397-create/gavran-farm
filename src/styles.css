@@ -51,6 +51,7 @@
   --color-gold-deep: var(--gold-deep);
   --color-banner-green: var(--banner-green);
   --color-pine: var(--pine);
+  --color-whatsapp: var(--whatsapp);
   --color-pine-foreground: var(--pine-foreground);
   --color-card-line: var(--card-line);
   --color-alert: var(--alert);
@@ -92,7 +93,8 @@
 :root {
   --radius: 1rem;
   --background: #F7F5EE;
-  --pine: #0E3A2A;
+  --pine: #0D3324;
+  --whatsapp: #1FA855;
   --pine-foreground: #FFFFFF;
   --card-line: #EAE5D9;
   --alert: #FEF6E7;
@@ -117,10 +119,10 @@
   --border: oklch(0.91 0.015 95);
   --input: oklch(0.88 0.018 95);
   --ring: oklch(0.5 0.08 162);
-  --gold: oklch(0.8 0.12 82);
-  --gold-foreground: oklch(0.3 0.06 70);
+  --gold: #D49A2A;
+  --gold-foreground: #0D3324;
   /* Wordmark "Farm" on light backgrounds */
-  --gold-deep: oklch(0.7 0.145 78);
+  --gold-deep: #D49A2A;
   /* Matches the dark green panel printed on the hero banner */
   --banner-green: oklch(0.255 0.035 155);
   --overlay: oklch(0.2 0.03 160 / 55%);
@@ -143,7 +145,7 @@
   --gradient-banner: linear-gradient(100deg, oklch(0.27 0.06 162 / 96%) 0%, oklch(0.3 0.06 162 / 82%) 42%, oklch(0.3 0.06 162 / 10%) 100%);
 
   --chart-1: oklch(0.48 0.11 158);
-  --chart-2: oklch(0.8 0.12 82);
+  --chart-2: #D49A2A;
   --chart-3: oklch(0.52 0.12 255);
   --chart-4: oklch(0.55 0.17 25);
   --chart-5: oklch(0.5 0.12 300);
