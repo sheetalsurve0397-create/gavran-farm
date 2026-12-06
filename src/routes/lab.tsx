@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatDate, todayStr } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
 import type { Hatch } from "@/lib/farm/types";
+import { PURCHASES } from "@/lib/plans";
 
 const DESC = "घरगुती थर्माकोल इनक्युबेटरचा वाडीकोतावडे, सातारा येथील यशस्वी अनुभव, उबवणी नोंदी, ई-बुक आणि ॲप प्लॅन.";
 export const Route = createFileRoute("/lab")({
@@ -18,12 +19,13 @@ export const Route = createFileRoute("/lab")({
       { property: "og:title", content: "फार्म लॅब | GavRanFarm" },
       { property: "og:description", content: DESC },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Lab,
 });
 
-export const EBOOK_URL = "https://rzp.io/rzp/gavranfarm-ebook";
+const EBOOK_URL = PURCHASES.ebook.url;
 const input = "h-11 w-full rounded-xl border bg-background px-3 text-sm";
 
 function HatchLog() {
@@ -100,8 +102,12 @@ function Plans() {
     <Panel>
       <SectionHeader title="ॲप प्लॅन" sub="लवकर नोंदणी करा" />
       <div className="grid grid-cols-2 gap-2">
-        {plan("monthly", "₹99", "दर महिना")}
-        {plan("yearly", "₹799", "दर वर्ष", "₹389 बचत")}
+        {plan("monthly", `₹${PURCHASES.monthly.price}`, "मासिक PRO")}
+        {plan("yearly", `₹${PURCHASES.yearly.price}`, "वार्षिक PRO", "मोफत ई-बुक")}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button asChild><a href={PURCHASES.monthly.url} target="_blank" rel="noopener noreferrer">मासिक PRO घ्या</a></Button>
+        <Button asChild variant="gold"><a href={PURCHASES.yearly.url} target="_blank" rel="noopener noreferrer">वार्षिक PRO घ्या</a></Button>
       </div>
       {done ? (
         <p className="mt-3 rounded-xl bg-secondary p-3 text-sm font-semibold text-primary">धन्यवाद! आम्ही लवकरच तुमच्याशी संपर्क करू.</p>
@@ -131,9 +137,10 @@ function Lab() {
           <div className="rounded-2xl bg-pine p-3 text-pine-foreground"><div className="text-xs opacity-80">नवीन बॅच</div><div className="text-xl font-extrabold">१०/१०</div><div className="text-xs">१००% उबवणी दर</div></div>
         </div>
         <Button asChild size="xl" className="mt-4 w-full">
-          <a href={EBOOK_URL} target="_blank" rel="noopener noreferrer"><BookOpen />ई-बुक खरेदी करा (₹७५)</a>
+          <a href={EBOOK_URL} target="_blank" rel="noopener noreferrer"><BookOpen />ई-बुक खरेदी करा (₹99)</a>
         </Button>
       </Panel>
+      <Button asChild variant="outline"><a href={PURCHASES.ebook.previewUrl} target="_blank" rel="noopener noreferrer"><BookOpen />ई-बुक झलक</a></Button>
       <HatchLog />
       <Plans />
       <p className="flex items-center justify-center gap-1 text-center text-xs text-muted-foreground"><FlaskConical className="size-3.5" />support@gavranfarm.in</p>

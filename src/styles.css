@@ -92,37 +92,37 @@
 
 :root {
   --radius: 1rem;
-  --background: #F7F5EE;
-  --pine: #0D3324;
-  --whatsapp: #1FA855;
-  --pine-foreground: #FFFFFF;
-  --card-line: #EAE5D9;
-  --alert: #FEF6E7;
-  --alert-line: #F3D9A4;
+  --background: oklch(0.97901 0.00821 91.482);
+  --pine: oklch(0.32441 0.05759 162.436);
+  --whatsapp: oklch(0.64356 0.16458 150.766);
+  --pine-foreground: oklch(1.00000 0.00000 89.876);
+  --card-line: oklch(0.92253 0.01693 88.003);
+  --alert: oklch(0.97533 0.02154 83.264);
+  --alert-line: oklch(0.89423 0.07422 84.767);
   --alert-ink: oklch(0.42 0.09 65);
   --foreground: oklch(0.24 0.03 160);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.03 160);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.03 160);
-  --primary: oklch(0.37 0.07 162);
-  --primary-deep: oklch(0.3 0.06 162);
-  --primary-foreground: oklch(0.98 0.015 90);
-  --secondary: oklch(0.94 0.03 150);
-  --secondary-foreground: oklch(0.32 0.07 162);
-  --muted: oklch(0.95 0.012 88);
+  --card: oklch(0.97901 0.00821 91.482);
+  --card-foreground: oklch(0.32441 0.05759 162.436);
+  --popover: oklch(0.97901 0.00821 91.482);
+  --popover-foreground: oklch(0.32441 0.05759 162.436);
+  --primary: oklch(0.32441 0.05759 162.436);
+  --primary-deep: oklch(0.27878 0.04924 162.027);
+  --primary-foreground: oklch(0.97901 0.00821 91.482);
+  --secondary: oklch(0.94756 0.01591 130.422);
+  --secondary-foreground: oklch(0.32441 0.05759 162.436);
+  --muted: oklch(0.94897 0.01239 91.520);
   --muted-foreground: oklch(0.5 0.02 150);
-  --accent: oklch(0.93 0.035 150);
-  --accent-foreground: oklch(0.3 0.06 162);
+  --accent: oklch(0.92418 0.03670 93.355);
+  --accent-foreground: oklch(0.32441 0.05759 162.436);
   --destructive: oklch(0.56 0.2 27);
   --destructive-foreground: oklch(0.98 0.01 90);
   --border: oklch(0.91 0.015 95);
   --input: oklch(0.88 0.018 95);
   --ring: oklch(0.5 0.08 162);
-  --gold: #D49A2A;
-  --gold-foreground: #0D3324;
+  --gold: oklch(0.76653 0.13868 91.059);
+  --gold-foreground: oklch(0.32441 0.05759 162.436);
   /* Wordmark "Farm" on light backgrounds */
-  --gold-deep: #D49A2A;
+  --gold-deep: oklch(0.77282 0.13946 78.446);
   /* Matches the dark green panel printed on the hero banner */
   --banner-green: oklch(0.255 0.035 155);
   --overlay: oklch(0.2 0.03 160 / 55%);
@@ -131,8 +131,8 @@
 
   --tint-green: oklch(0.95 0.035 155);
   --tint-green-ink: oklch(0.48 0.11 158);
-  --tint-amber: oklch(0.96 0.045 80);
-  --tint-amber-ink: oklch(0.72 0.15 70);
+  --tint-amber: oklch(0.93648 0.04458 93.103);
+  --tint-amber-ink: oklch(0.48316 0.08846 82.429);
   --tint-sky: oklch(0.95 0.025 255);
   --tint-sky-ink: oklch(0.52 0.12 255);
   --tint-lilac: oklch(0.95 0.03 300);
@@ -145,7 +145,7 @@
   --gradient-banner: linear-gradient(100deg, oklch(0.27 0.06 162 / 96%) 0%, oklch(0.3 0.06 162 / 82%) 42%, oklch(0.3 0.06 162 / 10%) 100%);
 
   --chart-1: oklch(0.48 0.11 158);
-  --chart-2: #D49A2A;
+  --chart-2: oklch(0.76653 0.13868 91.059);
   --chart-3: oklch(0.52 0.12 255);
   --chart-4: oklch(0.55 0.17 25);
   --chart-5: oklch(0.5 0.12 300);

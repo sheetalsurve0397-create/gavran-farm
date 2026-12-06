@@ -29,7 +29,7 @@ export function AppHeader() {
             <div className="truncate font-brand text-lg font-extrabold">
               <span>GavRan</span> <span className="text-gold">Farm</span>
             </div>
-            <div className="truncate text-[11px] text-pine-foreground/75">मातीचा सुगंध, तंत्रज्ञानाची साथ</div>
+            <div data-no-translate className="truncate text-[11px] text-pine-foreground/75">मातीचा सुगंध, तंत्रज्ञानाची साथ</div>
           </div>
         </Link>
         <div className="flex shrink-0 flex-col items-end gap-1">

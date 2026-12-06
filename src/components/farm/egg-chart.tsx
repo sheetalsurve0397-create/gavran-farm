@@ -1,6 +1,8 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { tr, useLang } from "@/lib/i18n";
 
 export function EggChart({ data }: { data: { label: string; eggs: number }[] }) {
+  const lang = useLang();
   return (
     <div className="h-44 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -9,7 +11,7 @@ export function EggChart({ data }: { data: { label: string; eggs: number }[] }) 
           <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="var(--muted-foreground)" />
           <Tooltip
             cursor={{ fill: "var(--muted)" }}
-            formatter={(v) => [v, "अंडी"]}
+            formatter={(v) => [v, tr("अंडी", lang)]}
             contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", background: "var(--card)" }}
           />
           <Bar dataKey="eggs" radius={[8, 8, 4, 4]} fill="var(--chart-2)" />

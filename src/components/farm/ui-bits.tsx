@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useTranslationReady } from "@/lib/i18n";
 
 export type Tint = "green" | "amber" | "sky" | "lilac" | "rose";
 
@@ -24,12 +25,12 @@ export function tintClasses(t: Tint) {
 }
 
 export function StatCard({ label, value, icon: Icon, tint, sub, featured }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string; featured?: boolean }) {
-  void tint;
+  const colors = tintClasses(tint === "amber" ? "amber" : "green");
   return (
     <div className={cn("relative overflow-hidden rounded-2xl border p-4 shadow-card", featured ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card")}>
             <div className="relative flex items-start justify-between gap-2">
         <span className={cn("text-sm font-medium", featured ? "text-pine-foreground/80" : "text-muted-foreground")}>{label}</span>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : "bg-secondary text-primary")}>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : `${colors.bg} ${colors.ink}`)}>
           <Icon className="size-[18px]" />
         </span>
       </div>
@@ -47,6 +48,7 @@ export function StatCard({ label, value, icon: Icon, tint, sub, featured }: { la
 }
 
 export function SectionHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  useTranslationReady();
   return (
     <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
       <div className="min-w-0">
@@ -67,6 +69,7 @@ export function EmptyNote({ children }: { children: ReactNode }) {
 }
 
 export function PageTitle({ title, sub }: { title: string; sub: string }) {
+  useTranslationReady();
   return (
     <div className="mb-4">
       <h1 className="font-display text-2xl font-bold text-primary">{title}</h1>

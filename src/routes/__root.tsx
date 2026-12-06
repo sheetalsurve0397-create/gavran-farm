@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
       { name: "description", content: "अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये." },
       { name: "author", content: "GavRanFarm" },
-      { name: "theme-color", content: "#0D3324" },
+      { name: "theme-color", content: "#123D2B" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "GavRanFarm" },
       { property: "og:title", content: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
@@ -143,7 +143,17 @@ function RootComponent() {
   useEffect(() => {
     setupServiceWorker();
   }, []);
-  useEffect(() => startDomTranslation(), []);
+  useLayoutEffect(() => {
+    let stopTranslation: (() => void) | undefined;
+    const onReady = () => {
+      if (!stopTranslation) stopTranslation = startDomTranslation();
+    };
+    document.addEventListener("gavranfarm:translation-ready", onReady);
+    return () => {
+      document.removeEventListener("gavranfarm:translation-ready", onReady);
+      stopTranslation?.();
+    };
+  }, []);
   useEffect(() => startCloudSync(), []);
   useEffect(() => {
     document.documentElement.lang = lang;

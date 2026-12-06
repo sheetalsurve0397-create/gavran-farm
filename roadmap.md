@@ -23,3 +23,9 @@
 - [ ] Farm showcase gallery uploads and WhatsApp inquiry
 - [ ] End-to-end verification and saved version
 - [x] Per-account cloud save of farm records (login on More), support email, Farm Lab page (incubator story, hatch logs, ₹75 e-book link, ₹99/₹799 plans + early-access form)
+
+## Current refinement
+- [ ] Finish demo broken-eggs/chart checks, language checks and batch lifecycle verification
+- [ ] Royal forest/gold/cream theme, original logo and slogan, Marathi/English only
+- [ ] Correct ₹99 e-book and PRO purchase links, e-book preview
+- [ ] Run tests, check preview and save version

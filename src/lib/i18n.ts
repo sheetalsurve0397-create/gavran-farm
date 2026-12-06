@@ -1,11 +1,10 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { translations } from "./translations";
 
-/** App language: Marathi by default, Hindi or English on request. Saved on this device. */
-export type Lang = "mr" | "hi" | "en";
+/** Marathi by default, or English. Saved on this device. */
+export type Lang = "mr" | "en";
 export const LANGS: { id: Lang; label: string }[] = [
   { id: "mr", label: "मराठी" },
-  { id: "hi", label: "हिंदी" },
   { id: "en", label: "English" },
 ];
 
@@ -15,7 +14,7 @@ const listeners = new Set<() => void>();
 function read(): Lang {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === "en" || v === "hi" ? v : "mr";
+    return v === "en" ? "en" : "mr";
   } catch {
     return "mr";
   }
@@ -56,7 +55,6 @@ export function useLang(): Lang {
 export function tr(mr: string, lang: Lang, en?: string): string {
   if (lang === "mr") return mr;
   const row = translations[mr.trim()];
-  if (lang === "hi") return row?.[1] ?? en ?? row?.[0] ?? mr;
   return en ?? row?.[0] ?? mr;
 }
 
@@ -67,9 +65,17 @@ export function useT(): T {
   return (mr, en) => tr(mr, lang, en);
 }
 
+/** Leaf-page effects run only after that page's server markup has hydrated. */
+export function useTranslationReady() {
+  useEffect(() => {
+    document.dispatchEvent(new Event("gavranfarm:translation-ready"));
+  }, []);
+}
+
 /* ---------- Whole-page translation of Marathi interface text ---------- */
 
 const originals = new WeakMap<Node, string>();
+const lastText = new WeakMap<Node, string>();
 const attrOriginals = new WeakMap<Element, Record<string, string>>();
 const ATTRS = ["placeholder", "aria-label", "title"];
 
@@ -78,7 +84,7 @@ function lookup(text: string, lang: Lang): string | null {
   if (!key) return null;
   const row = translations[key];
   if (!row) return null;
-  const out = lang === "en" ? row[0] : row[1];
+  const out = row[0];
   return text.replace(key, out);
 }
 
@@ -87,14 +93,14 @@ function isUserField(n: Node): boolean {
   return !!el?.closest("input,textarea,select,[data-no-translate],script,style");
 }
 
-function translateText(n: Text, lang: Lang, translated: Set<string>) {
+function translateText(n: Text, lang: Lang) {
   if (isUserField(n)) return;
   const cur = n.nodeValue ?? "";
-  if (!translated.has(cur) || !originals.has(n)) originals.set(n, cur);
+  if (lastText.get(n) !== cur || !originals.has(n)) originals.set(n, cur);
   const orig = originals.get(n) ?? cur;
   const next = lang === "mr" ? orig : lookup(orig, lang) ?? orig;
   if (next !== cur) n.nodeValue = next;
-  translated.add(next);
+  lastText.set(n, next);
 }
 
 function translateAttrs(el: Element, lang: Lang) {
@@ -114,17 +120,16 @@ function translateAttrs(el: Element, lang: Lang) {
 
 /** Starts translating the page; call from useEffect. Returns a stop function. */
 export function startDomTranslation(): () => void {
-  const translated = new Set<string>();
   let lang = read();
   let busy = false;
   const walk = (root: Node) => {
-    if (root.nodeType === Node.TEXT_NODE) return translateText(root as Text, lang, translated);
+    if (root.nodeType === Node.TEXT_NODE) return translateText(root as Text, lang);
     if (root.nodeType !== Node.ELEMENT_NODE) return;
     translateAttrs(root as Element, lang);
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     let n: Node | null = w.nextNode();
     while (n) {
-      if (n.nodeType === Node.TEXT_NODE) translateText(n as Text, lang, translated);
+      if (n.nodeType === Node.TEXT_NODE) translateText(n as Text, lang);
       else translateAttrs(n as Element, lang);
       n = w.nextNode();
     }
@@ -139,7 +144,7 @@ export function startDomTranslation(): () => void {
     if (busy) return;
     run(() => {
       for (const r of records) {
-        if (r.type === "characterData") translateText(r.target as Text, lang, translated);
+        if (r.type === "characterData") translateText(r.target as Text, lang);
         else if (r.type === "attributes") translateAttrs(r.target as Element, lang);
         else r.addedNodes.forEach(walk);
       }

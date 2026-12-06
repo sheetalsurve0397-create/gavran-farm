@@ -36,3 +36,6 @@ use the editor.
 - Offline: `vite-plugin-pwa` generateSW limited to the client environment, writing `dist/client/sw.js`; the only registrar is `src/lib/pwa.ts`, which refuses dev/preview/iframe hosts.
 - Marathi text never gets letter-spacing or uppercase utilities; tracking breaks Devanagari conjuncts.
 - Batch management lives in a dedicated farm component mounted on More; completing or reopening only patches status, preserving every historical record.
+- Keep purchase details in `src/lib/plans.ts` so all plan entry points share the same prices and destinations.
+- DOM translation tracks each text node's last output independently so live numeric updates cannot be mistaken for another node's translation.
+- Start the single DOM translator after a leaf page's title/section-header effect signals readiness, never before lazy page hydration.

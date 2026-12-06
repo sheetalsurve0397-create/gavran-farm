@@ -97,7 +97,7 @@ function Home() {
           right={<span className="font-display text-base font-semibold text-foreground">{today ? formatDate(today) : ""}</span>}
         />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <StatCard label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" />
+          <StatCard label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" featured />
           <StatCard label="आजची अंडी" value={fmtNum(today ? eggsOn(d, today) : 0)} icon={Egg} tint="amber" />
           <StatCard label="शिल्लक अंडी" value={fmtNum(eggStock(d))} icon={Package} tint="sky" />
           <StatCard label="खाद्य शिल्लक" value={fmtKg(feed)} icon={Wheat} tint="green" />
