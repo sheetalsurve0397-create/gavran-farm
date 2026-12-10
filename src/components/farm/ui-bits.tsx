@@ -24,30 +24,81 @@ export function tintClasses(t: Tint) {
   return { bg: TINT_BG[t], ink: TINT_INK[t] };
 }
 
-export function StatCard({ label, value, icon: Icon, tint, sub, featured }: { label: string; value: ReactNode; icon: LucideIcon; tint: Tint; sub?: string; featured?: boolean }) {
-  const colors = tintClasses(tint === "amber" ? "amber" : "green");
+export function StatCard({
+  label,
+  value,
+  icon: Icon,
+  tint,
+  sub,
+  featured,
+}: {
+  label: string;
+  value: ReactNode;
+  icon: LucideIcon;
+  tint: Tint;
+  sub?: string;
+  featured?: boolean;
+}) {
+  const colors = tintClasses(tint);
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border p-4 shadow-card", featured ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card")}>
-            <div className="relative flex items-start justify-between gap-2">
-        <span className={cn("text-sm font-medium", featured ? "text-pine-foreground/80" : "text-muted-foreground")}>{label}</span>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", featured ? "bg-gold text-gold-foreground" : `${colors.bg} ${colors.ink}`)}>
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border p-4 shadow-card",
+        featured ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card",
+      )}
+    >
+      <div className="relative flex items-start justify-between gap-2">
+        <span
+          className={cn(
+            "text-sm font-medium",
+            featured ? "text-pine-foreground/80" : "text-muted-foreground",
+          )}
+        >
+          {label}
+        </span>
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-xl",
+            featured ? "bg-gold text-gold-foreground" : `${colors.bg} ${colors.ink}`,
+          )}
+        >
           <Icon className="size-[18px]" />
         </span>
       </div>
       <div
         className={cn(
-          "relative mt-4 font-display font-bold leading-none", featured ? "text-pine-foreground" : "text-foreground",
-          typeof value === "string" && value.length > 9 ? "text-xl leading-tight" : "truncate text-[1.75rem]",
+          "relative mt-4 font-display font-bold leading-none tabular-nums",
+          featured ? "text-pine-foreground" : "text-foreground",
+          typeof value === "string" && value.length > 9
+            ? "text-xl leading-tight"
+            : "truncate text-[1.75rem]",
         )}
       >
         {value}
       </div>
-      {sub ? <div className={cn("relative mt-1.5 truncate text-xs", featured ? "text-pine-foreground/75" : "text-muted-foreground")}>{sub}</div> : null}
+      {sub ? (
+        <div
+          className={cn(
+            "relative mt-1.5 truncate text-xs",
+            featured ? "text-pine-foreground/75" : "text-muted-foreground",
+          )}
+        >
+          {sub}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export function SectionHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+export function SectionHeader({
+  title,
+  sub,
+  right,
+}: {
+  title: string;
+  sub?: string;
+  right?: ReactNode;
+}) {
   useTranslationReady();
   return (
     <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
@@ -61,11 +112,19 @@ export function SectionHeader({ title, sub, right }: { title: string; sub?: stri
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-3xl border bg-card p-4 shadow-card", className)}>{children}</section>;
+  return (
+    <section className={cn("rounded-3xl border bg-card p-4 shadow-card", className)}>
+      {children}
+    </section>
+  );
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed bg-muted/60 p-4 text-center text-sm text-muted-foreground">{children}</p>;
+  return (
+    <p className="rounded-2xl border border-dashed bg-muted/60 p-4 text-center text-sm text-muted-foreground">
+      {children}
+    </p>
+  );
 }
 
 export function PageTitle({ title, sub }: { title: string; sub: string }) {
@@ -75,5 +134,13 @@ export function PageTitle({ title, sub }: { title: string; sub: string }) {
       <h1 className="font-display text-2xl font-bold text-primary">{title}</h1>
       <p className="text-sm text-muted-foreground">{sub}</p>
     </div>
+  );
+}
+
+export function VetDisclaimer({ className }: { className?: string }) {
+  return (
+    <p className={cn("mt-2.5 text-xs text-muted-foreground", className)}>
+      ही माहिती पशुवैद्यकीय सल्ल्याचा पर्याय नाही.
+    </p>
   );
 }

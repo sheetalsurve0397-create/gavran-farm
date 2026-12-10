@@ -3,13 +3,100 @@ import { DEFAULT_SETTINGS, emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
 import { demoFarm } from "./demo";
 import { todayStr } from "./dates";
-import type { Batch, Customer, Hatch, DailyEntry, FeedPurchase, Payment, Sale, Settings, VaccineDose } from "./types";
+import type {
+  Batch,
+  Customer,
+  Expense,
+  FarmTask,
+  Hatch,
+  DailyEntry,
+  FeedPurchase,
+  Payment,
+  Sale,
+  Settings,
+  SupplierPayment,
+  VaccineDose,
+} from "./types";
 
 const STORAGE_KEY = "gavranfarm:data:v1";
+const FARMS_META_KEY = "gavranfarm:farms:v1";
+
+export type FarmProfile = {
+  id: string;
+  name: string;
+  storageKey: string;
+};
+
+type FarmsMeta = {
+  activeId: string;
+  farms: FarmProfile[];
+};
+
+const DEFAULT_FARMS_META: FarmsMeta = {
+  activeId: "default",
+  farms: [{ id: "default", name: DEFAULT_SETTINGS.farmName, storageKey: STORAGE_KEY }],
+};
 
 let cache: FarmData | null = null;
 let serverSnapshot: FarmData | null = null;
+let farmsMetaCache: FarmsMeta | null = null;
 const listeners = new Set<() => void>();
+const metaListeners = new Set<() => void>();
+
+export function readFarmsMeta(): FarmsMeta {
+  if (typeof window === "undefined") return DEFAULT_FARMS_META;
+  if (farmsMetaCache) return farmsMetaCache;
+  try {
+    const raw = window.localStorage.getItem(FARMS_META_KEY);
+    if (!raw) {
+      farmsMetaCache = DEFAULT_FARMS_META;
+      return farmsMetaCache;
+    }
+    const parsed = JSON.parse(raw) as Partial<FarmsMeta>;
+    if (!Array.isArray(parsed.farms) || parsed.farms.length === 0) {
+      farmsMetaCache = DEFAULT_FARMS_META;
+      return farmsMetaCache;
+    }
+    const activeId =
+      parsed.activeId && parsed.farms.some((f) => f.id === parsed.activeId)
+        ? parsed.activeId
+        : (parsed.farms[0]?.id ?? "default");
+    farmsMetaCache = { activeId, farms: parsed.farms };
+    return farmsMetaCache;
+  } catch {
+    farmsMetaCache = DEFAULT_FARMS_META;
+    return farmsMetaCache;
+  }
+}
+
+function writeFarmsMeta(meta: FarmsMeta) {
+  farmsMetaCache = meta;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(FARMS_META_KEY, JSON.stringify(meta));
+  } catch {
+    // ignore storage errors
+  }
+  metaListeners.forEach((l) => l());
+}
+
+function activeStorageKey(): string {
+  const meta = readFarmsMeta();
+  return meta.farms.find((f) => f.id === meta.activeId)?.storageKey ?? STORAGE_KEY;
+}
+
+export function getFarmsServerSnapshot(): FarmsMeta {
+  return DEFAULT_FARMS_META;
+}
+
+function subscribeFarmsMeta(cb: () => void) {
+  metaListeners.add(cb);
+  return () => void metaListeners.delete(cb);
+}
+
+export function useFarms(): FarmsMeta {
+  return useSyncExternalStore(subscribeFarmsMeta, readFarmsMeta, getFarmsServerSnapshot);
+}
 
 // The farm's old number is swapped for the current default; any other number the user typed is kept.
 function migrateSettings(s: FarmData["settings"]): FarmData["settings"] {
@@ -26,6 +113,9 @@ function normalize(raw: unknown): FarmData {
     batches: Array.isArray(r.batches) ? r.batches : [],
     daily: Array.isArray(r.daily) ? r.daily : [],
     feedPurchases: Array.isArray(r.feedPurchases) ? r.feedPurchases : [],
+    expenses: Array.isArray(r.expenses) ? r.expenses : [],
+    supplierPayments: Array.isArray(r.supplierPayments) ? r.supplierPayments : [],
+    tasks: Array.isArray(r.tasks) ? r.tasks : [],
     customers: Array.isArray(r.customers) ? r.customers : [],
     sales: Array.isArray(r.sales) ? r.sales : [],
     payments: Array.isArray(r.payments) ? r.payments : [],
@@ -37,7 +127,7 @@ function normalize(raw: unknown): FarmData {
 function load(): FarmData {
   if (cache) return cache;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(activeStorageKey());
     cache = normalize(raw ? JSON.parse(raw) : null);
   } catch {
     cache = emptyFarmData();
@@ -54,9 +144,24 @@ export function onFarmChange(cb: (fromCloud: boolean) => void) {
 }
 
 function commit(next: FarmData, fromCloud = false) {
+  if (demo !== null && !fromCloud) {
+    demo = next;
+    listeners.forEach((l) => l());
+    return;
+  }
   cache = next;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.localStorage.setItem(activeStorageKey(), JSON.stringify(next));
+    const meta = readFarmsMeta();
+    const cur = meta.farms.find((f) => f.id === meta.activeId);
+    if (cur && next.settings.farmName && cur.name !== next.settings.farmName) {
+      writeFarmsMeta({
+        ...meta,
+        farms: meta.farms.map((f) =>
+          f.id === meta.activeId ? { ...f, name: next.settings.farmName } : f,
+        ),
+      });
+    }
   } catch {
     // storage full or blocked: keep the in-memory copy
   }
@@ -67,9 +172,11 @@ function commit(next: FarmData, fromCloud = false) {
 function subscribe(cb: () => void) {
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) {
+    if (e.key === activeStorageKey() || e.key === FARMS_META_KEY) {
       cache = null;
+      farmsMetaCache = null;
       cb();
+      metaListeners.forEach((l) => l());
     }
   };
   window.addEventListener("storage", onStorage);
@@ -94,7 +201,10 @@ export function setDemoMode(on: boolean) {
 }
 export function useDemoMode(): boolean {
   return useSyncExternalStore(
-    (cb) => { demoListeners.add(cb); return () => void demoListeners.delete(cb); },
+    (cb) => {
+      demoListeners.add(cb);
+      return () => void demoListeners.delete(cb);
+    },
     () => demo !== null,
     () => false,
   );
@@ -115,12 +225,51 @@ function patchList<T extends { id: string }>(xs: T[], id: string, patch: Patch<T
 }
 
 export const farm = {
+  switchFarm(id: string) {
+    const meta = readFarmsMeta();
+    if (!meta.farms.some((f) => f.id === id)) return;
+    cache = null;
+    writeFarmsMeta({ ...meta, activeId: id });
+    listeners.forEach((l) => l());
+    changeListeners.forEach((l) => l(false));
+  },
+  addFarm(name: string, village = "") {
+    const clean = name.trim() || "नवीन फार्म";
+    const meta = readFarmsMeta();
+    const curData = load();
+    const syncedFarms = meta.farms.map((f) =>
+      f.id === meta.activeId ? { ...f, name: curData.settings.farmName || f.name } : f,
+    );
+    const id = uid();
+    const storageKey = `gavranfarm:data:farm:${id}`;
+    const nextData: FarmData = {
+      ...emptyFarmData(),
+      settings: {
+        ...DEFAULT_SETTINGS,
+        farmName: clean,
+        village: village.trim() || DEFAULT_SETTINGS.village,
+      },
+    };
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(nextData));
+    } catch {
+      // ignore storage errors
+    }
+    cache = nextData;
+    writeFarmsMeta({
+      activeId: id,
+      farms: [...syncedFarms, { id, name: clean, storageKey }],
+    });
+    listeners.forEach((l) => l());
+    changeListeners.forEach((l) => l(false));
+    return id;
+  },
   updateSettings(s: Partial<Settings>) {
-    const d = load();
+    const d = read();
     commit({ ...d, settings: { ...d.settings, ...s } });
   },
   addBatch(b: Without<Batch>, withSchedule: boolean) {
-    const d = load();
+    const d = read();
     const batch: Batch = { ...b, id: uid() };
     const doses: VaccineDose[] = withSchedule
       ? scheduleForBatch(b.startDate, b.ageAtStartDays).map((s) => ({
@@ -135,11 +284,11 @@ export const farm = {
     commit({ ...d, batches: [...d.batches, batch], vaccines: [...d.vaccines, ...doses] });
   },
   updateBatch(id: string, p: Patch<Batch>) {
-    const d = load();
+    const d = read();
     commit({ ...d, batches: patchList(d.batches, id, p) });
   },
   deleteBatch(id: string) {
-    const d = load();
+    const d = read();
     commit({
       ...d,
       batches: d.batches.filter((b) => b.id !== id),
@@ -147,41 +296,81 @@ export const farm = {
     });
   },
   addDaily(e: Without<DailyEntry>) {
-    const d = load();
+    const d = read();
     commit({ ...d, daily: [...d.daily, { ...e, id: uid() }] });
   },
   updateDaily(id: string, p: Patch<DailyEntry>) {
-    const d = load();
+    const d = read();
     commit({ ...d, daily: patchList(d.daily, id, p) });
   },
   deleteDaily(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, daily: d.daily.filter((x) => x.id !== id) });
   },
   addFeedPurchase(p: Without<FeedPurchase>) {
-    const d = load();
+    const d = read();
     commit({ ...d, feedPurchases: [...d.feedPurchases, { ...p, id: uid() }] });
   },
   updateFeedPurchase(id: string, p: Patch<FeedPurchase>) {
-    const d = load();
+    const d = read();
     commit({ ...d, feedPurchases: patchList(d.feedPurchases, id, p) });
   },
   deleteFeedPurchase(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, feedPurchases: d.feedPurchases.filter((x) => x.id !== id) });
   },
+  addExpense(e: Without<Expense>) {
+    const d = read();
+    commit({ ...d, expenses: [...(d.expenses ?? []), { ...e, id: uid() }] });
+  },
+  updateExpense(id: string, p: Patch<Expense>) {
+    const d = read();
+    commit({ ...d, expenses: patchList(d.expenses ?? [], id, p) });
+  },
+  deleteExpense(id: string) {
+    const d = read();
+    commit({ ...d, expenses: (d.expenses ?? []).filter((x) => x.id !== id) });
+  },
+  addSupplierPayment(sp: Without<SupplierPayment>) {
+    const d = read();
+    commit({ ...d, supplierPayments: [...(d.supplierPayments ?? []), { ...sp, id: uid() }] });
+  },
+  deleteSupplierPayment(id: string) {
+    const d = read();
+    commit({ ...d, supplierPayments: (d.supplierPayments ?? []).filter((x) => x.id !== id) });
+  },
+  addTask(t: Without<FarmTask>) {
+    const d = read();
+    commit({ ...d, tasks: [...(d.tasks ?? []), { ...t, id: uid() }] });
+  },
+  updateTask(id: string, p: Patch<FarmTask>) {
+    const d = read();
+    commit({ ...d, tasks: patchList(d.tasks ?? [], id, p) });
+  },
+  setTaskDone(id: string, doneDate: string) {
+    const d = read();
+    commit({ ...d, tasks: (d.tasks ?? []).map((t) => (t.id === id ? { ...t, doneDate } : t)) });
+  },
+  postponeTask(id: string, dueDate: string) {
+    const d = read();
+    commit({ ...d, tasks: (d.tasks ?? []).map((t) => (t.id === id ? { ...t, dueDate } : t)) });
+  },
+  deleteTask(id: string) {
+    const d = read();
+    commit({ ...d, tasks: (d.tasks ?? []).filter((t) => t.id !== id) });
+  },
   addCustomer(c: Without<Customer>): string {
-    const d = load();
+    const d = read();
     const id = uid();
     commit({ ...d, customers: [...d.customers, { ...c, id }] });
     return id;
   },
   updateCustomer(id: string, p: Patch<Customer>) {
-    const d = load();
+    const d = read();
     commit({ ...d, customers: patchList(d.customers, id, p) });
   },
   deleteCustomer(id: string) {
-    const d = load();
+    const d = read();
     commit({
       ...d,
       customers: d.customers.filter((c) => c.id !== id),
@@ -190,55 +379,59 @@ export const farm = {
     });
   },
   addSale(s: Without<Sale>) {
-    const d = load();
+    const d = read();
     commit({ ...d, sales: [...d.sales, { ...s, id: uid() }] });
   },
   updateSale(id: string, p: Patch<Sale>) {
-    const d = load();
+    const d = read();
     commit({ ...d, sales: patchList(d.sales, id, p) });
   },
   deleteSale(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, sales: d.sales.filter((x) => x.id !== id) });
   },
   addPayment(p: Without<Payment>) {
-    const d = load();
+    const d = read();
     commit({ ...d, payments: [...d.payments, { ...p, id: uid() }] });
   },
   updatePayment(id: string, p: Patch<Payment>) {
-    const d = load();
+    const d = read();
     commit({ ...d, payments: patchList(d.payments, id, p) });
   },
   deletePayment(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, payments: d.payments.filter((x) => x.id !== id) });
   },
   addVaccine(v: Without<VaccineDose>) {
-    const d = load();
+    const d = read();
     commit({ ...d, vaccines: [...d.vaccines, { ...v, id: uid() }] });
   },
   updateVaccine(id: string, p: Patch<VaccineDose>) {
-    const d = load();
+    const d = read();
     commit({ ...d, vaccines: patchList(d.vaccines, id, p) });
   },
   setVaccineDone(id: string, doneDate: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, vaccines: d.vaccines.map((v) => (v.id === id ? { ...v, doneDate } : v)) });
   },
+  postponeVaccine(id: string, dueDate: string) {
+    const d = read();
+    commit({ ...d, vaccines: d.vaccines.map((v) => (v.id === id ? { ...v, dueDate } : v)) });
+  },
   deleteVaccine(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, vaccines: d.vaccines.filter((x) => x.id !== id) });
   },
   addHatch(h: Without<Hatch>) {
-    const d = load();
+    const d = read();
     commit({ ...d, hatches: [...d.hatches, { ...h, id: uid() }] });
   },
   updateHatch(id: string, p: Patch<Hatch>) {
-    const d = load();
+    const d = read();
     commit({ ...d, hatches: patchList(d.hatches, id, p) });
   },
   deleteHatch(id: string) {
-    const d = load();
+    const d = read();
     commit({ ...d, hatches: d.hatches.filter((x) => x.id !== id) });
   },
   /** Current data, for the account sync. */

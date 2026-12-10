@@ -1,0 +1,72 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { HandCoins, ShoppingCart, UserPlus } from "lucide-react";
+import { CustomerLedgerSection } from "@/components/farm/customer-ledger-section";
+import { useForms } from "@/components/farm/forms-context";
+import { PageTitle } from "@/components/farm/ui-bits";
+import { pendingCredit } from "@/lib/farm/calc";
+import { fmtRupee } from "@/lib/farm/format";
+import { useFarm } from "@/lib/farm/store";
+
+export const Route = createFileRoute("/credits")({
+  head: () => ({
+    meta: [
+      { title: "ग्राहक उधारी | GavRan Farm · Smart Tracker" },
+      { name: "description", content: "ग्राहकांकडून येणे बाकी उधारी, बिल आणि जमा रक्कम." },
+      { property: "og:title", content: "ग्राहक उधारी | GavRan Farm · Smart Tracker" },
+      { property: "og:description", content: "ग्राहकांकडून येणे बाकी उधारी, बिल आणि जमा रक्कम." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: CreditsPage,
+});
+
+function CreditsPage() {
+  const d = useFarm();
+  const { open } = useForms();
+
+  return (
+    <div className="grid gap-5">
+      <PageTitle title="ग्राहक उधारी" sub="ग्राहकांकडून येणे बाकी रक्कम आणि खातेवही" />
+
+      <section className="relative overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-card">
+        <div className="corner-blob bg-primary-foreground/10" />
+        <p className="relative text-sm text-primary-foreground/80">एकूण येणे बाकी</p>
+        <p className="relative mt-1 font-display text-4xl font-bold tabular-nums">
+          {fmtRupee(pendingCredit(d))}
+        </p>
+        <p className="relative mt-1 text-xs text-primary-foreground/70">
+          {d.customers.length} ग्राहक
+        </p>
+        <div className="relative mt-4 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => open("sale")}
+            className="flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
+          >
+            <ShoppingCart className="size-5" />
+            विक्री
+          </button>
+          <button
+            type="button"
+            onClick={() => open("payment")}
+            className="flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
+          >
+            <HandCoins className="size-5" />
+            जमा
+          </button>
+          <button
+            type="button"
+            onClick={() => open("customer")}
+            className="flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
+          >
+            <UserPlus className="size-5" />
+            ग्राहक
+          </button>
+        </div>
+      </section>
+
+      <CustomerLedgerSection />
+    </div>
+  );
+}

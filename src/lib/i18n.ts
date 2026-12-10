@@ -1,11 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { translations } from "./translations";
 
-/** Marathi by default, or English. Saved on this device. */
-export type Lang = "mr" | "en";
+/** Marathi by default, or Hindi / English. Saved on this device. */
+export type Lang = "mr" | "hi" | "en";
 export const LANGS: { id: Lang; label: string }[] = [
-  { id: "mr", label: "मराठी" },
-  { id: "en", label: "English" },
+  { id: "mr", label: "मरा" },
+  { id: "hi", label: "हिं" },
+  { id: "en", label: "EN" },
 ];
 
 const KEY = "gavranfarm:lang";
@@ -14,7 +15,7 @@ const listeners = new Set<() => void>();
 function read(): Lang {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === "en" ? "en" : "mr";
+    return v === "en" ? "en" : v === "hi" ? "hi" : "mr";
   } catch {
     return "mr";
   }
@@ -52,17 +53,18 @@ export function useLang(): Lang {
 }
 
 /** Translate a Marathi interface string through the dictionary. */
-export function tr(mr: string, lang: Lang, en?: string): string {
+export function tr(mr: string, lang: Lang, en?: string, hi?: string): string {
   if (lang === "mr") return mr;
   const row = translations[mr.trim()];
+  if (lang === "hi") return hi ?? (row?.[1] || undefined) ?? mr;
   return en ?? row?.[0] ?? mr;
 }
 
-export type T = (mr: string, en: string) => string;
+export type T = (mr: string, en: string, hi?: string) => string;
 
 export function useT(): T {
   const lang = useLang();
-  return (mr, en) => tr(mr, lang, en);
+  return (mr, en, hi) => tr(mr, lang, en, hi);
 }
 
 /** Leaf-page effects run only after that page's server markup has hydrated. */
@@ -84,7 +86,8 @@ function lookup(text: string, lang: Lang): string | null {
   if (!key) return null;
   const row = translations[key];
   if (!row) return null;
-  const out = row[0];
+  const out = lang === "hi" ? row[1] || row[0] : row[0];
+  if (!out) return null;
   return text.replace(key, out);
 }
 
@@ -98,7 +101,7 @@ function translateText(n: Text, lang: Lang) {
   const cur = n.nodeValue ?? "";
   if (lastText.get(n) !== cur || !originals.has(n)) originals.set(n, cur);
   const orig = originals.get(n) ?? cur;
-  const next = lang === "mr" ? orig : lookup(orig, lang) ?? orig;
+  const next = lang === "mr" ? orig : (lookup(orig, lang) ?? orig);
   if (next !== cur) n.nodeValue = next;
   lastText.set(n, next);
 }
@@ -111,7 +114,7 @@ function translateAttrs(el: Element, lang: Lang) {
     const last = saved[`_${a}`];
     if (last !== v) saved[a] = v;
     const orig = saved[a] ?? v;
-    const next = lang === "mr" ? orig : lookup(orig, lang) ?? orig;
+    const next = lang === "mr" ? orig : (lookup(orig, lang) ?? orig);
     saved[`_${a}`] = next;
     attrOriginals.set(el, saved);
     if (next !== v) el.setAttribute(a, next);
@@ -150,7 +153,13 @@ export function startDomTranslation(): () => void {
       }
     });
   });
-  obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  obs.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ATTRS,
+  });
   run(() => walk(document.body));
   const onLang = () => {
     lang = read();

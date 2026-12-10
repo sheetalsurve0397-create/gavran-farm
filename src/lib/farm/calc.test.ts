@@ -1,23 +1,101 @@
 import { describe, expect, it } from "vitest";
-import { batchCounts, filterBatches, lastWeightG, customerBalance, eggStock, eggsOn, feedStock, pendingCredit, totalBirds, upcomingVaccines, vaccineStatus } from "./calc";
+import {
+  batchCounts,
+  filterBatches,
+  lastWeightG,
+  customerBalance,
+  eggStock,
+  eggsOn,
+  feedStock,
+  pendingCredit,
+  totalBirds,
+  upcomingVaccines,
+  vaccineStatus,
+} from "./calc";
 import { emptyFarmData, type FarmData } from "./types";
 import { scheduleForBatch } from "./vaccines";
 
 function sample(): FarmData {
   const d = emptyFarmData();
   d.batches = [
-    { id: "b1", name: "A", breed: "गावरान", startDate: "2026-11-01", ageAtStartDays: 1, birdCount: 500, note: "" },
-    { id: "b2", name: "B", breed: "RIR", startDate: "2026-11-01", ageAtStartDays: 1, birdCount: 300, note: "" },
+    {
+      id: "b1",
+      name: "A",
+      breed: "गावरान",
+      startDate: "2026-11-01",
+      ageAtStartDays: 1,
+      birdCount: 500,
+      note: "",
+    },
+    {
+      id: "b2",
+      name: "B",
+      breed: "RIR",
+      startDate: "2026-11-01",
+      ageAtStartDays: 1,
+      birdCount: 300,
+      note: "",
+    },
   ];
   d.daily = [
-    { id: "d1", date: "2026-11-20", batchId: "b1", eggs: 120, brokenEggs: 4, feedUsedKg: 40, mortality: 2, note: "" },
-    { id: "d2", date: "2026-11-21", batchId: "b1", eggs: 130, brokenEggs: 6, feedUsedKg: 42, mortality: 1, note: "" },
+    {
+      id: "d1",
+      date: "2026-11-20",
+      batchId: "b1",
+      eggs: 120,
+      brokenEggs: 4,
+      feedUsedKg: 40,
+      mortality: 2,
+      note: "",
+    },
+    {
+      id: "d2",
+      date: "2026-11-21",
+      batchId: "b1",
+      eggs: 130,
+      brokenEggs: 6,
+      feedUsedKg: 42,
+      mortality: 1,
+      note: "",
+    },
   ];
-  d.feedPurchases = [{ id: "f1", date: "2026-11-19", feedType: "लेयर", qtyKg: 500, ratePerKg: 30, total: 15000, supplier: "" }];
+  d.feedPurchases = [
+    {
+      id: "f1",
+      date: "2026-11-19",
+      feedType: "लेयर",
+      qtyKg: 500,
+      ratePerKg: 30,
+      total: 15000,
+      supplier: "",
+    },
+  ];
   d.customers = [{ id: "c1", name: "रामू", phone: "", village: "" }];
   d.sales = [
-    { id: "s1", date: "2026-11-21", customerId: "c1", item: "eggs", batchId: "", qty: 100, rate: 7, total: 700, paid: 200, note: "" },
-    { id: "s2", date: "2026-11-21", customerId: "", item: "birds", batchId: "b2", qty: 10, rate: 400, total: 4000, paid: 4000, note: "" },
+    {
+      id: "s1",
+      date: "2026-11-21",
+      customerId: "c1",
+      item: "eggs",
+      batchId: "",
+      qty: 100,
+      rate: 7,
+      total: 700,
+      paid: 200,
+      note: "",
+    },
+    {
+      id: "s2",
+      date: "2026-11-21",
+      customerId: "",
+      item: "birds",
+      batchId: "b2",
+      qty: 10,
+      rate: 400,
+      total: 4000,
+      paid: 4000,
+      note: "",
+    },
   ];
   d.payments = [{ id: "p1", date: "2026-11-21", customerId: "c1", amount: 150, note: "" }];
   return d;
@@ -55,8 +133,21 @@ describe("vaccination reminders", () => {
 
   it("flags overdue, today and soon doses but not done ones", () => {
     const d = emptyFarmData();
-    const v = (id: string, dueDate: string, doneDate = "") => ({ id, batchId: "b", name: id, dueDate, doneDate, note: "" });
-    d.vaccines = [v("late", "2026-11-19"), v("now", "2026-11-21"), v("soon", "2026-11-24"), v("far", "2026-12-10"), v("done", "2026-11-20", "2026-11-20")];
+    const v = (id: string, dueDate: string, doneDate = "") => ({
+      id,
+      batchId: "b",
+      name: id,
+      dueDate,
+      doneDate,
+      note: "",
+    });
+    d.vaccines = [
+      v("late", "2026-11-19"),
+      v("now", "2026-11-21"),
+      v("soon", "2026-11-24"),
+      v("far", "2026-12-10"),
+      v("done", "2026-11-20", "2026-11-20"),
+    ];
     expect(vaccineStatus(v("late", "2026-11-19"), "2026-11-21")).toBe("overdue");
     expect(upcomingVaccines(d, "2026-11-21").map((x) => x.id)).toEqual(["late", "now", "soon"]);
   });
@@ -87,11 +178,31 @@ describe("extended summaries", () => {
   it("tracks starter, finisher and maize independently including grams", async () => {
     const { feedStocks } = await import("./calc");
     const d = sample();
-    d.feedPurchases = ["स्टार्टर", "फिनिशर", "मका"].map((feedType, i) => ({ id: String(i), feedType, date: "2026-11-21", qtyKg: 10, ratePerKg: 20, total: 200, supplier: "" }));
-    d.daily = [{ id: "d", date: "2026-11-21", batchId: "b1", eggs: 20, brokenEggs: 2, feedType: "स्टार्टर", feedUsedKg: 0.75, mortality: 0, note: "" }];
-    expect(feedStocks(d).find(x => x.type === "स्टार्टर")?.remaining).toBe(9.25);
-    expect(feedStocks(d).find(x => x.type === "फिनिशर")?.remaining).toBe(10);
-    expect(feedStocks(d).find(x => x.type === "मका")?.remaining).toBe(10);
+    d.feedPurchases = ["स्टार्टर", "फिनिशर", "मका"].map((feedType, i) => ({
+      id: String(i),
+      feedType,
+      date: "2026-11-21",
+      qtyKg: 10,
+      ratePerKg: 20,
+      total: 200,
+      supplier: "",
+    }));
+    d.daily = [
+      {
+        id: "d",
+        date: "2026-11-21",
+        batchId: "b1",
+        eggs: 20,
+        brokenEggs: 2,
+        feedType: "स्टार्टर",
+        feedUsedKg: 0.75,
+        mortality: 0,
+        note: "",
+      },
+    ];
+    expect(feedStocks(d).find((x) => x.type === "स्टार्टर")?.remaining).toBe(9.25);
+    expect(feedStocks(d).find((x) => x.type === "फिनिशर")?.remaining).toBe(10);
+    expect(feedStocks(d).find((x) => x.type === "मका")?.remaining).toBe(10);
     expect(eggStock(d)).toBe(-82);
   });
   it("profit uses billed sales less recorded expenses, not cash collected", async () => {
@@ -117,8 +228,8 @@ describe("batch management", () => {
     if (!batch) throw new Error("Missing fixture batch");
     batch.status = "completed";
     expect(batchCounts(d)).toMatchObject({ total: 2, active: 1, completed: 1 });
-    expect(filterBatches(d.batches, "active").map(b => b.id)).toEqual(["b1"]);
-    expect(filterBatches(d.batches, "completed").map(b => b.id)).toEqual(["b2"]);
+    expect(filterBatches(d.batches, "active").map((b) => b.id)).toEqual(["b1"]);
+    expect(filterBatches(d.batches, "completed").map((b) => b.id)).toEqual(["b2"]);
     expect(filterBatches(d.batches, "all")).toHaveLength(2);
   });
   it("birds not in a batch add to total birds", () => {
@@ -128,7 +239,14 @@ describe("batch management", () => {
     expect(batchCounts(d).looseBirds).toBe(25);
   });
   it("last weight is the newest weighing", () => {
-    expect(lastWeightG({ weights: [{ date: "2026-11-01", g: 400 }, { date: "2026-11-08", g: 650 }] })).toBe(650);
+    expect(
+      lastWeightG({
+        weights: [
+          { date: "2026-11-01", g: 400 },
+          { date: "2026-11-08", g: 650 },
+        ],
+      }),
+    ).toBe(650);
     expect(lastWeightG({ avgWeightG: 300 })).toBe(300);
     expect(lastWeightG({})).toBeUndefined();
   });
@@ -147,10 +265,113 @@ describe("batch management", () => {
     const d = sample();
     d.vaccines = [
       { id: "later", batchId: "b1", name: "Later", dueDate: "2026-12-10", doneDate: "", note: "" },
-      { id: "done", batchId: "b1", name: "Done", dueDate: "2026-11-01", doneDate: "2026-11-01", note: "" },
+      {
+        id: "done",
+        batchId: "b1",
+        name: "Done",
+        dueDate: "2026-11-01",
+        doneDate: "2026-11-01",
+        note: "",
+      },
       { id: "next", batchId: "b1", name: "Next", dueDate: "2026-12-02", doneDate: "", note: "" },
     ];
     expect(nextVaccine(d, "b1")?.id).toBe("next");
-    expect(d.vaccines.map(v => v.id)).toEqual(["later", "done", "next"]);
+    expect(d.vaccines.map((v) => v.id)).toEqual(["later", "done", "next"]);
+  });
+});
+
+describe("expenses, supplier payables and tasks", () => {
+  it("computes today's sales, expenses, profit and supplier payables", async () => {
+    const { salesOn, expensesOn, todayProfit, pendingPayable, supplierLedgers, pendingTasks } =
+      await import("./calc");
+    const d = sample();
+    d.feedPurchases = [
+      {
+        id: "f1",
+        date: "2026-11-21",
+        feedType: "लेयर",
+        qtyKg: 50,
+        ratePerKg: 20,
+        total: 1000,
+        paid: 400,
+        supplier: "सह्याद्री",
+      },
+    ];
+    d.expenses = [
+      {
+        id: "e1",
+        date: "2026-11-21",
+        category: "औषध",
+        title: "लस",
+        amount: 250,
+        paid: 150,
+        supplier: "पाटण अ‍ॅग्रो",
+        note: "",
+      },
+    ];
+    d.supplierPayments = [
+      { id: "sp1", date: "2026-11-21", supplier: "सह्याद्री", amount: 200, note: "" },
+    ];
+    d.tasks = [
+      { id: "t1", title: "पाणी स्वच्छ करा", dueDate: "2026-11-21", doneDate: "", note: "" },
+      { id: "t2", title: "जुनं काम", dueDate: "2026-11-20", doneDate: "2026-11-20", note: "" },
+    ];
+    expect(salesOn(d, "2026-11-21")).toBe(4700);
+    expect(expensesOn(d, "2026-11-21")).toBe(1250);
+    expect(todayProfit(d, "2026-11-21")).toBe(3450);
+    expect(pendingPayable(d)).toBe(500);
+    expect(supplierLedgers(d).find((s) => s.supplier === "सह्याद्री")?.due).toBe(400);
+    expect(pendingTasks(d, "2026-11-21").map((t) => t.id)).toEqual(["t1"]);
+  });
+
+  it("computes monthly FCR from feed used, eggs, and batch weights", async () => {
+    const { monthlyFcr } = await import("./calc");
+    const d = sample();
+    const eggOnly = monthlyFcr(d, "2026-11");
+    expect(eggOnly.feedUsedKg).toBe(82);
+    expect(eggOnly.eggs).toBe(250);
+    expect(eggOnly.feedPerDozenKg).toBe(3.94);
+    expect(eggOnly.feedPerEggG).toBe(328);
+    expect(eggOnly.meatFcr).toBeNull();
+    expect(eggOnly.fcr).toBe(5.96);
+
+    const b1 = d.batches[0];
+    if (!b1) throw new Error("Missing b1");
+    b1.weights = [{ date: "2026-11-21", g: 1000 }];
+    const withWeight = monthlyFcr(d, "2026-11");
+    expect(withWeight.meatFcr).toBe(0.16);
+    expect(withWeight.fcr).toBe(0.16);
+  });
+
+  it("computes today, 7d, month periodStats and meatDashboardStats", async () => {
+    const { periodStats, meatDashboardStats } = await import("./calc");
+    const d = sample();
+    expect(periodStats(d, "2026-11-21", "today")).toMatchObject({
+      eggs: 130,
+      eggsSold: 100,
+      salesTotal: 4700,
+      expensesTotal: 0,
+    });
+    expect(periodStats(d, "2026-11-21", "7d")).toMatchObject({
+      eggs: 250,
+      eggsSold: 100,
+      salesTotal: 4700,
+      expensesTotal: 15000,
+    });
+    expect(periodStats(d, "2026-11-21", "month")).toMatchObject({
+      eggs: 250,
+      salesTotal: 4700,
+      expensesTotal: 15000,
+    });
+    expect(meatDashboardStats(d)).toMatchObject({
+      batchCount: 2,
+      birds: 787,
+    });
+  });
+
+  it("deducts homeEggs from eggStock", () => {
+    const d = sample();
+    if (d.daily[0]) d.daily[0].homeEggs = 10;
+    expect(eggStock(d)).toBe(250 - 10 - 10 - 100);
   });
 });

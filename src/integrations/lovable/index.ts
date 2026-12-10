@@ -13,27 +13,30 @@ type SignInOptions = {
 export const lovable = {
   auth: {
     signInWithOAuth: async (provider: OAuthProvider, opts?: SignInOptions) => {
-      const result = await lovableAuth.signInWithOAuth(provider, {
-        ...opts,
-        extraParams: {
-          ...opts?.extraParams,
-        },
-      });
-
-      if (result.redirected) {
-        return result;
+      if (!import.meta.env["VITE_SUPABASE_URL"] || !import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]) {
+        return { error: new Error("OAuth backend is not configured in this environment.") };
       }
-
-      if (result.error) {
-        return result;
-      }
-
       try {
+        const result = await lovableAuth.signInWithOAuth(provider, {
+          ...opts,
+          extraParams: {
+            ...opts?.extraParams,
+          },
+        });
+
+        if (result.redirected) {
+          return result;
+        }
+
+        if (result.error) {
+          return result;
+        }
+
         await supabase.auth.setSession(result.tokens);
+        return result;
       } catch (e) {
         return { error: e instanceof Error ? e : new Error(String(e)) };
       }
-      return result;
     },
   },
 };

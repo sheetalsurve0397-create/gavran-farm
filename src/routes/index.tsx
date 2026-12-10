@@ -1,23 +1,68 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BellRing, Bird, ChevronRight, Egg, EggOff, FlaskConical, HandCoins, Package, ShoppingCart, Sparkles, Wallet, Wheat } from "lucide-react";
-import { useForms } from "@/components/farm/forms-context";
-import { Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
-import { VaccineRow } from "@/components/farm/vaccine-list";
-import { EggChart } from "@/components/farm/egg-chart";
+import {
+  AlertTriangle,
+  Building2,
+  CalendarClock,
+  Check,
+  ChevronRight,
+  Clock,
+  Egg,
+  FlaskConical,
+  HandCoins,
+  Plus,
+  Receipt,
+  ShoppingCart,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+  Wheat,
+} from "lucide-react";
 import { useState } from "react";
-import { eggPeriodSummary, brokenOn, eggsOn, hatchTotals, eggStock, monthSummary, feedStock, pendingCredit, totalBirds, upcomingVaccines } from "@/lib/farm/calc";
-import { formatDate, monthKey } from "@/lib/farm/dates";
+import { toast } from "sonner";
+import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
+import { EggChart } from "@/components/farm/egg-chart";
+import { useForms } from "@/components/farm/forms-context";
+import { EmptyNote, Panel, SectionHeader, VetDisclaimer } from "@/components/farm/ui-bits";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  eggPeriodSummary,
+  eggStock,
+  feedStock,
+  hatchTotals,
+  meatDashboardStats,
+  pendingCredit,
+  pendingPayable,
+  pendingTasks,
+  periodStats,
+  type PeriodSpan,
+} from "@/lib/farm/calc";
+import { addDays, formatDate } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
-import { setDemoMode, useDemoMode, useFarm } from "@/lib/farm/store";
+import { farm, setDemoMode, useDemoMode, useFarm, useFarms } from "@/lib/farm/store";
+import type { FarmType } from "@/lib/farm/types";
 import { useToday } from "@/lib/farm/use-today";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "मुख्य | GavRanFarm" },
-      { name: "description", content: "आजचा फार्म आढावा: एकूण पक्षी, आजची अंडी, शिल्लक अंडी, खाद्य साठा आणि येणे बाकी." },
-      { property: "og:title", content: "मुख्य | GavRanFarm" },
-      { property: "og:description", content: "आजचा फार्म आढावा: एकूण पक्षी, आजची अंडी, शिल्लक अंडी, खाद्य साठा आणि येणे बाकी." },
+      { title: "मुख्य | GavRan Farm · Smart Tracker" },
+      {
+        name: "description",
+        content: "आजचा फार्म आढावा: अंडी, उत्पादन दर, खाद्य साठा, आजची कामे आणि आर्थिक हिशोब.",
+      },
+      { property: "og:title", content: "मुख्य | GavRan Farm · Smart Tracker" },
+      {
+        property: "og:description",
+        content: "आजचा फार्म आढावा: अंडी, उत्पादन दर, खाद्य साठा, आजची कामे आणि आर्थिक हिशोब.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -25,164 +70,649 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function QuickButton({ label, icon: Icon, onClick, tone }: { label: string; icon: typeof Egg; onClick: () => void; tone: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border bg-card px-2.5 py-3 text-left shadow-card transition-transform active:scale-[0.98]"
-    >
-      <span className={`grid size-8 place-items-center rounded-xl ${tone}`}>
-        <Icon className="size-4" />
-      </span>
-      <span className="text-[15px] font-semibold leading-tight text-foreground">{label}</span>
-      <ChevronRight className="size-3.5 text-muted-foreground" />
-    </button>
-  );
-}
+const SPAN_OPTIONS: { id: PeriodSpan; label: string }[] = [
+  { id: "today", label: "आज" },
+  { id: "7d", label: "७ दिवस" },
+  { id: "month", label: "महिना" },
+];
 
-const FARM_TYPES = ["अंडी", "मांस", "हॅचरी / इनक्युबेटर", "मिश्रित"] as const;
+const HOME_TABS = ["अंडी", "मांस", "हॅचरी"] as const;
+type HomeTab = (typeof HOME_TABS)[number];
+
+const FARM_TYPES: FarmType[] = ["मिश्र फार्म", "अंडी फार्म", "मांस फार्म"];
 
 function Home() {
-  const [farmType, setFarmType] = useState<(typeof FARM_TYPES)[number]>("मिश्रित");
+  const [tab, setTab] = useState<HomeTab>("अंडी");
+  const [span, setSpan] = useState<PeriodSpan>("today");
+  const [switchOpen, setSwitchOpen] = useState(false);
+
   const d = useFarm();
+  const farmsMeta = useFarms();
   const demo = useDemoMode();
-  const hatch = hatchTotals(d);
-  const showHatch = farmType === "हॅचरी / इनक्युबेटर" || farmType === "मिश्रित";
+  const lang = useLang();
   const today = useToday();
-  const { open } = useForms();
-  const reminders = today ? upcomingVaccines(d, today) : [];
+  const { open, openAllEntries } = useForms();
+
+  const stats = today
+    ? periodStats(d, today, span)
+    : {
+        eggs: 0,
+        brokenEggs: 0,
+        layRate: 0,
+        birds: 0,
+        eggsSold: 0,
+        salesTotal: 0,
+        expensesTotal: 0,
+        profit: 0,
+      };
+
+  const stockEggs = eggStock(d);
   const feed = feedStock(d);
-  const [days, setDays] = useState<7 | 30>(7);
-  const period = today ? eggPeriodSummary(d, today, days) : null;
+  const hatch = hatchTotals(d);
+  const meat = meatDashboardStats(d);
+  const tasks = today ? pendingTasks(d, today, 7) : [];
+  const batchName = (id: string) => d.batches.find((b) => b.id === id)?.name ?? "";
+  const chart7 = today ? eggPeriodSummary(d, today, 7) : null;
   const lowFeed = d.feedPurchases.length > 0 && feed < 50;
 
+  const receivable = pendingCredit(d);
+  const payable = pendingPayable(d);
+  const spanLabel = span === "today" ? "आज" : span === "7d" ? "७ दिवस" : "महिना";
+  const farmTypeLabel = d.settings.farmType ?? "मिश्र फार्म";
+  const farmDisplayName = d.settings.farmName?.trim() || "माझा पोल्ट्री फार्म";
+
   return (
-    <div className="grid gap-6">
-      <section className="grid gap-3 animate-rise">
-        <h1 className="font-display text-xl font-bold text-foreground">नमस्कार, शेतकरी मित्रा 👋</h1>
+    <div className="grid gap-5">
+      {/* Main Hero Green Dashboard Card */}
+      <section className="relative overflow-hidden rounded-3xl border border-primary-deep bg-pine p-4 text-pine-foreground shadow-card animate-rise sm:p-6">
+        <img
+          src={hensBannerImg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full scale-105 object-cover object-center opacity-35 blur-[2px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0D2920]/94 via-[#133B2E]/88 to-[#133B2E]/96"
+        />
+
+        <div className="relative z-10 grid gap-4">
+          {/* Date & Farm Greeting */}
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <div className="text-xs font-medium text-pine-foreground/80">
+                {today ? formatDate(today) : ""}
+              </div>
+              <h1 className="mt-0.5 font-display text-xl font-extrabold leading-tight text-pine-foreground sm:text-2xl">
+                नमस्कार, <span data-no-translate>{farmDisplayName}</span>
+              </h1>
+            </div>
+          </div>
+
+          {/* Farm Type Switcher + Timeframe Pill Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSwitchOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-pine-foreground backdrop-blur-xs transition-colors hover:bg-white/20"
+            >
+              <span>{farmTypeLabel}</span>
+              <span className="text-gold">· बदला</span>
+            </button>
+
+            <div
+              role="group"
+              aria-label="कालावधी निवडा"
+              className="inline-flex rounded-full border border-white/15 bg-[#0D2920]/80 p-0.5 text-xs font-bold"
+            >
+              {SPAN_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={span === opt.id}
+                  onClick={() => setSpan(opt.id)}
+                  className={`whitespace-nowrap rounded-full px-3 py-1 transition-colors ${
+                    span === opt.id
+                      ? "bg-gold text-gold-foreground"
+                      : "text-pine-foreground/80 hover:text-pine-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Division Tabs: अंडी | मांस | हॅचरी */}
+          <div
+            role="tablist"
+            aria-label="फार्म विभाग"
+            className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#0D2920]/80 p-1"
+          >
+            {HOME_TABS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={tab === item}
+                onClick={() => setTab(item)}
+                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-extrabold transition-colors ${
+                  tab === item
+                    ? "bg-gold text-gold-foreground shadow-sm"
+                    : "text-pine-foreground/80 hover:text-pine-foreground"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          {/* Hero Big Golden & White Metrics */}
+          {tab === "अंडी" ? (
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">
+                  {span === "today" ? "आजची अंडी" : span === "7d" ? "७ दिवसांची अंडी" : "महिन्याची अंडी"}
+                </div>
+                <div className="mt-1 font-display text-3xl font-extrabold leading-none text-gold tabular-nums">
+                  {fmtNum(stats.eggs)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">उत्पादन दर</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                  {stats.layRate}%
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-gold/90 tabular-nums">
+                  · {fmtNum(stats.birds)} पक्ष्यांमागे
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">अंडी शिल्लक</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                  {fmtNum(stockEggs)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">खाद्य शिल्लक</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-tight text-gold tabular-nums">
+                  {fmtKg(feed, lang)}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "मांस" ? (
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">मांस बॅच पक्षी</div>
+                <div className="mt-1 font-display text-3xl font-extrabold leading-none text-gold tabular-nums">
+                  {fmtNum(meat.birds)}
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-pine-foreground/75">
+                  बॅचेस: {fmtNum(meat.batchCount)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">सरासरी वजन</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                  {meat.avgWeightG > 0 ? `${fmtNum(meat.avgWeightG)} ग्रॅम` : "0 ग्रॅम"}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">मृत्यू प्रमाण</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                  {meat.mortalityPct}%
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">खाद्य शिल्लक</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-tight text-gold tabular-nums">
+                  {fmtKg(feed, lang)}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "हॅचरी" ? (
+            <div className="grid grid-cols-3 gap-2.5 pt-1">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">इनक्युबेटरमधील अंडी</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-gold tabular-nums sm:text-3xl">
+                  {fmtNum(hatch.eggsSet)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">तपासणी</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                  {hatch.eggsSet ? Math.round((hatch.hatched / hatch.eggsSet) * 100) : 0}%
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-gold/90">
+                  बॅच: {fmtNum(d.hatches.length)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+                <div className="text-xs font-semibold text-pine-foreground/75">पिल्ले</div>
+                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-gold tabular-nums sm:text-3xl">
+                  {fmtNum(hatch.hatched)}
+                </div>
+                <Link
+                  to="/lab"
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-pine-foreground/90 underline"
+                >
+                  <FlaskConical className="size-3" />
+                  नोंदी पहा
+                </Link>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Compact Demo Mode Toggle Strip */}
+      <div className="grid gap-2">
         <button
           type="button"
           aria-pressed={demo}
           onClick={() => setDemoMode(!demo)}
-          className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold shadow-card ${demo ? "border-gold bg-pine text-pine-foreground" : "border-gold bg-card text-primary"}`}
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-left text-sm font-bold shadow-card transition-colors ${
+            demo
+              ? "border-gold bg-pine text-pine-foreground"
+              : "border-card-line bg-card text-primary"
+          }`}
         >
-          <span className="flex items-center gap-2"><Sparkles className="size-5 shrink-0 text-gold" />नमुना डेटा (Demo Mode)</span>
-          <span className={`rounded-full px-3 py-1 text-xs ${demo ? "bg-gold text-gold-foreground" : "bg-secondary text-primary"}`}>{demo ? "चालू" : "बंद"}</span>
+          <span className="flex items-center gap-2">
+            <Sparkles className="size-4 shrink-0 text-gold-deep" />
+            नमुना डेटा (Demo Mode)
+          </span>
+          <span
+            className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${
+              demo ? "bg-gold text-gold-foreground" : "bg-secondary text-primary"
+            }`}
+          >
+            {demo ? "चालू" : "बंद"}
+          </span>
         </button>
-        {demo ? <p className="text-xs text-muted-foreground">हा नमुना डेटा आहे. तुमच्या खऱ्या नोंदी सुरक्षित आहेत; पाहण्यासाठी नमुना डेटा बंद करा.</p> : null}
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="फार्म प्रकार">
-          {FARM_TYPES.map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={farmType === f}
-              onClick={() => setFarmType(f)}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${farmType === f ? "border-pine bg-pine text-pine-foreground" : "border-card-line bg-card text-foreground"}`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-start gap-2.5 rounded-xl border border-alert-line bg-alert p-3 text-sm text-alert-ink">
-          <BellRing className="mt-0.5 size-4 shrink-0" />
-          <span><b>सूचना व आठवण</b> · {lowFeed ? `खाद्य फक्त ${fmtKg(feed)} शिल्लक आहे` : reminders.length > 0 ? `${fmtNum(reminders.length)} लसीकरण बाकी` : "लसीकरण आणि खाद्य साठा तपासा"}</span>
-        </div>
-      </section>
 
-      <section className="animate-rise" style={{ animationDelay: "60ms" }}>
-        <SectionHeader
-          title="आजचा फार्म आढावा"
-          sub="रोजचे काम, उपलब्ध साठा आणि महत्त्वाच्या सूचना"
-          right={<span className="font-display text-base font-semibold text-foreground">{today ? formatDate(today) : ""}</span>}
-        />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <StatCard label="एकूण पक्षी" value={fmtNum(totalBirds(d))} icon={Bird} tint="green" featured />
-          <StatCard label="आजची अंडी" value={fmtNum(today ? eggsOn(d, today) : 0)} icon={Egg} tint="amber" />
-          <StatCard label="शिल्लक अंडी" value={fmtNum(eggStock(d))} icon={Package} tint="sky" />
-          <StatCard label="खाद्य शिल्लक" value={fmtKg(feed)} icon={Wheat} tint="green" />
-          <StatCard label="येणे बाकी" value={fmtRupee(pendingCredit(d))} icon={HandCoins} tint="lilac" />
-          <StatCard
-            label="फुटलेली अंडी"
-            value={fmtNum(today ? brokenOn(d, today) : 0)}
-            icon={EggOff}
-            tint="rose"
-            sub={today ? `या महिन्यात ${fmtNum(monthSummary(d, monthKey(today)).brokenEggs)}` : "आज"}
-          />
-          {showHatch ? (
-            <>
-              <StatCard label="इनक्युबेटरमधील अंडी" value={fmtNum(hatch.eggsSet)} icon={FlaskConical} tint="amber" />
-              <StatCard label="उबवलेली पिल्ले" value={fmtNum(hatch.hatched)} icon={Bird} tint="green" />
-            </>
-          ) : null}
-        </div>
-      </section>
+        {demo ? (
+          <div className="rounded-xl border border-gold/40 bg-tint-amber px-3.5 py-2 text-xs font-semibold text-tint-amber-ink">
+            नमुना डेटा चालू · {fmtNum(stats.birds)} पक्षी · {fmtNum(stats.eggs)} अंडी ·{" "}
+            {fmtRupee(stats.salesTotal)} विक्री · {fmtRupee(stats.expensesTotal)} खर्च ·{" "}
+            {fmtRupee(stats.profit)} नफा
+          </div>
+        ) : null}
 
+        <Link
+          to="/demo"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-gold/50 bg-tint-amber/45 px-4 py-2.5 text-xs font-extrabold text-primary transition-colors hover:bg-tint-amber/75 sm:text-sm"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles className="size-4 shrink-0 text-gold-deep" />
+            मोफत सराव डेमो (Interactive Coach) — ६ पायऱ्यांत शिका
+          </span>
+          <ChevronRight className="size-4 shrink-0" />
+        </Link>
+      </div>
+
+      {/* One-Click Entry: 4 Icon Cards */}
       <Panel>
         <SectionHeader
-          title="अंडी उत्पादन"
-          sub={period ? `${fmtNum(period.eggs)} अंडी · ${period.layRate}%` : ""}
+          title="एका क्लिकमध्ये नोंद"
           right={
-            <div className="flex gap-1 rounded-full bg-secondary p-1 text-xs font-semibold">
-              {([7, 30] as const).map((n) => (
-                <button key={n} type="button" onClick={() => setDays(n)} className={`rounded-full px-3 py-1 ${days === n ? "bg-primary text-primary-foreground" : "text-primary"}`}>
-                  {n === 7 ? "७ दिवस" : "३० दिवस"}
-                </button>
-              ))}
+            <button
+              type="button"
+              onClick={openAllEntries}
+              className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
+            >
+              सर्व नोंदी <ChevronRight className="size-3.5" />
+            </button>
+          }
+        />
+        <div className="grid grid-cols-4 gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => open("daily")}
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-amber/40 active:scale-[0.98]"
+          >
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-amber text-tint-amber-ink">
+              <Egg className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              रोजची नोंद
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("eggsFeed")}
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-sky/40 active:scale-[0.98]"
+          >
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-sky text-tint-sky-ink">
+              <Wheat className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              अंडी / खाद्य
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("sale")}
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-green/40 active:scale-[0.98]"
+          >
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-green text-tint-green-ink">
+              <ShoppingCart className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              विक्री
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("expense")}
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-rose/40 active:scale-[0.98]"
+          >
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-rose text-tint-rose-ink">
+              <Receipt className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              खर्च
+            </span>
+          </button>
+        </div>
+      </Panel>
+
+      {/* Today's Tasks */}
+      <Panel>
+        <SectionHeader
+          title="आजची कामे"
+          sub="प्रत्येक कामापुढे पूर्ण किंवा पुढे ढकला निवडा"
+          right={
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="soft" onClick={() => open("task")}>
+                <Plus />
+                काम जोडा
+              </Button>
+              <Link
+                to="/tasks"
+                className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
+              >
+                सर्व पहा <ChevronRight className="size-3.5" />
+              </Link>
             </div>
           }
         />
-        <EggChart data={(period?.rows ?? []).map((r) => ({ label: r.date.slice(8), eggs: r.eggs }))} />
-      </Panel>
 
-      {reminders.length > 0 || lowFeed ? (
-        <Panel className="border-gold/50">
-          <SectionHeader title="महत्त्वाच्या सूचना" sub="लसीकरण आणि साठ्याची आठवण" />
-          {lowFeed ? (
-            <div className="mb-2 flex items-center gap-3 rounded-2xl bg-tint-rose p-3 text-sm text-tint-rose-ink">
-              <AlertTriangle className="size-5 shrink-0" />
-              <span className="min-w-0 flex-1">खाद्य फक्त {fmtKg(feed)} शिल्लक आहे.</span>
-              <button type="button" className="font-bold underline" onClick={() => open("feed")}>
-                खरेदी नोंद
-              </button>
-            </div>
-          ) : null}
-          {reminders.length > 0 ? (
-            <ul className="divide-y">
-              {reminders.slice(0, 4).map((v) => (
-                <VaccineRow key={v.id} v={v} today={today} showBatch />
-              ))}
-            </ul>
-          ) : null}
-        </Panel>
-      ) : null}
-
-      <Panel>
-        <SectionHeader title="रोजच्या नोंदी · एक क्लिकमध्ये" sub="नोंद भरल्यानंतर माहिती आपोआप अपडेट होते." />
-        <div className="grid grid-cols-2 gap-3">
-          <QuickButton label="अंडी / खाद्य" icon={Egg} tone="bg-tint-amber text-tint-amber-ink" onClick={() => open("daily")} />
-          <QuickButton label="विक्री" icon={ShoppingCart} tone="bg-tint-green text-tint-green-ink" onClick={() => open("sale")} />
-          <QuickButton label="खाद्य खरेदी" icon={Wheat} tone="bg-tint-sky text-tint-sky-ink" onClick={() => open("feed")} />
-          <QuickButton label="जमा रक्कम" icon={Wallet} tone="bg-tint-lilac text-tint-lilac-ink" onClick={() => open("payment")} />
-        </div>
-      </Panel>
-
-      {d.batches.length === 0 ? (
-        <Panel className="bg-tint-green">
-          <p className="text-sm text-foreground">
-            सुरुवात करण्यासाठी तुमची पहिली बॅच जोडा. पक्षी संख्या आणि लसीकरण आठवण आपोआप तयार होतील.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => open("batch")} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-              + नवीन बॅच
+        {lowFeed ? (
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-tint-rose p-3 text-sm text-tint-rose-ink">
+            <AlertTriangle className="size-5 shrink-0" />
+            <span className="min-w-0 flex-1">खाद्य फक्त {fmtKg(feed, lang)} शिल्लक आहे.</span>
+            <button type="button" className="font-bold underline" onClick={() => open("feed")}>
+              अंडी / खाद्य
             </button>
-            <Link to="/more" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-primary">
-              बॅच पहा
-            </Link>
           </div>
-        </Panel>
-      ) : null}
+        ) : null}
 
+        {tasks.length === 0 ? (
+          <EmptyNote>आज कोणतेही बाकी काम नाही.</EmptyNote>
+        ) : (
+          <ul className="divide-y">
+            {tasks.map((item) => {
+              const isOverdue = today ? item.dueDate < today : false;
+              const nextDate = addDays(
+                item.dueDate < (today || item.dueDate) ? today || item.dueDate : item.dueDate,
+                1,
+              );
+              return (
+                <li
+                  key={`${item.kind}-${item.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {item.title}
+                      </span>
+                      {item.kind === "vaccine" ? (
+                        <span className="rounded-md bg-tint-amber px-1.5 py-0.5 text-[11px] font-bold text-tint-amber-ink">
+                          लसीकरण{batchName(item.batchId) ? ` · ${batchName(item.batchId)}` : ""}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                      <CalendarClock className="size-3.5 shrink-0" />
+                      <span>{formatDate(item.dueDate)}</span>
+                      {isOverdue ? (
+                        <span className="font-semibold text-destructive">· उशीर</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const done = today || item.dueDate;
+                        if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
+                        else farm.setTaskDone(item.id, done);
+                        toast.success("काम पूर्ण झाले");
+                      }}
+                    >
+                      <Check />
+                      पूर्ण
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      onClick={() => {
+                        if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
+                        else farm.postponeTask(item.id, nextDate);
+                        toast.success("काम पुढे ढकलले");
+                      }}
+                    >
+                      <Clock />
+                      पुढे ढकला
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {tasks.some((t) => t.kind === "vaccine") ? <VetDisclaimer /> : null}
+      </Panel>
+
+      {/* Horizontally Scrollable Finance Cards */}
+      <section className="grid gap-2.5">
+        <SectionHeader
+          title="आर्थिक झलक"
+          right={
+            <span className="inline-flex items-center gap-1 font-display text-xs font-bold text-primary tabular-nums sm:text-sm">
+              <TrendingUp className="size-4" />
+              नफा: {fmtRupee(stats.profit)}
+            </span>
+          }
+        />
+        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
+          <Link
+            to="/accounts"
+            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">
+                विक्री · {spanLabel}
+              </span>
+              <span className="grid size-7 place-items-center rounded-lg bg-tint-green text-tint-green-ink">
+                <ShoppingCart className="size-3.5" />
+              </span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-primary tabular-nums">
+              {fmtRupee(stats.salesTotal)}
+            </div>
+          </Link>
+
+          <Link
+            to="/reports"
+            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">
+                विकलेली अंडी · {spanLabel}
+              </span>
+              <span className="grid size-7 place-items-center rounded-lg bg-tint-amber text-tint-amber-ink">
+                <Egg className="size-3.5" />
+              </span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
+              {fmtNum(stats.eggsSold)}
+            </div>
+          </Link>
+
+          <Link
+            to="/credits"
+            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">ग्राहकांकडून येणे</span>
+              <span className="grid size-7 place-items-center rounded-lg bg-tint-lilac text-tint-lilac-ink">
+                <HandCoins className="size-3.5" />
+              </span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
+              {fmtRupee(receivable)}
+            </div>
+          </Link>
+
+          <Link
+            to="/accounts"
+            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">खर्च · {spanLabel}</span>
+              <span className="grid size-7 place-items-center rounded-lg bg-tint-rose text-tint-rose-ink">
+                <Wallet className="size-3.5" />
+              </span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-destructive tabular-nums">
+              {fmtRupee(stats.expensesTotal)}
+            </div>
+          </Link>
+
+          <Link
+            to="/suppliers"
+            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">पुरवठादार देणे</span>
+              <span className="grid size-7 place-items-center rounded-lg bg-tint-amber text-tint-amber-ink">
+                <Receipt className="size-3.5" />
+              </span>
+            </div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
+              {fmtRupee(payable)}
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* Bottom 7-Day Egg Production Chart */}
+      <Panel>
+        <SectionHeader
+          title="मागील ७ दिवस: अंडी"
+          sub={
+            chart7
+              ? `${fmtNum(chart7.eggs)} अंडी · सरासरी ${chart7.layRate}% उत्पादन`
+              : "दैनिक अंडी उत्पादन"
+          }
+          right={
+            <Link
+              to="/reports"
+              className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
+            >
+              पूर्ण आढावा <ChevronRight className="size-3.5" />
+            </Link>
+          }
+        />
+        <EggChart
+          data={(chart7?.rows ?? []).map((r) => ({ label: r.date.slice(8), eggs: r.eggs }))}
+        />
+      </Panel>
+
+      {/* Farm Type & Farm Switcher Dialog */}
+      <Dialog open={switchOpen} onOpenChange={setSwitchOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>फार्म प्रकार आणि फार्म बदला</DialogTitle>
+            <DialogDescription>तुमच्या फार्मचा प्रकार किंवा सक्रिय फार्म निवडा.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <div className="grid gap-2">
+              <span className="text-xs font-bold text-muted-foreground">फार्मचा प्रकार</span>
+              <div className="grid grid-cols-3 gap-2">
+                {FARM_TYPES.map((ft) => (
+                  <button
+                    key={ft}
+                    type="button"
+                    onClick={() => {
+                      farm.updateSettings({ farmType: ft });
+                      toast.success(`${ft} निवडले`);
+                    }}
+                    className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition-colors ${
+                      farmTypeLabel === ft
+                        ? "border-pine bg-pine text-pine-foreground"
+                        : "bg-background text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {ft}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-2 border-t pt-3">
+              <span className="text-xs font-bold text-muted-foreground">माझे फार्म्स</span>
+              <div className="grid gap-1.5">
+                {farmsMeta.farms.map((f) => {
+                  const active = f.id === farmsMeta.activeId;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        if (!active) {
+                          farm.switchFarm(f.id);
+                          toast.success(`${f.name} सुरू केले`);
+                        }
+                        setSwitchOpen(false);
+                      }}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-sm font-semibold ${
+                        active ? "border-pine bg-tint-green text-primary" : "bg-background"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Building2 className="size-4" />
+                        {f.name}
+                      </span>
+                      {active ? <Check className="size-4" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+              <Button variant="outline" size="sm" asChild onClick={() => setSwitchOpen(false)}>
+                <Link to="/more">नवीन फार्म जोडा किंवा सेटिंग्ज बदला</Link>
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

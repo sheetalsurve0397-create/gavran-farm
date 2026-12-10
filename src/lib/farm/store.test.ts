@@ -5,10 +5,48 @@ import { emptyFarmData, type FarmData } from "./types";
 describe("batch lifecycle preserves records", () => {
   beforeEach(() => {
     const d = emptyFarmData();
-    d.batches = [{ id: "b", name: "My batch", breed: "गावरान", kind: "meat", startDate: "2026-12-01", ageAtStartDays: 1, birdCount: 100, note: "Keep me", weights: [{ date: "2026-12-01", g: 450 }] }];
-    d.daily = [{ id: "d", date: "2026-12-02", batchId: "b", eggs: 20, brokenEggs: 2, feedUsedKg: 0.75, mortality: 1, note: "Daily" }];
-    d.vaccines = [{ id: "v", batchId: "b", name: "Checkup", dueDate: "2026-12-03", doneDate: "", note: "Keep" }];
-    d.sales = [{ id: "s", date: "2026-12-02", batchId: "b", customerId: "", item: "birds", qty: 2, rate: 400, total: 800, paid: 800, note: "Sale" }];
+    d.batches = [
+      {
+        id: "b",
+        name: "My batch",
+        breed: "गावरान",
+        kind: "meat",
+        startDate: "2026-12-01",
+        ageAtStartDays: 1,
+        birdCount: 100,
+        note: "Keep me",
+        weights: [{ date: "2026-12-01", g: 450 }],
+      },
+    ];
+    d.daily = [
+      {
+        id: "d",
+        date: "2026-12-02",
+        batchId: "b",
+        eggs: 20,
+        brokenEggs: 2,
+        feedUsedKg: 0.75,
+        mortality: 1,
+        note: "Daily",
+      },
+    ];
+    d.vaccines = [
+      { id: "v", batchId: "b", name: "Checkup", dueDate: "2026-12-03", doneDate: "", note: "Keep" },
+    ];
+    d.sales = [
+      {
+        id: "s",
+        date: "2026-12-02",
+        batchId: "b",
+        customerId: "",
+        item: "birds",
+        qty: 2,
+        rate: 400,
+        total: 800,
+        paid: 800,
+        note: "Sale",
+      },
+    ];
     farm.importJson(JSON.stringify(d));
   });
 
@@ -16,7 +54,10 @@ describe("batch lifecycle preserves records", () => {
     const before = JSON.parse(farm.exportJson()) as FarmData;
     farm.updateBatch("b", { status: "completed" });
     const after = JSON.parse(farm.exportJson()) as FarmData;
-    expect(after).toEqual({ ...before, batches: before.batches.map(b => ({ ...b, status: "completed" })) });
+    expect(after).toEqual({
+      ...before,
+      batches: before.batches.map((b) => ({ ...b, status: "completed" })),
+    });
     expect(JSON.parse(window.localStorage.getItem("gavranfarm:data:v1") ?? "null")).toEqual(after);
   });
 
@@ -24,6 +65,45 @@ describe("batch lifecycle preserves records", () => {
     const before = JSON.parse(farm.exportJson()) as FarmData;
     farm.updateBatch("b", { status: "completed" });
     farm.updateBatch("b", { status: "active" });
-    expect(JSON.parse(farm.exportJson())).toEqual({ ...before, batches: before.batches.map(b => ({ ...b, status: "active" })) });
+    expect(JSON.parse(farm.exportJson())).toEqual({
+      ...before,
+      batches: before.batches.map((b) => ({ ...b, status: "active" })),
+    });
+  });
+
+  it("auto-generates vaccination schedule into pendingTasks when adding a batch", async () => {
+    const { pendingTasks } = await import("./calc");
+    farm.addBatch(
+      {
+        name: "सातपुडा शेड",
+        breed: "सातपुडा",
+        kind: "meat",
+        startDate: "2026-12-10",
+        ageAtStartDays: 1,
+        birdCount: 150,
+        note: "",
+      },
+      true,
+    );
+    const data = farm.snapshot();
+    const tasks = pendingTasks(data, "2026-12-10", 7);
+    expect(tasks.some((t) => t.kind === "vaccine" && t.dueDate === "2026-12-10")).toBe(true);
+    expect(tasks.some((t) => t.kind === "vaccine" && t.dueDate === "2026-12-16")).toBe(true);
+  });
+
+  it("adds and switches between multiple farms independently", () => {
+    const secondId = farm.addFarm("शेड २", "सातारा");
+    expect(farm.snapshot().settings.farmName).toBe("शेड २");
+    expect(farm.snapshot().batches).toHaveLength(0);
+    farm.switchFarm("default");
+    expect(farm.snapshot().batches).toHaveLength(1);
+    farm.switchFarm(secondId);
+    expect(farm.snapshot().settings.farmName).toBe("शेड २");
+  });
+
+  it("caches farms metadata snapshots so useSyncExternalStore never loops", async () => {
+    const { readFarmsMeta, getFarmsServerSnapshot } = await import("./store");
+    expect(readFarmsMeta()).toBe(readFarmsMeta());
+    expect(getFarmsServerSnapshot()).toBe(getFarmsServerSnapshot());
   });
 });

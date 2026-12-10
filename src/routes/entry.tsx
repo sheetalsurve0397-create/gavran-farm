@@ -1,8 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bird, Egg, HandCoins, ShoppingCart, Syringe, UserPlus, Wheat } from "lucide-react";
+import {
+  Bird,
+  CheckSquare,
+  Egg,
+  HandCoins,
+  Receipt,
+  ShoppingCart,
+  Syringe,
+  UserPlus,
+  Wheat,
+} from "lucide-react";
 import { RowActions } from "@/components/farm/row-actions";
 import { useForms, type FormKind } from "@/components/farm/forms-context";
-import { EmptyNote, PageTitle, Panel, SectionHeader, tintClasses, type Tint } from "@/components/farm/ui-bits";
+import {
+  EmptyNote,
+  PageTitle,
+  Panel,
+  SectionHeader,
+  tintClasses,
+  type Tint,
+} from "@/components/farm/ui-bits";
 import { formatDate } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
@@ -12,10 +29,16 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/entry")({
   head: () => ({
     meta: [
-      { title: "नोंद भरा | GavRanFarm" },
-      { name: "description", content: "अंडी, खाद्य, विक्री, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा." },
-      { property: "og:title", content: "नोंद भरा | GavRanFarm" },
-      { property: "og:description", content: "अंडी, खाद्य, विक्री, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा." },
+      { title: "नोंद भरा | GavRan Farm · Smart Tracker" },
+      {
+        name: "description",
+        content: "अंडी, खाद्य, विक्री, खर्च, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा.",
+      },
+      { property: "og:title", content: "नोंद भरा | GavRan Farm · Smart Tracker" },
+      {
+        property: "og:description",
+        content: "अंडी, खाद्य, विक्री, खर्च, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,16 +47,45 @@ export const Route = createFileRoute("/entry")({
 });
 
 const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tint: Tint }[] = [
-  { kind: "daily", label: "अंडी / खाद्य", sub: "रोजची अंडी, खाद्य वापर, मृत पक्षी", icon: Egg, tint: "amber" },
-  { kind: "sale", label: "विक्री", sub: "अंडी, पक्षी, खत विक्री व उधारी", icon: ShoppingCart, tint: "green" },
-  { kind: "feed", label: "खाद्य खरेदी", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
-  { kind: "payment", label: "जमा रक्कम", sub: "ग्राहकाकडून उधारी वसुली", icon: HandCoins, tint: "lilac" },
+  {
+    kind: "daily",
+    label: "रोजची नोंद",
+    sub: "रोजची अंडी, खाद्य वापर, मृत पक्षी",
+    icon: Egg,
+    tint: "amber",
+  },
+  { kind: "feed", label: "अंडी / साठा", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
+  {
+    kind: "sale",
+    label: "विक्री",
+    sub: "अंडी, पक्षी, खत विक्री व उधारी",
+    icon: ShoppingCart,
+    tint: "green",
+  },
+  { kind: "expense", label: "खर्च", sub: "औषध, वीज, मजुरी व इतर खर्च", icon: Receipt, tint: "rose" },
+  {
+    kind: "payment",
+    label: "जमा रक्कम",
+    sub: "ग्राहकाकडून उधारी वसुली",
+    icon: HandCoins,
+    tint: "lilac",
+  },
   { kind: "batch", label: "नवीन बॅच", sub: "नवीन पक्षी आणले", icon: Bird, tint: "green" },
   { kind: "customer", label: "नवीन ग्राहक", sub: "नाव, मोबाईल, गाव", icon: UserPlus, tint: "sky" },
   { kind: "vaccine", label: "लसीकरण आठवण", sub: "लस / औषधाची तारीख", icon: Syringe, tint: "rose" },
+  { kind: "task", label: "काम जोडा", sub: "आजचे काम किंवा आठवण", icon: CheckSquare, tint: "amber" },
 ];
 
-type Item = { id: string; date: string; title: string; detail: string; edit: () => void; remove: () => void; tint: Tint; icon: typeof Egg };
+type Item = {
+  id: string;
+  date: string;
+  title: string;
+  detail: string;
+  edit: () => void;
+  remove: () => void;
+  tint: Tint;
+  icon: typeof Egg;
+};
 
 function EntryPage() {
   const d = useFarm();
@@ -42,22 +94,60 @@ function EntryPage() {
 
   const items: Item[] = [
     ...d.daily.map((e) => ({
-      id: e.id, date: e.date, title: `अंडी ${fmtNum(e.eggs)} · खाद्य ${fmtKg(e.feedUsedKg)}`,
-      detail: [e.brokenEggs ? `फुटलेली ${fmtNum(e.brokenEggs)}` : "", e.mortality ? `मृत पक्षी ${fmtNum(e.mortality)}` : ""].filter(Boolean).join(" · ") || "रोजची नोंद",
-      edit: () => open("daily", { editId: e.id }), remove: () => farm.deleteDaily(e.id), tint: "amber" as Tint, icon: Egg,
+      id: e.id,
+      date: e.date,
+      title: `अंडी ${fmtNum(e.eggs)} · खाद्य ${fmtKg(e.feedUsedKg)}`,
+      detail:
+        [
+          e.brokenEggs ? `फुटलेली ${fmtNum(e.brokenEggs)}` : "",
+          e.mortality ? `मृत पक्षी ${fmtNum(e.mortality)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || "रोजची नोंद",
+      edit: () => open("daily", { editId: e.id }),
+      remove: () => farm.deleteDaily(e.id),
+      tint: "amber" as Tint,
+      icon: Egg,
     })),
     ...d.sales.map((s) => ({
-      id: s.id, date: s.date, title: `${SALE_ITEM_LABELS[s.item]} विक्री · ${fmtRupee(s.total)}`,
+      id: s.id,
+      date: s.date,
+      title: `${SALE_ITEM_LABELS[s.item]} विक्री · ${fmtRupee(s.total)}`,
       detail: `${customerName(s.customerId)}${s.total - s.paid > 0 ? ` · उधारी ${fmtRupee(s.total - s.paid)}` : ""}`,
-      edit: () => open("sale", { editId: s.id }), remove: () => farm.deleteSale(s.id), tint: "green" as Tint, icon: ShoppingCart,
+      edit: () => open("sale", { editId: s.id }),
+      remove: () => farm.deleteSale(s.id),
+      tint: "green" as Tint,
+      icon: ShoppingCart,
     })),
     ...d.feedPurchases.map((p) => ({
-      id: p.id, date: p.date, title: `खाद्य खरेदी · ${fmtKg(p.qtyKg)}`, detail: `${p.feedType} · ${fmtRupee(p.total)}`,
-      edit: () => open("feed", { editId: p.id }), remove: () => farm.deleteFeedPurchase(p.id), tint: "sky" as Tint, icon: Wheat,
+      id: p.id,
+      date: p.date,
+      title: `खाद्य खरेदी · ${fmtKg(p.qtyKg)}`,
+      detail: `${p.feedType} · ${fmtRupee(p.total)}`,
+      edit: () => open("feed", { editId: p.id }),
+      remove: () => farm.deleteFeedPurchase(p.id),
+      tint: "sky" as Tint,
+      icon: Wheat,
+    })),
+    ...(d.expenses ?? []).map((ex) => ({
+      id: ex.id,
+      date: ex.date,
+      title: `खर्च · ${ex.title} · ${fmtRupee(ex.amount)}`,
+      detail: `${ex.category}${ex.supplier ? ` · ${ex.supplier}` : ""}`,
+      edit: () => open("expense", { editId: ex.id }),
+      remove: () => farm.deleteExpense(ex.id),
+      tint: "rose" as Tint,
+      icon: Receipt,
     })),
     ...d.payments.map((p) => ({
-      id: p.id, date: p.date, title: `जमा · ${fmtRupee(p.amount)}`, detail: customerName(p.customerId),
-      edit: () => open("payment", { editId: p.id }), remove: () => farm.deletePayment(p.id), tint: "lilac" as Tint, icon: HandCoins,
+      id: p.id,
+      date: p.date,
+      title: `जमा · ${fmtRupee(p.amount)}`,
+      detail: customerName(p.customerId),
+      edit: () => open("payment", { editId: p.id }),
+      remove: () => farm.deletePayment(p.id),
+      tint: "lilac" as Tint,
+      icon: HandCoins,
     })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -66,7 +156,7 @@ function EntryPage() {
   return (
     <div className="grid gap-5">
       <PageTitle title="नोंद भरा" sub="कोणती नोंद भरायची ते निवडा" />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {TILES.map((t) => {
           const c = tintClasses(t.tint);
           return (
@@ -77,7 +167,9 @@ function EntryPage() {
               className="relative overflow-hidden rounded-2xl border bg-card p-4 text-left shadow-card transition-transform active:scale-[0.98]"
             >
               <div className={cn("corner-blob opacity-60", c.bg)} />
-              <span className={cn("relative grid size-10 place-items-center rounded-xl", c.bg, c.ink)}>
+              <span
+                className={cn("relative grid size-10 place-items-center rounded-xl", c.bg, c.ink)}
+              >
                 <t.icon className="size-5" />
               </span>
               <div className="relative mt-3 font-display text-base font-bold">{t.label}</div>
@@ -96,13 +188,18 @@ function EntryPage() {
             {items.map((it) => {
               const c = tintClasses(it.tint);
               return (
-                <li key={it.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 py-2.5">
+                <li
+                  key={it.id}
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 py-2.5"
+                >
                   <span className={cn("grid size-9 place-items-center rounded-xl", c.bg, c.ink)}>
                     <it.icon className="size-4" />
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{it.title}</div>
-                    <div className="truncate text-xs text-muted-foreground">{formatDate(it.date)} · {it.detail}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {formatDate(it.date)} · {it.detail}
+                    </div>
                   </div>
                   <div className="col-start-2 flex justify-end">
                     <RowActions onEdit={it.edit} onDelete={it.remove} />

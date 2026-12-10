@@ -1,5 +1,8 @@
 export type BatchKind = "meat" | "egg";
-export const BATCH_KIND_LABELS: Record<BatchKind, string> = { meat: "गावरान वजन बॅच", egg: "गावरान अंडी बॅच" };
+export const BATCH_KIND_LABELS: Record<BatchKind, string> = {
+  meat: "गावरान वजन बॅच",
+  egg: "गावरान अंडी बॅच",
+};
 
 export type Batch = {
   id: string;
@@ -27,6 +30,7 @@ export type DailyEntry = {
   batchId: string;
   eggs: number;
   brokenEggs: number;
+  homeEggs?: number;
   feedUsedKg: number;
   feedType?: string;
   mortality: number;
@@ -40,7 +44,36 @@ export type FeedPurchase = {
   qtyKg: number;
   ratePerKg: number;
   total: number;
+  /** Amount paid at purchase; when omitted, treated as fully paid */
+  paid?: number;
   supplier: string;
+};
+
+export type Expense = {
+  id: string;
+  date: string;
+  category: string;
+  title: string;
+  amount: number;
+  paid: number;
+  supplier: string;
+  note: string;
+};
+
+export type SupplierPayment = {
+  id: string;
+  date: string;
+  supplier: string;
+  amount: number;
+  note: string;
+};
+
+export type FarmTask = {
+  id: string;
+  title: string;
+  dueDate: string;
+  doneDate: string;
+  note: string;
 };
 
 export type Customer = {
@@ -85,6 +118,8 @@ export type VaccineDose = {
   note: string;
 };
 
+export type FarmType = "मिश्र फार्म" | "अंडी फार्म" | "मांस फार्म";
+
 export type Settings = {
   farmName: string;
   village: string;
@@ -93,6 +128,7 @@ export type Settings = {
   upiId: string;
   /** Birds on the farm that belong to no batch */
   looseBirds?: number;
+  farmType?: FarmType;
 };
 
 export type FarmData = {
@@ -101,6 +137,9 @@ export type FarmData = {
   batches: Batch[];
   daily: DailyEntry[];
   feedPurchases: FeedPurchase[];
+  expenses?: Expense[];
+  supplierPayments?: SupplierPayment[];
+  tasks?: FarmTask[];
   customers: Customer[];
   sales: Sale[];
   payments: Payment[];
@@ -132,6 +171,9 @@ export function emptyFarmData(): FarmData {
     batches: [],
     daily: [],
     feedPurchases: [],
+    expenses: [],
+    supplierPayments: [],
+    tasks: [],
     customers: [],
     sales: [],
     payments: [],
@@ -154,6 +196,20 @@ export const SALE_ITEM_UNITS: Record<SaleItem, string> = {
   other: "नग",
 };
 
+export const SALE_ITEM_LABELS_HI: Record<SaleItem, string> = {
+  eggs: "अंडे",
+  birds: "पक्षी",
+  manure: "मुर्गी खाद",
+  other: "अन्य",
+};
+
+export const SALE_ITEM_UNITS_HI: Record<SaleItem, string> = {
+  eggs: "नग",
+  birds: "पक्षी",
+  manure: "बोरी",
+  other: "नग",
+};
+
 export const SALE_ITEM_LABELS_EN: Record<SaleItem, string> = {
   eggs: "Eggs",
   birds: "Birds",
@@ -169,9 +225,13 @@ export const SALE_ITEM_UNITS_EN: Record<SaleItem, string> = {
 };
 
 export function saleItemLabel(item: SaleItem, lang: "mr" | "hi" | "en"): string {
-  return (lang === "en" ? SALE_ITEM_LABELS_EN : SALE_ITEM_LABELS)[item];
+  if (lang === "en") return SALE_ITEM_LABELS_EN[item];
+  if (lang === "hi") return SALE_ITEM_LABELS_HI[item];
+  return SALE_ITEM_LABELS[item];
 }
 
 export function saleItemUnit(item: SaleItem, lang: "mr" | "hi" | "en"): string {
-  return (lang === "en" ? SALE_ITEM_UNITS_EN : SALE_ITEM_UNITS)[item];
+  if (lang === "en") return SALE_ITEM_UNITS_EN[item];
+  if (lang === "hi") return SALE_ITEM_UNITS_HI[item];
+  return SALE_ITEM_UNITS[item];
 }

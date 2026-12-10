@@ -4,10 +4,10 @@ import { getLang, LANGS, setLang, startDomTranslation } from "./i18n";
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); });
 
 describe("language and live data", () => {
-  it("supports only Marathi and English and resets a saved Hindi choice to Marathi", () => {
-    expect(LANGS.map(l => l.id)).toEqual(["mr", "en"]);
+  it("supports Marathi, Hindi, and English and reads saved Hindi choice", () => {
+    expect(LANGS.map(l => l.id)).toEqual(["mr", "hi", "en"]);
     localStorage.setItem("gavranfarm:lang", "hi");
-    expect(getLang()).toBe("mr");
+    expect(getLang()).toBe("hi");
   });
   it("keeps live numeric updates even if another node already displayed that value", async () => {
     document.body.innerHTML = '<span>2</span><span id="count">0</span>';

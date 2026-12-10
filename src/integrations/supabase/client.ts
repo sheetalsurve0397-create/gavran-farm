@@ -46,20 +46,141 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
+function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
+  const tables = new Map<string, Array<Record<string, unknown>>>([
+    ["reviews", []],
+    ["early_access_leads", []],
+    ["farm_data", []],
+  ]);
+  let visitCount = 1;
+
+  const makeQuery = (table: string) => {
+    let rows = [...(tables.get(table) ?? [])];
+    const filters: Array<[string, unknown]> = [];
+    let isSingle = false;
+
+    const apply = () =>
+      rows.filter((r) => filters.every(([k, v]) => r[k] === v));
+
+    const builder = {
+      select: (_cols?: string) => builder,
+      eq: (col: string, val: unknown) => {
+        filters.push([col, val]);
+        return builder;
+      },
+      order: () => builder,
+      limit: (n: number) => {
+        rows = rows.slice(0, n);
+        return builder;
+      },
+      maybeSingle: () => {
+        isSingle = true;
+        return builder;
+      },
+      insert: async (payload: Record<string, unknown> | Array<Record<string, unknown>>) => {
+        const list = tables.get(table) ?? [];
+        const items = Array.isArray(payload) ? payload : [payload];
+        for (const item of items) {
+          list.push({
+            id: crypto.randomUUID?.() ?? String(Date.now()),
+            created_at: new Date().toISOString(),
+            ...item,
+          });
+        }
+        tables.set(table, list);
+        return { data: null, error: null };
+      },
+      upsert: async (payload: Record<string, unknown>) => {
+        const list = tables.get(table) ?? [];
+        list.push({ updated_at: new Date().toISOString(), ...payload });
+        tables.set(table, list);
+        return { data: null, error: null };
+      },
+      update: (patch: Record<string, unknown>) => ({
+        eq: async (col: string, val: unknown) => {
+          const list = tables.get(table) ?? [];
+          tables.set(
+            table,
+            list.map((r) => (r[col] === val ? { ...r, ...patch } : r)),
+          );
+          return { data: null, error: null };
+        },
+      }),
+      delete: () => ({
+        eq: async (col: string, val: unknown) => {
+          const list = tables.get(table) ?? [];
+          tables.set(
+            table,
+            list.filter((r) => r[col] !== val),
+          );
+          return { data: null, error: null };
+        },
+      }),
+      then: <TResult1 = { data: unknown; error: null }>(
+        onfulfilled?: ((value: { data: unknown; error: null }) => TResult1 | PromiseLike<TResult1>) | null,
+      ) => {
+        const matched = apply();
+        const result = { data: isSingle ? (matched[0] ?? null) : matched, error: null };
+        return Promise.resolve(result).then(onfulfilled);
+      },
+    };
+    return builder;
+  };
+
+  return {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      signInWithPassword: async () => ({
+        data: { user: null, session: null },
+        error: new Error("Supabase is not configured."),
+      }),
+      signUp: async () => ({
+        data: { user: null, session: null },
+        error: new Error("Supabase is not configured."),
+      }),
+      signOut: async () => ({ error: null }),
+      setSession: async () => ({ data: { user: null, session: null }, error: null }),
+    },
+    from: (table: string) => makeQuery(table),
+    rpc: async (fn: string) => {
+      if (fn === "record_visit") {
+        visitCount += 1;
+        return { data: visitCount, error: null };
+      }
+      if (fn === "get_visitor_count") {
+        return { data: visitCount, error: null };
+      }
+      if (fn === "has_role") {
+        return { data: false, error: null };
+      }
+      return { data: null, error: null };
+    },
+    storage: {
+      from: () => ({
+        list: async () => ({ data: [], error: null }),
+        createSignedUrls: async () => ({ data: [], error: null }),
+        upload: async () => ({ data: null, error: new Error("Storage is not configured.") }),
+        remove: async () => ({ data: null, error: new Error("Storage is not configured.") }),
+      }),
+    },
+  } as unknown as ReturnType<typeof createClient<Database>>;
+}
+
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const SUPABASE_URL =
+    import.meta.env['VITE_SUPABASE_URL'] ||
+    (typeof process !== 'undefined' ? process.env['SUPABASE_URL'] : undefined);
+  const SUPABASE_PUBLISHABLE_KEY =
+    import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+    (typeof process !== 'undefined' ? process.env['SUPABASE_PUBLISHABLE_KEY'] : undefined);
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Connect Supabase in Lovable Cloud.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+    console.warn('[AI Studio] Supabase env vars not configured — using offline/mock client');
+    return createMockSupabaseClient();
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

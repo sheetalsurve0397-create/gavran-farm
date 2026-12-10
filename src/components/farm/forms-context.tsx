@@ -1,15 +1,39 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-export type FormKind = "daily" | "sale" | "feed" | "batch" | "customer" | "payment" | "vaccine" | "owner" | "weight" | "loose";
+export type FormKind =
+  | "daily"
+  | "eggsFeed"
+  | "sale"
+  | "feed"
+  | "expense"
+  | "supplierPayment"
+  | "task"
+  | "batch"
+  | "customer"
+  | "payment"
+  | "vaccine"
+  | "owner"
+  | "weight"
+  | "loose"
+  | "cash"
+  | "hatch";
 
 /** editId opens the form pre-filled to update that record instead of adding a new one */
-export type FormPreset = { customerId?: string; batchId?: string; editId?: string };
+export type FormPreset = {
+  customerId?: string;
+  batchId?: string;
+  supplier?: string;
+  editId?: string;
+};
 
 type Ctx = {
   kind: FormKind | null;
   preset: FormPreset;
+  allEntriesOpen: boolean;
   open: (kind: FormKind, preset?: FormPreset) => void;
   close: () => void;
+  openAllEntries: () => void;
+  closeAllEntries: () => void;
 };
 
 const FormsContext = createContext<Ctx | null>(null);
@@ -17,12 +41,21 @@ const FormsContext = createContext<Ctx | null>(null);
 export function FormsProvider({ children }: { children: ReactNode }) {
   const [kind, setKind] = useState<FormKind | null>(null);
   const [preset, setPreset] = useState<FormPreset>({});
+  const [allEntriesOpen, setAllEntriesOpen] = useState(false);
+
   const open = useCallback((k: FormKind, p?: FormPreset) => {
+    setAllEntriesOpen(false);
     setPreset(p ?? {});
     setKind(k);
   }, []);
   const close = useCallback(() => setKind(null), []);
-  const value = useMemo(() => ({ kind, preset, open, close }), [kind, preset, open, close]);
+  const openAllEntries = useCallback(() => setAllEntriesOpen(true), []);
+  const closeAllEntries = useCallback(() => setAllEntriesOpen(false), []);
+
+  const value = useMemo(
+    () => ({ kind, preset, allEntriesOpen, open, close, openAllEntries, closeAllEntries }),
+    [kind, preset, allEntriesOpen, open, close, openAllEntries, closeAllEntries],
+  );
   return <FormsContext.Provider value={value}>{children}</FormsContext.Provider>;
 }
 

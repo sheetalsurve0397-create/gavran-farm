@@ -14,7 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { setupServiceWorker } from "../lib/pwa";
 import { Toaster } from "@/components/ui/sonner";
-import { AppHeader, BottomNav } from "@/components/farm/app-chrome";
+import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
@@ -28,9 +28,7 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">पान सापडले नाही</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          तुम्ही शोधत असलेले पान उपलब्ध नाही.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">तुम्ही शोधत असलेले पान उपलब्ध नाही.</p>
         <div className="mt-6">
           <Link
             to="/"
@@ -89,14 +87,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
-      { name: "description", content: "अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये." },
-      { name: "author", content: "GavRanFarm" },
-      { name: "theme-color", content: "#123D2B" },
+      { title: "GavRan Farm · Smart Tracker" },
+      {
+        name: "description",
+        content:
+          "मातीचा सुगंध, तंत्रज्ञानाची साथ · अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये.",
+      },
+      { name: "author", content: "GavRan Farm" },
+      { name: "theme-color", content: "#133B2E" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "GavRanFarm" },
-      { property: "og:title", content: "GavRanFarm - पोल्ट्री फार्म व्यवस्थापन" },
-      { property: "og:description", content: "अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये." },
+      { name: "apple-mobile-web-app-title", content: "GavRan Farm" },
+      { property: "og:title", content: "GavRan Farm · Smart Tracker" },
+      {
+        property: "og:description",
+        content:
+          "मातीचा सुगंध, तंत्रज्ञानाची साथ · अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -172,11 +178,16 @@ function RootComponent() {
       <FormsProvider>
         <div className="min-h-dvh bg-background">
           <AppHeader />
-          <main className="mx-auto max-w-md px-4 pb-4 pt-4">
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </main>
-          <SiteFooter />
+          <div className="mx-auto flex max-w-7xl">
+            <DesktopSidebar />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <main className="mx-auto w-full max-w-md flex-1 px-4 pb-24 pt-4 md:max-w-5xl md:px-8 md:py-6">
+                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                <Outlet />
+              </main>
+              <SiteFooter />
+            </div>
+          </div>
           <WhatsAppButton />
           <BottomNav />
         </div>

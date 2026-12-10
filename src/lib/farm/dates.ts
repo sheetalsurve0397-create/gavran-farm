@@ -52,7 +52,7 @@ const EN_MONTHS = [
 ];
 
 /** Full month name + year in the app language: "नोव्हेंबर 2026" / "November 2026" */
-export function marathiMonth(ym: string, lang: "mr" | "en" = "mr"): string {
+export function marathiMonth(ym: string, lang: "mr" | "hi" | "en" = "mr"): string {
   const [y, m] = parts(`${ym}-01`);
   return `${(lang === "en" ? EN_MONTHS : MR_MONTHS)[m - 1] ?? ""} ${y}`;
 }
