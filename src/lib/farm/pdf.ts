@@ -147,7 +147,7 @@ export async function customerBillPdf(d: FarmData, customerId: string) {
   lines.push({ text: "एकूण बिल", right: fmtRupee(led.total), bold: true, gap: 70 });
   lines.push({ text: "जमा", right: fmtRupee(led.paid) });
   lines.push({ text: "येणे बाकी", right: fmtRupee(led.due), bold: true });
-  await savePdf("ग्राहक बिल", lines, `GavRanFarm-bill-${c.name}.pdf`, d);
+  await savePdf("ग्राहक बिल", lines, `GavRan-Farm-bill-${c.name}.pdf`, d);
 }
 
 export async function monthlyPdf(d: FarmData, ym: string) {
@@ -180,5 +180,5 @@ export async function monthlyPdf(d: FarmData, ym: string) {
       right: fmtRupee(s.total),
     })),
   ];
-  await savePdf(`मासिक हिशोब · ${ym}`, lines, `GavRanFarm-${ym}.pdf`, d);
+  await savePdf(`मासिक हिशोब · ${ym}`, lines, `GavRan-Farm-${ym}.pdf`, d);
 }

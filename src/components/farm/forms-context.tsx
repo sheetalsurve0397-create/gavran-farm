@@ -1,4 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { useDemoMode } from "@/lib/farm/store";
+import { useProStatus } from "@/lib/pro";
 
 export type FormKind =
   | "daily"
@@ -39,17 +42,34 @@ type Ctx = {
 const FormsContext = createContext<Ctx | null>(null);
 
 export function FormsProvider({ children }: { children: ReactNode }) {
+  const pro = useProStatus();
+  const demo = useDemoMode();
+  const unlocked = demo || (pro.isPro && !pro.isExpired);
+
   const [kind, setKind] = useState<FormKind | null>(null);
   const [preset, setPreset] = useState<FormPreset>({});
   const [allEntriesOpen, setAllEntriesOpen] = useState(false);
 
-  const open = useCallback((k: FormKind, p?: FormPreset) => {
-    setAllEntriesOpen(false);
-    setPreset(p ?? {});
-    setKind(k);
-  }, []);
+  const open = useCallback(
+    (k: FormKind, p?: FormPreset) => {
+      if (!unlocked) {
+        toast.error("ही सुविधा वापरण्यासाठी PRO प्लॅन सक्रिय करा.");
+        return;
+      }
+      setAllEntriesOpen(false);
+      setPreset(p ?? {});
+      setKind(k);
+    },
+    [unlocked],
+  );
   const close = useCallback(() => setKind(null), []);
-  const openAllEntries = useCallback(() => setAllEntriesOpen(true), []);
+  const openAllEntries = useCallback(() => {
+    if (!unlocked) {
+      toast.error("नोंदी करण्यासाठी PRO प्लॅन सक्रिय करा.");
+      return;
+    }
+    setAllEntriesOpen(true);
+  }, [unlocked]);
   const closeAllEntries = useCallback(() => setAllEntriesOpen(false), []);
 
   const value = useMemo(

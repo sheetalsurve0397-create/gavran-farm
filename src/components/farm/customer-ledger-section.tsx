@@ -1,8 +1,18 @@
-import { ChevronDown, FileDown, Pencil, Phone } from "lucide-react";
+import { ChevronDown, FileDown, MessageCircle, Pencil, Phone } from "lucide-react";
 import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, Panel, SectionHeader } from "@/components/farm/ui-bits";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { customerBalance, customerLedger } from "@/lib/farm/calc";
 import { formatDate } from "@/lib/farm/dates";
@@ -16,6 +26,7 @@ export function CustomerLedgerSection() {
   const d = useFarm();
   const { open } = useForms();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [customerToDelete, setCustomerToDelete] = useState<{ id: string; name: string } | null>(null);
   const customers = [...d.customers].sort(
     (a, b) => customerBalance(d, b.id) - customerBalance(d, a.id),
   );
@@ -135,6 +146,27 @@ export function CustomerLedgerSection() {
                           </a>
                         </Button>
                       ) : null}
+                      {c.phone && summary.due > 0 ? (
+                        <Button
+                          size="sm"
+                          className="bg-[#1f5a2e] text-white hover:bg-[#184724]"
+                          asChild
+                        >
+                          <a
+                            href={`https://wa.me/${(() => {
+                              const digits = c.phone.replace(/\D/g, "").slice(-10);
+                              return digits.length === 10 ? `91${digits}` : c.phone.replace(/\D/g, "");
+                            })()}?text=${encodeURIComponent(
+                              `नमस्कार ${c.name},\n${d.settings.farmName?.trim() || "GavRan Farm"} कडील तुमची येणे बाकी रक्कम ${fmtRupee(summary.due)} आहे.\nएकूण बिल: ${fmtRupee(summary.total)} · जमा: ${fmtRupee(summary.paid)}\nकृपया शक्य तितक्या लवकर रक्कम जमा करावी.\nधन्यवाद!`,
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <MessageCircle />
+                            WhatsApp आठवण
+                          </a>
+                        </Button>
+                      ) : null}
                       <Button
                         size="sm"
                         variant="soft"
@@ -147,10 +179,7 @@ export function CustomerLedgerSection() {
                         size="sm"
                         variant="ghost"
                         className="text-destructive"
-                        onClick={() =>
-                          window.confirm(`${c.name} आणि त्यांचे सर्व व्यवहार काढायचे?`) &&
-                          farm.deleteCustomer(c.id)
-                        }
+                        onClick={() => setCustomerToDelete({ id: c.id, name: c.name })}
                       >
                         काढा
                       </Button>
@@ -198,6 +227,35 @@ export function CustomerLedgerSection() {
           })}
         </ul>
       )}
+
+      <AlertDialog
+        open={customerToDelete != null}
+        onOpenChange={(open) => !open && setCustomerToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {customerToDelete ? `${customerToDelete.name} आणि त्यांचे सर्व व्यवहार काढायचे?` : ""}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const target = customerToDelete;
+                setCustomerToDelete(null);
+                if (target) farm.deleteCustomer(target.id);
+              }}
+            >
+              काढा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Panel>
   );
 }

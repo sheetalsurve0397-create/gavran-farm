@@ -1,7 +1,28 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 /** Edit (संपादित करा) + delete buttons shown on every saved record */
-export function RowActions({ onEdit, onDelete, confirmText = "ही नोंद काढायची?" }: { onEdit: () => void; onDelete?: () => void; confirmText?: string }) {
+export function RowActions({
+  onEdit,
+  onDelete,
+  confirmText = "ही नोंद काढायची?",
+}: {
+  onEdit: () => void;
+  onDelete?: () => void;
+  confirmText?: string;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
   return (
     <div className="flex shrink-0 items-center gap-1">
       <button
@@ -14,14 +35,36 @@ export function RowActions({ onEdit, onDelete, confirmText = "ही नों�
         संपादित करा
       </button>
       {onDelete ? (
-        <button
-          type="button"
-          aria-label="काढा"
-          onClick={() => window.confirm(confirmText) && onDelete()}
-          className="grid size-9 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
-        >
-          <Trash2 className="size-4" />
-        </button>
+        <>
+          <button
+            type="button"
+            aria-label="काढा"
+            onClick={() => setConfirmOpen(true)}
+            className="grid size-9 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+          >
+            <Trash2 className="size-4" />
+          </button>
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{confirmText}</AlertDialogTitle>
+                <AlertDialogDescription>ही क्रिया परत आणता येणार नाही.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>रद्द</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => {
+                    setConfirmOpen(false);
+                    onDelete();
+                  }}
+                >
+                  काढा
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
       ) : null}
     </div>
   );

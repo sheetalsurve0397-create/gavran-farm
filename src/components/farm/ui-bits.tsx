@@ -101,9 +101,9 @@ export function SectionHeader({
 }) {
   useTranslationReady();
   return (
-    <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-      <div className="min-w-0">
-        <h2 className="truncate font-display text-lg font-bold text-foreground">{title}</h2>
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div className="min-w-0 flex-1 basis-[140px]">
+        <h2 className="font-display text-lg font-bold leading-snug text-foreground">{title}</h2>
         {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : null}
       </div>
       {right ? <div className="shrink-0 text-sm text-muted-foreground">{right}</div> : null}

@@ -441,4 +441,73 @@ describe("expenses, supplier payables and tasks", () => {
     expect(m.cashOut).toBe(5000 + 200 + 100 + 1000);
     expect(m.netCashFlow).toBe(m.cashReceived - m.cashOut);
   });
+
+  it("deducts farm incubator eggs from eggStock while ignoring external eggs", () => {
+    const d = sample();
+    d.hatches = [
+      { id: "h1", setDate: "2026-11-15", eggsSet: 20, hatched: 0, note: "" },
+      { id: "h2", setDate: "2026-11-16", eggsSet: 15, hatched: 0, note: "", externalEggs: true },
+    ];
+    expect(eggStock(d)).toBe(250 - 10 - 100 - 20);
+  });
+
+  it("excludes completed 0-hatch runs from activeEggs and emits Day 7/18/21 reminders", async () => {
+    const { hatchTotals, pendingTasks } = await import("./calc");
+    const d = emptyFarmData();
+    d.hatches = [
+      { id: "h-active", setDate: "2026-11-01", eggsSet: 30, hatched: 0, note: "बॅच 1" },
+      {
+        id: "h-failed",
+        setDate: "2026-10-01",
+        eggsSet: 20,
+        hatched: 0,
+        note: "अयशस्वी",
+        status: "completed",
+      },
+    ];
+    expect(hatchTotals(d)).toEqual({ eggsSet: 50, hatched: 0, activeEggs: 30 });
+    const dueOnDay7 = pendingTasks(d, "2026-11-08", 0);
+    expect(dueOnDay7.map((t) => t.id)).toEqual(["h-active-d7"]);
+    const dueOnDay21 = pendingTasks(d, "2026-11-19", 3);
+    expect(dueOnDay21.map((t) => t.id)).toEqual(["h-active-d7", "h-active-d18", "h-active-d21"]);
+  });
+
+  it("summarizes mortality by cause with optional month filter", async () => {
+    const { mortalityByCause } = await import("./calc");
+    const d = emptyFarmData();
+    d.daily = [
+      { id: "1", date: "2026-11-02", batchId: "", eggs: 0, brokenEggs: 0, feedUsedKg: 0, mortality: 3, mortalityCause: "रानीखेत (RD)", note: "" },
+      { id: "2", date: "2026-11-05", batchId: "", eggs: 0, brokenEggs: 0, feedUsedKg: 0, mortality: 2, mortalityCause: "उन्हाळा / उष्णता", note: "" },
+      { id: "3", date: "2026-11-06", batchId: "", eggs: 0, brokenEggs: 0, feedUsedKg: 0, mortality: 1, note: "" },
+      { id: "4", date: "2026-10-10", batchId: "", eggs: 0, brokenEggs: 0, feedUsedKg: 0, mortality: 4, mortalityCause: "रानीखेत (RD)", note: "" },
+    ];
+    expect(mortalityByCause(d, "2026-11")).toEqual([
+      { cause: "रानीखेत (RD)", count: 3 },
+      { cause: "उन्हाळा / उष्णता", count: 2 },
+      { cause: "अज्ञात", count: 1 },
+    ]);
+    expect(mortalityByCause(d)[0]).toEqual({ cause: "रानीखेत (RD)", count: 7 });
+  });
+
+  it("computes worker attendance, advances, salary paid, and net due", async () => {
+    const { workerSummaries, totalWorkerDue } = await import("./calc");
+    const d = emptyFarmData();
+    d.workers = [
+      { id: "w1", name: "सुरेश", phone: "", salaryMode: "monthly", rate: 12000, note: "" },
+      { id: "w2", name: "महेश", phone: "", salaryMode: "daily", rate: 400, note: "" },
+    ];
+    d.workerEntries = [
+      { id: "e1", workerId: "w1", date: "2026-11-01", kind: "present", amount: 0, note: "" },
+      { id: "e2", workerId: "w1", date: "2026-11-05", kind: "advance", amount: 3000, note: "" },
+      { id: "e3", workerId: "w1", date: "2026-11-30", kind: "salary", amount: 4000, note: "" },
+      { id: "e4", workerId: "w2", date: "2026-11-01", kind: "present", amount: 0, note: "" },
+      { id: "e5", workerId: "w2", date: "2026-11-02", kind: "present", amount: 0, note: "" },
+      { id: "e6", workerId: "w2", date: "2026-11-03", kind: "absent", amount: 0, note: "" },
+      { id: "e7", workerId: "w2", date: "2026-11-02", kind: "advance", amount: 300, note: "" },
+    ];
+    const [w1, w2] = workerSummaries(d, "2026-11");
+    expect(w1).toMatchObject({ presentDays: 1, advances: 3000, salaryPaid: 4000, earned: 12000, due: 5000 });
+    expect(w2).toMatchObject({ presentDays: 2, absentDays: 1, advances: 300, earned: 800, due: 500 });
+    expect(totalWorkerDue(d, "2026-11")).toBe(5500);
+  });
 });

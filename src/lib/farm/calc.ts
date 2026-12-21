@@ -51,11 +51,13 @@ export function brokenOn(d: FarmData, date: string): number {
   return sum(d.daily.filter((e) => e.date === date).map((e) => e.brokenEggs));
 }
 
-/** Good eggs collected (total minus broken and home use) minus eggs sold */
+/** Good eggs collected (minus broken and home use) minus eggs sold and farm eggs set in incubator */
 export function eggStock(d: FarmData): number {
+  const farmIncubatorEggs = sum(d.hatches.filter((h) => !h.externalEggs).map((h) => h.eggsSet));
   return (
     sum(d.daily.map((e) => e.eggs - e.brokenEggs - (e.homeEggs ?? 0))) -
-    sum(d.sales.filter((s) => s.item === "eggs").map((s) => s.qty))
+    sum(d.sales.filter((s) => s.item === "eggs").map((s) => s.qty)) -
+    farmIncubatorEggs
   );
 }
 
@@ -210,7 +212,48 @@ export type UnifiedTask =
       dueDate: string;
       doneDate: string;
       note: string;
+    }
+  | {
+      kind: "hatch";
+      id: string;
+      hatchId: string;
+      title: string;
+      dueDate: string;
+      doneDate: string;
+      note: string;
     };
+
+export function isHatchActive(h: { status?: "active" | "completed"; hatched: number }): boolean {
+  return h.status !== "completed" && h.hatched === 0;
+}
+
+const HATCH_MILESTONES = [
+  { day: 7, title: "कँडलिंग तपासणी (दिवस 7)" },
+  { day: 18, title: "लॉकडाऊन सुरू (दिवस 18)" },
+  { day: 21, title: "पिल्ले निघण्याची तारीख (दिवस 21)" },
+] as const;
+
+export function hatchReminders(d: FarmData, today: string, soonDays = 3): UnifiedTask[] {
+  const cutoff = addDays(today, soonDays);
+  const out: UnifiedTask[] = [];
+  for (const h of d.hatches) {
+    if (!isHatchActive(h) || h.eggsSet <= 0 || !h.setDate) continue;
+    for (const m of HATCH_MILESTONES) {
+      const dueDate = addDays(h.setDate, m.day);
+      if (dueDate > cutoff) continue;
+      out.push({
+        kind: "hatch",
+        id: `${h.id}-d${m.day}`,
+        hatchId: h.id,
+        title: m.title,
+        dueDate,
+        doneDate: "",
+        note: `${h.eggsSet} अंडी${h.note ? ` · ${h.note}` : ""}`,
+      });
+    }
+  }
+  return out;
+}
 
 export function pendingTasks(d: FarmData, today: string, soonDays = 3): UnifiedTask[] {
   const cutoff = addDays(today, soonDays);
@@ -233,7 +276,8 @@ export function pendingTasks(d: FarmData, today: string, soonDays = 3): UnifiedT
     doneDate: v.doneDate,
     note: v.note,
   }));
-  return [...custom, ...vaccines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const hatches = hatchReminders(d, today, soonDays);
+  return [...custom, ...vaccines, ...hatches].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
 
 export function customerLedger(d: FarmData, customerId: string) {
@@ -337,12 +381,12 @@ export function nextVaccine(d: FarmData, batchId: string) {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 }
 
-/** Incubator totals across all hatch runs (plus active eggs not yet hatched) */
+/** Incubator totals across all hatch runs (plus active eggs not yet completed/hatched) */
 export function hatchTotals(d: FarmData) {
   return {
     eggsSet: sum(d.hatches.map((h) => h.eggsSet)),
     hatched: sum(d.hatches.map((h) => h.hatched)),
-    activeEggs: sum(d.hatches.filter((h) => h.hatched === 0).map((h) => h.eggsSet)),
+    activeEggs: sum(d.hatches.filter(isHatchActive).map((h) => h.eggsSet)),
   };
 }
 
@@ -458,4 +502,48 @@ export function meatDashboardStats(d: FarmData) {
     avgWeightG,
     mortalityPct,
   };
+}
+
+/** Group recorded mortality by cause (optional YYYY-MM month filter), highest count first. */
+export function mortalityByCause(d: FarmData, ym?: string): { cause: string; count: number }[] {
+  const map = new Map<string, number>();
+  for (const e of d.daily) {
+    if (e.mortality <= 0) continue;
+    if (ym && monthKey(e.date) !== ym) continue;
+    const cause = e.mortalityCause?.trim() || "अज्ञात";
+    map.set(cause, (map.get(cause) ?? 0) + e.mortality);
+  }
+  return Array.from(map.entries())
+    .map(([cause, count]) => ({ cause, count }))
+    .sort((a, b) => b.count - a.count || a.cause.localeCompare(b.cause));
+}
+
+/** Per-worker attendance, earned pay, advances/salary paid, and balance due for a month (or overall). */
+export function workerSummaries(d: FarmData, ym?: string) {
+  const entries = (d.workerEntries ?? []).filter((e) => !ym || monthKey(e.date) === ym);
+  return (d.workers ?? []).map((w) => {
+    const mine = entries.filter((e) => e.workerId === w.id);
+    const presentDays = mine.filter((e) => e.kind === "present").length;
+    const absentDays = mine.filter((e) => e.kind === "absent").length;
+    const advances = sum(mine.filter((e) => e.kind === "advance").map((e) => e.amount));
+    const salaryPaid = sum(mine.filter((e) => e.kind === "salary").map((e) => e.amount));
+    const totalPaid = advances + salaryPaid;
+    const earned = w.salaryMode === "daily" ? presentDays * w.rate : w.rate;
+    const due = Math.max(0, earned - totalPaid);
+    return {
+      worker: w,
+      presentDays,
+      absentDays,
+      advances,
+      salaryPaid,
+      totalPaid,
+      earned,
+      due,
+      entries: [...mine].sort((a, b) => b.date.localeCompare(a.date)),
+    };
+  });
+}
+
+export function totalWorkerDue(d: FarmData, ym?: string): number {
+  return sum(workerSummaries(d, ym).map((s) => s.due));
 }

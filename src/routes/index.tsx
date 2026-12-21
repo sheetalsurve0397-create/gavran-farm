@@ -72,7 +72,7 @@ export const Route = createFileRoute("/")({
 
 const SPAN_OPTIONS: { id: PeriodSpan; label: string }[] = [
   { id: "today", label: "आज" },
-  { id: "7d", label: "७ दिवस" },
+  { id: "7d", label: "7 दिवस" },
   { id: "month", label: "महिना" },
 ];
 
@@ -118,7 +118,7 @@ function Home() {
 
   const receivable = pendingCredit(d);
   const payable = pendingPayable(d);
-  const spanLabel = span === "today" ? "आज" : span === "7d" ? "७ दिवस" : "महिना";
+  const spanLabel = span === "today" ? "आज" : span === "7d" ? "7 दिवस" : "महिना";
   const farmTypeLabel = d.settings.farmType ?? "मिश्र फार्म";
   const farmDisplayName = d.settings.farmName?.trim() || "माझा पोल्ट्री फार्म";
 
@@ -213,7 +213,7 @@ function Home() {
             <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
                 <div className="text-xs font-semibold text-pine-foreground/75">
-                  {span === "today" ? "आजची अंडी" : span === "7d" ? "७ दिवसांची अंडी" : "महिन्याची अंडी"}
+                  {span === "today" ? "आजची अंडी" : span === "7d" ? "7 दिवसांची अंडी" : "महिन्याची अंडी"}
                 </div>
                 <div className="mt-1 font-display text-3xl font-extrabold leading-none text-gold tabular-nums">
                   {fmtNum(stats.eggs)}
@@ -240,7 +240,7 @@ function Home() {
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
                 <div className="text-xs font-semibold text-pine-foreground/75">खाद्य शिल्लक</div>
-                <div className="mt-1 font-display text-2xl font-extrabold leading-tight text-gold tabular-nums">
+                <div className="mt-1 break-words font-display text-lg font-extrabold leading-tight text-gold tabular-nums sm:text-2xl">
                   {fmtKg(feed, lang)}
                 </div>
               </div>
@@ -268,14 +268,24 @@ function Home() {
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
                 <div className="text-xs font-semibold text-pine-foreground/75">मृत्यू प्रमाण</div>
-                <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
+                <div
+                  className={`mt-1 font-display text-2xl font-extrabold leading-none tabular-nums sm:text-3xl ${
+                    meat.mortalityPct > 5 ? "text-amber-300" : "text-pine-foreground"
+                  }`}
+                >
                   {meat.mortalityPct}%
                 </div>
+                {meat.mortalityPct > 5 ? (
+                  <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-amber-300">
+                    <AlertTriangle className="size-3 shrink-0" />
+                    जास्त मृत्यूदर
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
                 <div className="text-xs font-semibold text-pine-foreground/75">खाद्य शिल्लक</div>
-                <div className="mt-1 font-display text-2xl font-extrabold leading-tight text-gold tabular-nums">
+                <div className="mt-1 break-words font-display text-lg font-extrabold leading-tight text-gold tabular-nums sm:text-2xl">
                   {fmtKg(feed, lang)}
                 </div>
               </div>
@@ -363,7 +373,7 @@ function Home() {
         >
           <span className="flex items-center gap-2">
             <Sparkles className="size-4 shrink-0 text-gold-deep" />
-            मार्गदर्शक डेमो — ६ पायऱ्यांत ॲप वापरायला शिका
+            मार्गदर्शक डेमो — 6 पायऱ्यांत ॲप वापरायला शिका
           </span>
           <ChevronRight className="size-4 shrink-0" />
         </Link>
@@ -493,6 +503,10 @@ function Home() {
                         <span className="rounded-md bg-tint-amber px-1.5 py-0.5 text-[11px] font-bold text-tint-amber-ink">
                           लसीकरण{batchName(item.batchId) ? ` · ${batchName(item.batchId)}` : ""}
                         </span>
+                      ) : item.kind === "hatch" ? (
+                        <span className="rounded-md bg-tint-sky px-1.5 py-0.5 text-[11px] font-bold text-tint-sky-ink">
+                          हॅचरी
+                        </span>
                       ) : null}
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -503,32 +517,40 @@ function Home() {
                       ) : null}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const done = today || item.dueDate;
-                        if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
-                        else farm.setTaskDone(item.id, done);
-                        toast.success("काम पूर्ण झाले");
-                      }}
-                    >
-                      <Check />
-                      पूर्ण
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      onClick={() => {
-                        if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
-                        else farm.postponeTask(item.id, nextDate);
-                        toast.success("काम पुढे ढकलले");
-                      }}
-                    >
-                      <Clock />
-                      पुढे ढकला
-                    </Button>
-                  </div>
+                  {item.kind === "hatch" ? (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button asChild size="sm" variant="soft">
+                        <Link to="/lab">नोंद पहा</Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          const done = today || item.dueDate;
+                          if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
+                          else farm.setTaskDone(item.id, done);
+                          toast.success("काम पूर्ण झाले");
+                        }}
+                      >
+                        <Check />
+                        पूर्ण
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        onClick={() => {
+                          if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
+                          else farm.postponeTask(item.id, nextDate);
+                          toast.success("काम पुढे ढकलले");
+                        }}
+                      >
+                        <Clock />
+                        पुढे ढकला
+                      </Button>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -633,7 +655,7 @@ function Home() {
       {/* Bottom 7-Day Egg Production Chart */}
       <Panel>
         <SectionHeader
-          title="मागील ७ दिवस: अंडी"
+          title="मागील 7 दिवस: अंडी"
           sub={
             chart7
               ? `${fmtNum(chart7.eggs)} अंडी · सरासरी ${chart7.layRate}% उत्पादन`

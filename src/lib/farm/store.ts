@@ -16,6 +16,8 @@ import type {
   Settings,
   SupplierPayment,
   VaccineDose,
+  Worker,
+  WorkerEntry,
 } from "./types";
 
 const STORAGE_KEY = "gavranfarm:data:v1";
@@ -121,6 +123,8 @@ function normalize(raw: unknown): FarmData {
     payments: Array.isArray(r.payments) ? r.payments : [],
     vaccines: Array.isArray(r.vaccines) ? r.vaccines : [],
     hatches: Array.isArray(r.hatches) ? r.hatches : [],
+    workers: Array.isArray(r.workers) ? r.workers : [],
+    workerEntries: Array.isArray(r.workerEntries) ? r.workerEntries : [],
   };
 }
 
@@ -438,12 +442,117 @@ export const farm = {
     const d = read();
     commit({ ...d, hatches: d.hatches.filter((x) => x.id !== id) });
   },
+  addWorker(w: Without<Worker>): string {
+    const d = read();
+    const id = uid();
+    commit({ ...d, workers: [...(d.workers ?? []), { ...w, id }] });
+    return id;
+  },
+  updateWorker(id: string, p: Patch<Worker>) {
+    const d = read();
+    commit({ ...d, workers: patchList(d.workers ?? [], id, p) });
+  },
+  deleteWorker(id: string) {
+    const d = read();
+    commit({
+      ...d,
+      workers: (d.workers ?? []).filter((w) => w.id !== id),
+      workerEntries: (d.workerEntries ?? []).filter((e) => e.workerId !== id),
+    });
+  },
+  addWorkerEntry(e: Without<WorkerEntry>) {
+    const d = read();
+    commit({ ...d, workerEntries: [...(d.workerEntries ?? []), { ...e, id: uid() }] });
+  },
+  deleteWorkerEntry(id: string) {
+    const d = read();
+    commit({ ...d, workerEntries: (d.workerEntries ?? []).filter((e) => e.id !== id) });
+  },
   /** Current data, for the account sync. */
   snapshot(): FarmData {
     return load();
   },
+  /** Snapshot of all farm profiles and their records for multi-farm cloud sync. */
+  snapshotAll(): {
+    bundleVersion: 2;
+    activeId: string;
+    farms: FarmProfile[];
+    dataByFarmId: Record<string, FarmData>;
+  } {
+    const meta = readFarmsMeta();
+    const dataByFarmId: Record<string, FarmData> = {};
+    for (const f of meta.farms) {
+      if (f.id === meta.activeId) {
+        dataByFarmId[f.id] = load();
+        continue;
+      }
+      try {
+        const raw = window.localStorage.getItem(f.storageKey);
+        dataByFarmId[f.id] = normalize(raw ? JSON.parse(raw) : null);
+      } catch {
+        dataByFarmId[f.id] = emptyFarmData();
+      }
+    }
+    return {
+      bundleVersion: 2,
+      activeId: meta.activeId,
+      farms: meta.farms,
+      dataByFarmId,
+    };
+  },
   /** Replace local data with the copy saved in the farmer's account. */
   replaceFromCloud(raw: unknown) {
+    commit(normalize(raw), true);
+  },
+  /** Replace all local farms from a v2 cloud sync bundle, or fall back to legacy single-farm data. */
+  replaceAllFromCloud(raw: unknown) {
+    if (
+      raw &&
+      typeof raw === "object" &&
+      (raw as { bundleVersion?: unknown }).bundleVersion === 2 &&
+      Array.isArray((raw as { farms?: unknown }).farms) &&
+      (raw as { dataByFarmId?: unknown }).dataByFarmId &&
+      typeof (raw as { dataByFarmId?: unknown }).dataByFarmId === "object"
+    ) {
+      const bundle = raw as {
+        bundleVersion: 2;
+        activeId?: string;
+        farms: FarmProfile[];
+        dataByFarmId: Record<string, unknown>;
+      };
+      const validFarms = bundle.farms.filter(
+        (f): f is FarmProfile =>
+          Boolean(f) &&
+          typeof f.id === "string" &&
+          typeof f.name === "string" &&
+          typeof f.storageKey === "string",
+      );
+      if (validFarms.length === 0) {
+        commit(emptyFarmData(), true);
+        return;
+      }
+      const nextActiveId =
+        bundle.activeId && validFarms.some((f) => f.id === bundle.activeId)
+          ? bundle.activeId
+          : validFarms[0]!.id;
+      for (const f of validFarms) {
+        const farmData = normalize(bundle.dataByFarmId[f.id]);
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.setItem(f.storageKey, JSON.stringify(farmData));
+          } catch {
+            // Ignore storage quota / privacy mode errors
+          }
+        }
+        if (f.id === nextActiveId) {
+          cache = farmData;
+        }
+      }
+      writeFarmsMeta({ activeId: nextActiveId, farms: validFarms });
+      listeners.forEach((l) => l());
+      changeListeners.forEach((l) => l(true));
+      return;
+    }
     commit(normalize(raw), true);
   },
   exportJson(): string {

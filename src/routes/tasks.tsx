@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarClock,
   Check,
@@ -20,6 +20,16 @@ import {
   SectionHeader,
   VetDisclaimer,
 } from "@/components/farm/ui-bits";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { pendingTasks } from "@/lib/farm/calc";
 import { addDays, formatDate } from "@/lib/farm/dates";
@@ -49,6 +59,11 @@ function TasksPage() {
   const { open } = useForms();
 
   const [range, setRange] = useState<"7d" | "all">("7d");
+  const [itemToDelete, setItemToDelete] = useState<{
+    kind: "vaccine" | "task";
+    id: string;
+    title: string;
+  } | null>(null);
   const soonDays = range === "7d" ? 7 : 365;
   const dueSoon = today ? pendingTasks(d, today, soonDays) : [];
   const customPending = (d.tasks ?? [])
@@ -92,7 +107,7 @@ function TasksPage() {
               range === "7d" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             }`}
           >
-            आज व ७ दिवस
+            आज व 7 दिवस
           </button>
           <button
             type="button"
@@ -108,13 +123,13 @@ function TasksPage() {
 
       <Panel>
         <SectionHeader
-          title={range === "7d" ? "आज व ७ दिवसांतील कामे" : "सर्व आगामी कामे व लसीकरण"}
+          title={range === "7d" ? "आज व 7 दिवसांतील कामे" : "सर्व आगामी कामे व लसीकरण"}
           sub="प्रत्येक कामापुढे पूर्ण किंवा पुढे ढकला बटण आहे"
         />
         {shown.length === 0 ? (
           <EmptyNote>
             {range === "7d"
-              ? "आज किंवा पुढील ७ दिवसांत कोणतेही बाकी काम नाही."
+              ? "आज किंवा पुढील 7 दिवसांत कोणतेही बाकी काम नाही."
               : "कोणतेही बाकी काम नाही."}
           </EmptyNote>
         ) : (
@@ -137,6 +152,10 @@ function TasksPage() {
                         <span className="rounded-md bg-tint-amber px-1.5 py-0.5 text-[11px] font-bold text-tint-amber-ink">
                           लसीकरण{batchName(item.batchId) ? ` · ${batchName(item.batchId)}` : ""}
                         </span>
+                      ) : item.kind === "hatch" ? (
+                        <span className="rounded-md bg-tint-sky px-1.5 py-0.5 text-[11px] font-bold text-tint-sky-ink">
+                          हॅचरी
+                        </span>
                       ) : null}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -148,55 +167,65 @@ function TasksPage() {
                       {item.note ? <span>· {item.note}</span> : null}
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const done = today || item.dueDate;
-                        if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
-                        else farm.setTaskDone(item.id, done);
-                        toast.success("काम पूर्ण झाले");
-                      }}
-                    >
-                      <Check />
-                      पूर्ण
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      onClick={() => {
-                        if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
-                        else farm.postponeTask(item.id, nextDate);
-                        toast.success("काम पुढे ढकलले");
-                      }}
-                    >
-                      <Clock />
-                      पुढे ढकला
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="संपादित करा"
-                      onClick={() =>
-                        open(item.kind === "vaccine" ? "vaccine" : "task", { editId: item.id })
-                      }
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="text-muted-foreground hover:text-destructive"
-                      aria-label="काढा"
-                      onClick={() => {
-                        if (!window.confirm("ही नोंद काढायची?")) return;
-                        if (item.kind === "vaccine") farm.deleteVaccine(item.id);
-                        else farm.deleteTask(item.id);
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
+                  {item.kind === "hatch" ? (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button asChild size="sm" variant="soft">
+                        <Link to="/lab">नोंद पहा</Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          const done = today || item.dueDate;
+                          if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
+                          else farm.setTaskDone(item.id, done);
+                          toast.success("काम पूर्ण झाले");
+                        }}
+                      >
+                        <Check />
+                        पूर्ण
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        onClick={() => {
+                          if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
+                          else farm.postponeTask(item.id, nextDate);
+                          toast.success("काम पुढे ढकलले");
+                        }}
+                      >
+                        <Clock />
+                        पुढे ढकला
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="संपादित करा"
+                        onClick={() =>
+                          open(item.kind === "vaccine" ? "vaccine" : "task", { editId: item.id })
+                        }
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="text-muted-foreground hover:text-destructive"
+                        aria-label="काढा"
+                        onClick={() =>
+                          setItemToDelete({
+                            kind: item.kind === "vaccine" ? "vaccine" : "task",
+                            id: item.id,
+                            title: item.title,
+                          })
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -233,7 +262,9 @@ function TasksPage() {
                     variant="ghost"
                     className="text-muted-foreground hover:text-destructive"
                     aria-label="काढा"
-                    onClick={() => window.confirm("हे काम काढायचे?") && farm.deleteTask(t.id)}
+                    onClick={() =>
+                      setItemToDelete({ kind: "task", id: t.id, title: t.title })
+                    }
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -243,6 +274,32 @@ function TasksPage() {
           </ul>
         </Panel>
       ) : null}
+
+      <AlertDialog open={itemToDelete != null} onOpenChange={(open) => !open && setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {itemToDelete?.kind === "vaccine" ? "ही नोंद काढायची?" : "हे काम काढायचे?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{itemToDelete?.title ?? ""}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const target = itemToDelete;
+                setItemToDelete(null);
+                if (!target) return;
+                if (target.kind === "vaccine") farm.deleteVaccine(target.id);
+                else farm.deleteTask(target.id);
+              }}
+            >
+              काढा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -92,13 +92,13 @@ describe("batch lifecycle preserves records", () => {
   });
 
   it("adds and switches between multiple farms independently", () => {
-    const secondId = farm.addFarm("शेड २", "सातारा");
-    expect(farm.snapshot().settings.farmName).toBe("शेड २");
+    const secondId = farm.addFarm("शेड 2", "सातारा");
+    expect(farm.snapshot().settings.farmName).toBe("शेड 2");
     expect(farm.snapshot().batches).toHaveLength(0);
     farm.switchFarm("default");
     expect(farm.snapshot().batches).toHaveLength(1);
     farm.switchFarm(secondId);
-    expect(farm.snapshot().settings.farmName).toBe("शेड २");
+    expect(farm.snapshot().settings.farmName).toBe("शेड 2");
   });
 
   it("caches farms metadata snapshots so useSyncExternalStore never loops", async () => {
@@ -118,5 +118,32 @@ describe("batch lifecycle preserves records", () => {
     if (!added) throw new Error("Missing added supplier payment");
     farm.updateSupplierPayment(added.id, { amount: 750, note: "बदललेले" });
     expect(farm.snapshot().supplierPayments?.[0]).toMatchObject({ amount: 750, note: "बदललेले" });
+  });
+
+  it("snapshots and restores all farms as a v2 bundle and handles legacy single-farm data", () => {
+    farm.switchFarm("default");
+    const defaultBatchCount = farm.snapshot().batches.length;
+    const secondId = farm.addFarm("पाटण फार्म", "पाटण");
+    farm.addTask({ title: "खाद्य तपासणी", dueDate: "2026-12-22", doneDate: "", note: "" });
+
+    const bundle = farm.snapshotAll();
+    expect(bundle.bundleVersion).toBe(2);
+    expect(bundle.farms.length).toBeGreaterThanOrEqual(2);
+    expect(bundle.dataByFarmId[secondId]?.tasks).toHaveLength(1);
+    expect(bundle.dataByFarmId["default"]?.batches).toHaveLength(defaultBatchCount);
+
+    farm.switchFarm("default");
+    farm.reset();
+    expect(farm.snapshot().batches).toHaveLength(0);
+
+    farm.replaceAllFromCloud(bundle);
+    expect(farm.snapshot().tasks).toHaveLength(1);
+    farm.switchFarm("default");
+    expect(farm.snapshot().batches).toHaveLength(defaultBatchCount);
+
+    const legacy = emptyFarmData();
+    legacy.settings.farmName = "जुना फार्म";
+    farm.replaceAllFromCloud(legacy);
+    expect(farm.snapshot().settings.farmName).toBe("जुना फार्म");
   });
 });

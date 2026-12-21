@@ -1,11 +1,12 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Egg, EggOff, Skull, Wheat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Egg, EggOff, Skull, Wheat } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EggChart } from "@/components/farm/egg-chart";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
-import { eggLayingBirds, lastNDaysEggs, monthSummary } from "@/lib/farm/calc";
+import { Button } from "@/components/ui/button";
+import { eggLayingBirds, lastNDaysEggs, monthSummary, mortalityByCause } from "@/lib/farm/calc";
 import { formatDate, marathiMonth, monthKey } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
@@ -57,6 +58,7 @@ function Reports() {
   }, [today, ym]);
 
   const s = monthSummary(d, ym);
+  const causes = mortalityByCause(d, ym);
   const layBirds = eggLayingBirds(d);
   const week = today
     ? lastNDaysEggs(d, today, 7).map((x) => ({
@@ -84,7 +86,7 @@ function Reports() {
 
       <Panel>
         <SectionHeader
-          title="मागील ७ दिवस अंडी"
+          title="मागील 7 दिवस अंडी"
           sub={`एकूण ${fmtNum(weekEggs)} अंडी · सरासरी उत्पादन ${layRate}%`}
         />
         <ClientOnly fallback={<div className="h-44" />}>
@@ -113,7 +115,61 @@ function Reports() {
       </div>
 
       <Panel>
-        <SectionHeader title="महिन्याचा सारांश" />
+        <SectionHeader
+          title="महिन्याचा सारांश"
+          right={
+            <Button
+              size="sm"
+              variant="soft"
+              onClick={() => {
+                const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+                const rows = [
+                  ["प्रकार", "तारीख", "तपशील", "प्रमाण", "रक्कम (₹)"],
+                  ...entries.map((e) => [
+                    "रोजची नोंद",
+                    e.date,
+                    `अंडी ${e.eggs}, फुटलेली ${e.brokenEggs}, मृत ${e.mortality}${e.mortality > 0 && e.mortalityCause ? ` (${e.mortalityCause})` : ""}${e.note ? ` · ${e.note}` : ""}`,
+                    `${e.feedUsedKg} kg खाद्य`,
+                    "",
+                  ]),
+                  ...d.sales
+                    .filter((x) => monthKey(x.date) === ym)
+                    .map((x) => [
+                      "विक्री",
+                      x.date,
+                      `${x.item}${x.note ? ` · ${x.note}` : ""}`,
+                      x.qty,
+                      x.total,
+                    ]),
+                  ...purchases.map((p) => [
+                    "खाद्य खरेदी",
+                    p.date,
+                    `${p.feedType}${p.supplier ? ` · ${p.supplier}` : ""}`,
+                    `${p.qtyKg} kg`,
+                    p.total,
+                  ]),
+                  ...expenses.map((ex) => [
+                    "खर्च",
+                    ex.date,
+                    `${ex.category} · ${ex.title}${ex.supplier ? ` · ${ex.supplier}` : ""}`,
+                    "",
+                    ex.amount,
+                  ]),
+                ];
+                const csv = "\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n");
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = `GavRan-Farm-${ym || "report"}.csv`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
+              <Download />
+              CSV / Excel
+            </Button>
+          }
+        />
         <div className="divide-y">
           <Row label="एकूण अंडी" value={fmtNum(s.eggs)} />
           <Row label="फुटलेली अंडी" value={fmtNum(s.brokenEggs)} />
@@ -131,6 +187,22 @@ function Reports() {
           <Row label="दिलेली रोख रक्कम" value={fmtRupee(s.cashOut)} />
           <Row label="रोख जमा − रोख खर्च" value={fmtRupee(s.netCashFlow)} strong />
         </div>
+        {causes.length > 0 ? (
+          <div className="mt-3 rounded-xl bg-tint-rose/60 px-3 py-2.5 text-xs">
+            <div className="mb-1.5 font-bold text-tint-rose-ink">मृत्यू कारणांचा सारांश</div>
+            <div className="flex flex-wrap gap-1.5">
+              {causes.map((c) => (
+                <span
+                  key={c.cause}
+                  className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-1 font-semibold text-foreground shadow-card"
+                >
+                  <span>{c.cause}:</span>
+                  <span className="text-destructive">{fmtNum(c.count)}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </Panel>
 
       <Panel>
@@ -173,6 +245,7 @@ function Reports() {
                       <span className="inline-flex items-center gap-1 text-destructive">
                         <Skull className="size-3" />
                         {fmtNum(e.mortality)}
+                        {e.mortalityCause ? ` (${e.mortalityCause})` : ""}
                       </span>
                     ) : null}
                   </div>

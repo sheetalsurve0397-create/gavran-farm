@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { ChevronDown, ChevronUp, Egg, Layers, LogIn, Sparkles, Wallet } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -65,7 +64,10 @@ function AuthPage() {
     const go = () => {
       const next = sessionStorage.getItem("gavranfarm:after-login");
       sessionStorage.removeItem("gavranfarm:after-login");
-      navigate({ to: next === "/more" ? "/more" : "/owner", replace: true });
+      navigate({
+        to: next === "/more" ? "/more" : next === "/plans" ? "/plans" : "/owner",
+        replace: true,
+      });
     };
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) go();
@@ -76,7 +78,7 @@ function AuthPage() {
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
 
-  const oauth = async (provider: "google" | "lovable") => {
+  const oauth = async (provider: "google") => {
     const r = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: `${window.location.origin}/auth`,
     });
@@ -225,7 +227,7 @@ function AuthPage() {
             </div>
           </div>
 
-          {/* Collapsible Email / Lovable Sign-In */}
+          {/* Collapsible Email Sign-In */}
           <div className="mt-5 border-t pt-4">
             <button
               type="button"
@@ -238,15 +240,6 @@ function AuthPage() {
 
             {showEmail ? (
               <div className="mt-3 grid gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11"
-                  onClick={() => oauth("lovable")}
-                >
-                  <LovableMark className="size-[18px]" />
-                  Continue with Lovable
-                </Button>
                 <form onSubmit={onSubmit} className="grid gap-3">
                   <label className="grid gap-1.5">
                     <span className="text-sm font-semibold">{t("ईमेल", "Email")}</span>

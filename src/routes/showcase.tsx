@@ -4,18 +4,28 @@ import { ChevronLeft, ChevronRight, ImagePlus, LogIn, Mail, MapPin, MessageCircl
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useFarm } from "@/lib/farm/store";
 import { listGalleryPhotos } from "@/lib/site/gallery.functions";
 
-const DESC = "GavRanFarm फार्मचे फोटो, ऑर्डर चौकशी, पत्ता आणि WhatsApp संपर्क.";
+const DESC = "GavRan Farm फार्मचे फोटो, ऑर्डर चौकशी, पत्ता आणि WhatsApp संपर्क.";
 export const Route = createFileRoute("/showcase")({
   head: () => ({
     meta: [
-      { title: "फार्म झलक व संपर्क | GavRanFarm" },
+      { title: "फार्म झलक व संपर्क | GavRan Farm" },
       { name: "description", content: DESC },
-      { property: "og:title", content: "फार्म झलक व संपर्क | GavRanFarm" },
+      { property: "og:title", content: "फार्म झलक व संपर्क | GavRan Farm" },
       { property: "og:description", content: DESC },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,6 +57,7 @@ function Showcase() {
   const photos = useQuery({ queryKey: ["farm-gallery"], queryFn: loadPhotos });
   const [idx, setIdx] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", village: "", item: "अंडी", qty: "", note: "" });
   const list = photos.data ?? [];
   const cur = list.length ? list[idx % list.length] : undefined;
@@ -77,18 +88,15 @@ function Showcase() {
     }
   }
 
-  async function remove(name: string) {
-    if (!window.confirm("हा फोटो काढायचा?")) return;
+  async function confirmRemove(name: string) {
     const { error } = await supabase.storage.from(BUCKET).remove([name]);
     if (error) toast.error("फोटो काढता आला नाही");
     else await qc.invalidateQueries({ queryKey: ["farm-gallery"] });
   }
 
-  function sendInquiry(e: React.FormEvent) {
-    e.preventDefault();
-    const msg = `नमस्कार GavRanFarm,\nनाव: ${form.name}\nगाव: ${form.village}\nमागणी: ${form.item} ${form.qty}\n${form.note}`;
-    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-  }
+  const inquiryMsg = `नमस्कार GavRan Farm,\nनाव: ${form.name}\nगाव: ${form.village}\nमागणी: ${form.item} ${form.qty}\n${form.note}`;
+  const inquiryUrl = `https://wa.me/${wa}?text=${encodeURIComponent(inquiryMsg)}`;
+  const canSendInquiry = form.name.trim().length > 0;
 
   const input = "h-11 w-full rounded-xl border bg-background px-3 text-sm";
   return (
@@ -110,7 +118,7 @@ function Showcase() {
             </>
           ) : null}
           {owner && cur ? (
-            <button type="button" aria-label="फोटो काढा" onClick={() => void remove(cur.name)} className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-card/90 text-destructive"><Trash2 className="size-4" /></button>
+            <button type="button" aria-label="फोटो काढा" onClick={() => setPhotoToDelete(cur.name)} className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-card/90 text-destructive"><Trash2 className="size-4" /></button>
           ) : null}
         </div>
         {owner ? (
@@ -123,7 +131,7 @@ function Showcase() {
 
       <Panel>
         <SectionHeader title="ऑर्डर चौकशी" sub="माहिती भरा, WhatsApp वर पाठवली जाईल" />
-        <form onSubmit={sendInquiry} className="grid gap-2.5">
+        <div className="grid gap-2.5">
           <input required className={input} placeholder="तुमचे नाव" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input className={input} placeholder="गाव / शहर" value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} />
           <div className="grid grid-cols-2 gap-2">
@@ -133,8 +141,20 @@ function Showcase() {
             <input className={input} inputMode="numeric" placeholder="संख्या" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
           </div>
           <textarea className="min-h-20 rounded-xl border bg-background p-3 text-sm" placeholder="संदेश" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          <Button type="submit"><MessageCircle />चौकशी पाठवा</Button>
-        </form>
+          {canSendInquiry ? (
+            <Button asChild>
+              <a href={inquiryUrl} target="_blank" rel="noopener noreferrer">
+                <MessageCircle />
+                चौकशी पाठवा
+              </a>
+            </Button>
+          ) : (
+            <Button type="button" onClick={() => toast.error("कृपया तुमचे नाव लिहा")}>
+              <MessageCircle />
+              चौकशी पाठवा
+            </Button>
+          )}
+        </div>
       </Panel>
 
       <Panel>
@@ -152,6 +172,28 @@ function Showcase() {
           <Button variant="ghost" asChild><Link to="/auth"><LogIn />फार्म लॉगिन</Link></Button>
         </div>
       </Panel>
+
+      <AlertDialog open={photoToDelete != null} onOpenChange={(open) => !open && setPhotoToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>हा फोटो काढायचा?</AlertDialogTitle>
+            <AlertDialogDescription>हा फोटो गॅलरीमधून कायमचा काढला जाईल.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const name = photoToDelete;
+                setPhotoToDelete(null);
+                if (name) void confirmRemove(name);
+              }}
+            >
+              काढा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

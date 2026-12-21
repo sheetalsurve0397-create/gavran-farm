@@ -164,21 +164,25 @@ function Accounts() {
           }
         />
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-2xl bg-tint-green p-2.5">
-            <div className="text-xs text-muted-foreground">एकूण विक्री</div>
-            <div className="font-display font-bold tabular-nums">{fmtRupee(acc.revenue)}</div>
+          <div className="min-w-0 rounded-2xl bg-tint-green p-2 sm:p-2.5">
+            <div className="text-[11px] text-muted-foreground sm:text-xs">एकूण विक्री</div>
+            <div className="break-words font-display text-sm font-bold leading-tight tabular-nums sm:text-base">
+              {fmtRupee(acc.revenue)}
+            </div>
           </div>
-          <div className="rounded-2xl bg-tint-rose p-2.5">
-            <div className="text-xs text-muted-foreground">एकूण खर्च</div>
-            <div className="font-display font-bold tabular-nums">{fmtRupee(acc.expenses)}</div>
+          <div className="min-w-0 rounded-2xl bg-tint-rose p-2 sm:p-2.5">
+            <div className="text-[11px] text-muted-foreground sm:text-xs">एकूण खर्च</div>
+            <div className="break-words font-display text-sm font-bold leading-tight tabular-nums sm:text-base">
+              {fmtRupee(acc.expenses)}
+            </div>
           </div>
-          <div className="rounded-2xl bg-tint-amber p-2.5">
-            <div className="text-xs text-muted-foreground">
+          <div className="min-w-0 rounded-2xl bg-tint-amber p-2 sm:p-2.5">
+            <div className="text-[11px] text-muted-foreground sm:text-xs">
               {acc.profit >= 0 ? "अंदाजित नफा" : "अंदाजित तोटा"}
             </div>
             <div
               className={cn(
-                "font-display font-bold tabular-nums",
+                "break-words font-display text-sm font-bold leading-tight tabular-nums sm:text-base",
                 acc.profit < 0 && "text-destructive",
               )}
             >
@@ -200,7 +204,7 @@ function Accounts() {
               <div className="font-bold tabular-nums">{fmtKg(fcr.feedUsedKg, lang)}</div>
             </div>
             <div className="rounded-xl bg-card p-2">
-              <div className="text-muted-foreground">खाद्य / १२ अंडी</div>
+              <div className="text-muted-foreground">खाद्य / 12 अंडी</div>
               <div className="font-bold tabular-nums">
                 {fcr.feedPerDozenKg !== null ? fmtKg(fcr.feedPerDozenKg, lang) : "—"}
               </div>
@@ -251,7 +255,7 @@ function Accounts() {
             {suppliers.map((s) => (
               <li
                 key={s.supplier}
-                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{s.supplier}</div>

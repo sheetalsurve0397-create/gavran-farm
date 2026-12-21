@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -17,11 +18,16 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
+import { ProPaywall } from "@/components/farm/pro-paywall";
 import { ProUnlockManager } from "@/components/farm/pro-unlock-modal";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
+import { useDemoMode } from "@/lib/farm/store";
 import { startDomTranslation, useLang } from "@/lib/i18n";
 import { startCloudSync } from "@/lib/farm/cloud-sync";
+import { useProHydrated, useProStatus } from "@/lib/pro";
+
+const PUBLIC_PATHS = new Set(["/plans", "/auth", "/demo", "/showcase", "/more", "/lab", "/owner"]);
 
 function NotFoundComponent() {
   return (
@@ -53,11 +59,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold text-foreground">हे पान लोड झाले नाही</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          थोडी तांत्रिक अडचण आली आहे. पुन्हा प्रयत्न करा किंवा मुख्य पानावर जा.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -67,13 +71,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            पुन्हा प्रयत्न करा
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            मुख्य पानावर जा
           </a>
         </div>
       </div>
@@ -146,7 +150,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const lang = useLang();
+  const pro = useProStatus();
+  const proHydrated = useProHydrated();
+  const demo = useDemoMode();
+  const isPublicRoute = PUBLIC_PATHS.has(pathname) || pathname.startsWith("/owner/");
+  const isLocked = !isPublicRoute && !demo && !(pro.isPro && !pro.isExpired);
   useEffect(() => {
     setupServiceWorker();
   }, []);
@@ -182,9 +192,17 @@ function RootComponent() {
           <div className="mx-auto flex max-w-7xl">
             <DesktopSidebar />
             <div className="flex min-w-0 flex-1 flex-col">
-              <main className="mx-auto w-full max-w-md flex-1 px-4 pb-24 pt-4 md:max-w-5xl md:px-8 md:py-6">
+              <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-6 pt-4 sm:px-5 md:max-w-5xl md:px-6 md:py-6 lg:px-8">
                 {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                <Outlet />
+                {isLocked ? (
+                  proHydrated ? (
+                    <ProPaywall />
+                  ) : (
+                    <div className="min-h-[50vh]" aria-hidden="true" />
+                  )
+                ) : (
+                  <Outlet />
+                )}
               </main>
               <SiteFooter />
             </div>

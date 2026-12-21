@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Bird,
   Check,
   CheckCheck,
@@ -92,7 +93,19 @@ function BatchCard({ batch: b }: { batch: Batch }) {
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">{t("मृत्यूदर %")}</dt>
-          <dd className="font-bold">{fmtNum(stats.mortalityPct)}%</dd>
+          <dd
+            className={`flex flex-wrap items-center gap-1.5 font-bold ${
+              stats.mortalityPct > 5 ? "text-destructive" : ""
+            }`}
+          >
+            <span>{fmtNum(Math.round(stats.mortalityPct * 10) / 10)}%</span>
+            {stats.mortalityPct > 5 ? (
+              <span className="inline-flex items-center gap-1 rounded bg-tint-rose px-1.5 py-0.5 text-[10px] font-bold text-tint-rose-ink">
+                <AlertTriangle className="size-3 shrink-0" />
+                {t("जास्त")}
+              </span>
+            ) : null}
+          </dd>
         </div>
         <div className="col-span-2">
           <dt className="text-xs text-muted-foreground">{t("खाद्य वापर")}</dt>

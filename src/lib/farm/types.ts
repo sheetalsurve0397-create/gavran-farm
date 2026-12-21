@@ -23,6 +23,16 @@ export type Batch = {
   note: string;
 };
 
+export const MORTALITY_CAUSES = [
+  "अज्ञात",
+  "रानीखेत (RD)",
+  "गंबोरो",
+  "सर्दी / खोकला",
+  "उन्हाळा / उष्णता",
+  "खाद्य / विषबाधा",
+  "जखम / इतर",
+] as const;
+
 export type DailyEntry = {
   id: string;
   date: string;
@@ -34,6 +44,8 @@ export type DailyEntry = {
   feedUsedKg: number;
   feedType?: string;
   mortality: number;
+  /** Optional reason recorded when mortality > 0 */
+  mortalityCause?: string;
   note: string;
 };
 
@@ -129,6 +141,33 @@ export type Settings = {
   /** Birds on the farm that belong to no batch */
   looseBirds?: number;
   farmType?: FarmType;
+  /** Default sale rates used to prefill new sales */
+  defaultEggRate?: number;
+  defaultBirdRate?: number;
+};
+
+export type WorkerSalaryMode = "monthly" | "daily";
+
+export type Worker = {
+  id: string;
+  name: string;
+  phone: string;
+  salaryMode: WorkerSalaryMode;
+  /** Monthly salary when salaryMode is "monthly", or daily wage when "daily" */
+  rate: number;
+  note: string;
+};
+
+export type WorkerEntryKind = "present" | "absent" | "advance" | "salary";
+
+export type WorkerEntry = {
+  id: string;
+  workerId: string;
+  date: string;
+  kind: WorkerEntryKind;
+  /** Used for "advance" and "salary"; 0 for attendance marks */
+  amount: number;
+  note: string;
 };
 
 export type FarmData = {
@@ -145,6 +184,8 @@ export type FarmData = {
   payments: Payment[];
   vaccines: VaccineDose[];
   hatches: Hatch[];
+  workers?: Worker[];
+  workerEntries?: WorkerEntry[];
 };
 
 /** One incubator run: eggs set on a date and how many chicks hatched. */
@@ -154,6 +195,10 @@ export type Hatch = {
   eggsSet: number;
   hatched: number;
   note: string;
+  /** True when eggs were bought externally instead of taken from farm egg stock. */
+  externalEggs?: boolean;
+  /** "completed" marks a run finished even when 0 chicks hatched. */
+  status?: "active" | "completed";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -179,6 +224,8 @@ export function emptyFarmData(): FarmData {
     payments: [],
     vaccines: [],
     hatches: [],
+    workers: [],
+    workerEntries: [],
   };
 }
 

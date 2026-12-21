@@ -7,7 +7,7 @@ export function demoFarm(today: string): FarmData {
   d.batches = [
     {
       id: "demo-b1",
-      name: "गावरान अंडी बॅच १",
+      name: "गावरान अंडी बॅच 1",
       breed: "गावरान",
       startDate: addDays(today, -60),
       ageAtStartDays: 120,
@@ -100,7 +100,7 @@ export function demoFarm(today: string): FarmData {
     {
       id: "demo-v1",
       batchId: "demo-b1",
-      name: "नियमित ND बूस्टर लस (६ महिने)",
+      name: "नियमित ND बूस्टर लस (6 महिने)",
       dueDate: today,
       doneDate: "",
       note: "पाण्यातून द्यावी",

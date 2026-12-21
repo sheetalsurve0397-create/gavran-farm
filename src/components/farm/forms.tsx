@@ -42,6 +42,7 @@ import { farm, useFarm } from "@/lib/farm/store";
 import {
   BATCH_KIND_LABELS,
   type BatchKind,
+  MORTALITY_CAUSES,
   SALE_ITEM_LABELS,
   SALE_ITEM_UNITS,
   type SaleItem,
@@ -330,6 +331,7 @@ function DailyForm() {
   const [feed, setFeed] = useState(feed0.value);
   const [unit, setUnit] = useState<FeedUnit>(feed0.unit);
   const [mortality, setMortality] = useState(str(ex?.mortality));
+  const [mortalityCause, setMortalityCause] = useState(ex?.mortalityCause ?? MORTALITY_CAUSES[0]);
   const [note, setNote] = useState(ex?.note ?? "");
 
   const feedUsedKg = toKg(n(feed), unit);
@@ -360,6 +362,7 @@ function DailyForm() {
           homeEggs: n(homeEggs),
           feedUsedKg,
           mortality: n(mortality),
+          ...(n(mortality) > 0 ? { mortalityCause } : { mortalityCause: "" }),
           note,
         };
         if (ex) farm.updateDaily(ex.id, rec);
@@ -414,6 +417,22 @@ function DailyForm() {
           <NumInput value={mortality} onChange={setMortality} step="1" />
         </Field>
       </div>
+
+      {n(mortality) > 0 ? (
+        <Field label="मृत्यूचे कारण (ऐच्छिक)">
+          <select
+            className="field"
+            value={mortalityCause}
+            onChange={(e) => setMortalityCause(e.target.value)}
+          >
+            {MORTALITY_CAUSES.map((cause) => (
+              <option key={cause} value={cause}>
+                {cause}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
 
       <div className="rounded-xl border border-primary/20 bg-tint-green px-3.5 py-2.5 text-sm font-bold text-tint-green-ink">
         सध्याच्या साठ्यानंतर खाद्य: <span className="tabular-nums">{fmtKg(remainingFeedAfter)}</span>
@@ -521,7 +540,12 @@ function SaleForm() {
   const [trays, setTrays] = useState("");
   const [looseEggs, setLooseEggs] = useState("");
   const [qty, setQty] = useState(str(ex?.qty));
-  const [rate, setRate] = useState(str(ex?.rate));
+  const [rate, setRate] = useState(
+    ex
+      ? str(ex.rate)
+      : str(d.settings.defaultEggRate),
+  );
+  const [rateEdited, setRateEdited] = useState(Boolean(ex));
   const [paid, setPaid] = useState(str(ex?.paid));
   const [payMode, setPayMode] = useState<"रोख" | "ऑनलाइन-UPI" | "बँक">("रोख");
   const [note, setNote] = useState(ex?.note ?? "");
@@ -674,7 +698,18 @@ function SaleForm() {
             <button
               key={opt.id}
               type="button"
-              onClick={() => setItem(opt.id)}
+              onClick={() => {
+                setItem(opt.id);
+                if (!ex && !rateEdited) {
+                  setRate(
+                    opt.id === "eggs"
+                      ? str(d.settings.defaultEggRate)
+                      : opt.id === "birds"
+                        ? str(d.settings.defaultBirdRate)
+                        : "",
+                  );
+                }
+              }}
               className={cn(
                 "rounded-xl border px-3 py-2 text-sm font-bold transition-colors",
                 item === opt.id
@@ -697,7 +732,7 @@ function SaleForm() {
       {item === "eggs" ? (
         <div className="grid gap-2 rounded-2xl border border-card-line bg-muted/40 p-3">
           <label className="flex items-center justify-between gap-2 text-xs font-bold text-primary">
-            <span>ट्रेमध्ये मोजा (१ ट्रे = ३० अंडी)</span>
+            <span>ट्रेमध्ये मोजा (1 ट्रे = 30 अंडी)</span>
             <input
               type="checkbox"
               className="size-4 accent-primary"
@@ -711,7 +746,7 @@ function SaleForm() {
           </label>
           {countInTrays ? (
             <div className="grid grid-cols-2 gap-2.5">
-              <Field label="ट्रे (३० अंडी)">
+              <Field label="ट्रे (30 अंडी)">
                 <NumInput value={trays} onChange={setTrays} step="1" autoFocus />
               </Field>
               <Field label="सुटी अंडी">
@@ -743,7 +778,13 @@ function SaleForm() {
           />
         </Field>
         <Field label="एक दर (₹)">
-          <NumInput value={rate} onChange={setRate} />
+          <NumInput
+            value={rate}
+            onChange={(v) => {
+              setRateEdited(true);
+              setRate(v);
+            }}
+          />
         </Field>
       </div>
 
@@ -839,7 +880,7 @@ function FeedForm() {
       </Field>
       <Field
         label="प्रमाण"
-        hint={qtyKg > 0 ? `= ${fmtKg(qtyKg)} · १ पोते = ५० किलो` : "१ पोते = ५० किलो"}
+        hint={qtyKg > 0 ? `= ${fmtKg(qtyKg)} · 1 पोते = 50 किलो` : "1 पोते = 50 किलो"}
       >
         <FeedQty value={qty} unit={unit} onValue={setQty} onUnit={setUnit} autoFocus />
       </Field>
@@ -879,7 +920,7 @@ function FeedForm() {
 }
 
 /** 4. "खर्च / खरेदी" form */
-const EXPENSE_TYPES = ["खाद्य", "औषध", "लस", "मजुरी", "वीज", "इतर"] as const;
+const EXPENSE_TYPES = ["खाद्य", "औषध", "लस", "हर्बल", "मजुरी", "वीज", "इतर"] as const;
 
 function ExpenseForm() {
   const d = useFarm();
@@ -974,7 +1015,9 @@ function ExpenseForm() {
         </Field>
       </div>
 
-      {category === "औषध" || category === "लस" ? <VetDisclaimer className="-mt-1" /> : null}
+      {category === "औषध" || category === "लस" || category === "हर्बल" ? (
+        <VetDisclaimer className="-mt-1" />
+      ) : null}
 
       <Field label="पुरवठादार निवडा">
         <select
@@ -1060,6 +1103,7 @@ function BirdEventForm() {
   const [eventKind, setEventKind] = useState<BirdEventKind>("नवीन पक्षी आले");
   const [batchId, setBatchId] = useState(d.batches.length === 1 ? (d.batches[0]?.id ?? "") : "");
   const [count, setCount] = useState("");
+  const [mortalityCause, setMortalityCause] = useState<string>(MORTALITY_CAUSES[0]);
   const [note, setNote] = useState("");
 
   const currentTotal = totalBirds(d);
@@ -1098,6 +1142,7 @@ function BirdEventForm() {
             brokenEggs: 0,
             feedUsedKg: 0,
             mortality: delta,
+            mortalityCause,
             note: note.trim() || "पक्षी मरतूक",
           });
           toast.success(`${fmtNum(delta)} मरतूक नोंदवली`);
@@ -1167,6 +1212,22 @@ function BirdEventForm() {
           <BatchSelect value={batchId} onChange={setBatchId} />
         </Field>
       </div>
+
+      {eventKind === "मरतूक" ? (
+        <Field label="मृत्यूचे कारण (ऐच्छिक)">
+          <select
+            className="field"
+            value={mortalityCause}
+            onChange={(e) => setMortalityCause(e.target.value)}
+          >
+            {MORTALITY_CAUSES.map((cause) => (
+              <option key={cause} value={cause}>
+                {cause}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
 
       <div className="rounded-xl border border-primary/20 bg-tint-green px-3.5 py-2.5 text-sm font-bold text-tint-green-ink">
         एकूण पक्षी: <span className="tabular-nums">{fmtNum(currentTotal)}</span> → नोंदीनंतर:{" "}
@@ -1366,7 +1427,7 @@ function BatchForm() {
           className="field"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="उदा. बॅच १ - शेड A"
+          placeholder="उदा. बॅच 1 - शेड A"
           autoFocus
         />
       </Field>
@@ -1869,6 +1930,8 @@ function HatchForm() {
   const [setDate, setSetDate] = useState(todayStr());
   const [eggsSet, setEggsSet] = useState("");
   const [hatched, setHatched] = useState("");
+  const [externalEggs, setExternalEggs] = useState(false);
+  const [completed, setCompleted] = useState(false);
   const [note, setNote] = useState("");
 
   return (
@@ -1887,6 +1950,8 @@ function HatchForm() {
           eggsSet: eggs,
           hatched: chicks,
           note: note.trim(),
+          externalEggs,
+          status: completed || chicks > 0 ? "completed" : "active",
         });
         toast.success("हॅचरी नोंद जतन झाली");
         return true;
@@ -1901,7 +1966,27 @@ function HatchForm() {
           <NumInput value={hatched} onChange={setHatched} step="1" />
         </Field>
       </div>
-      <OptionalNoteField value={note} onChange={setNote} placeholder="उदा. इनक्युबेटर बॅच १" />
+      <div className="grid gap-2 rounded-xl border bg-muted/40 p-2.5 text-xs font-semibold">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={externalEggs}
+            onChange={(e) => setExternalEggs(e.target.checked)}
+          />
+          <span>बाहेरून आणलेली अंडी (फार्मच्या अंडी साठ्यातून वजा करू नका)</span>
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={completed}
+            onChange={(e) => setCompleted(e.target.checked)}
+          />
+          <span>उबवणी पूर्ण झाली (0 पिल्ले निघाली तरी बंद करा)</span>
+        </label>
+      </div>
+      <OptionalNoteField value={note} onChange={setNote} placeholder="उदा. इनक्युबेटर बॅच 1" />
     </Shell>
   );
 }
@@ -1930,7 +2015,6 @@ type EntryCardItem = {
   label: string;
   icon: typeof Egg;
   tone: string;
-  pro?: boolean;
 };
 
 const ALL_ENTRY_CARDS: EntryCardItem[] = [
@@ -1942,57 +2026,50 @@ const ALL_ENTRY_CARDS: EntryCardItem[] = [
   { kind: "expense", label: "खर्च", icon: Receipt, tone: "bg-tint-rose text-tint-rose-ink" },
   { kind: "loose", label: "पक्षी", icon: Bird, tone: "bg-tint-green text-tint-green-ink" },
   { kind: "vaccine", label: "आरोग्य / लस", icon: Syringe, tone: "bg-tint-rose text-tint-rose-ink" },
-  // Row 3 (PRO)
+  // Row 3
   {
     kind: "payment",
     label: "उधारी वसुली",
     icon: HandCoins,
     tone: "bg-tint-lilac text-tint-lilac-ink",
-    pro: true,
   },
   {
     kind: "cash",
     label: "रोख / बँक",
     icon: Banknote,
     tone: "bg-tint-green text-tint-green-ink",
-    pro: true,
   },
   {
     kind: "supplierPayment",
     label: "पुरवठादार पेमेंट",
     icon: Wallet,
     tone: "bg-tint-amber text-tint-amber-ink",
-    pro: true,
   },
-  // Row 4 (PRO)
+  // Row 4
   {
     kind: "customer",
     label: "नवीन ग्राहक",
     icon: UserPlus,
     tone: "bg-tint-sky text-tint-sky-ink",
-    pro: true,
   },
   {
     kind: "weight",
     label: "वजन / खाद्य (बॅच)",
     icon: Scale,
     tone: "bg-tint-amber text-tint-amber-ink",
-    pro: true,
   },
   {
     kind: "batch",
     label: "नवीन बॅच",
     icon: Layers,
     tone: "bg-tint-green text-tint-green-ink",
-    pro: true,
   },
-  // Row 5 (PRO)
+  // Row 5
   {
     kind: "hatch",
     label: "हॅचरी नोंद",
     icon: FlaskConical,
     tone: "bg-tint-amber text-tint-amber-ink",
-    pro: true,
   },
 ];
 
@@ -2018,7 +2095,7 @@ export function FarmDialogs() {
                   key={`${card.kind}-${card.label}`}
                   type="button"
                   onClick={() => open(card.kind)}
-                  className="flex flex-col items-center justify-between gap-1.5 rounded-2xl border border-card-line bg-background px-2 py-3 text-center transition-transform hover:border-primary/40 hover:bg-muted/50 active:scale-[0.97]"
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-card-line bg-background px-2 py-3 text-center transition-transform hover:border-primary/40 hover:bg-muted/50 active:scale-[0.97]"
                 >
                   <span className={cn("grid size-10 place-items-center rounded-xl", card.tone)}>
                     <Icon className="size-5" />
@@ -2026,14 +2103,6 @@ export function FarmDialogs() {
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
                     {card.label}
                   </span>
-                  {card.pro ? (
-                    <span
-                      data-no-translate
-                      className="rounded bg-gold px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-gold-foreground"
-                    >
-                      PRO
-                    </span>
-                  ) : null}
                 </button>
               );
             })}

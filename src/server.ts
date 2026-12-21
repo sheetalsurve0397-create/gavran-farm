@@ -50,6 +50,33 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/health") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), {
+            status: 405,
+            headers: { "content-type": "application/json", allow: "GET, HEAD" },
+          });
+        }
+        const { getDeploymentHealth } = await import("./lib/pro.server");
+        return new Response(JSON.stringify(getDeploymentHealth()), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+          },
+        });
+      }
+      if (url.pathname === "/api/webhooks/razorpay") {
+        if (request.method !== "POST") {
+          return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), {
+            status: 405,
+            headers: { "content-type": "application/json", allow: "POST" },
+          });
+        }
+        const { handleRazorpayWebhookRequest } = await import("./lib/pro.server");
+        return await handleRazorpayWebhookRequest(request);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

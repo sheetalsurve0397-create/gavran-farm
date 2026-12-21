@@ -50,8 +50,9 @@ function FeedHealthPage() {
   const dueVaccines = today ? upcomingVaccines(d, today, 7) : [];
   const allVaccines = [...d.vaccines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const purchases = [...d.feedPurchases].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  const HEALTH_CATEGORIES = new Set(["औषध", "लस", "हर्बल", "औषध / लस", "हर्बल / आयुर्वेदिक"]);
   const healthRecords = [...(d.expenses ?? [])]
-    .filter((ex) => ex.category === "औषध / लस" || ex.category === "हर्बल / आयुर्वेदिक")
+    .filter((ex) => HEALTH_CATEGORIES.has(ex.category))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (

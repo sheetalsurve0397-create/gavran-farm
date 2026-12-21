@@ -56,7 +56,7 @@ import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 import { LANGS, setLang, useLang } from "@/lib/i18n";
 import { PURCHASES } from "@/lib/plans";
-import { useProStatus } from "@/lib/pro";
+import { isAnnualProActive, useProStatus } from "@/lib/pro";
 import { cn } from "@/lib/utils";
 
 function LangPicker() {
@@ -213,20 +213,26 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <div className="mx-1 mt-1 rounded-2xl border border-gold/30 bg-primary-deep p-3 text-xs">
           <div className="font-bold text-gold">
-            {pro.isPro
-              ? pro.planType === "annual"
+            {pro.isPro && !pro.isExpired
+              ? isAnnualProActive(pro)
                 ? "वार्षिक PRO सक्रिय"
                 : "मासिक PRO सक्रिय"
-              : "GavRan Farm PRO"}
+              : pro.isExpired
+                ? "PRO प्लॅन संपला"
+                : "GavRan Farm PRO"}
           </div>
           <div className="mt-0.5 text-[11px] leading-snug text-pine-foreground/85">
-            {pro.isPro
-              ? "सर्व PRO सुविधा सुरू आहेत"
-              : "₹99/महिना व ₹799/वर्ष + मोफत ई-बुक"}
+            {pro.isPro && !pro.isExpired
+              ? pro.daysRemaining != null
+                ? `${pro.daysRemaining} दिवस बाकी`
+                : "सर्व PRO सुविधा सुरू आहेत"
+              : pro.isExpired
+                ? "पुन्हा सुरू करा"
+                : "₹99/महिना व ₹799/वर्ष + मोफत ई-बुक"}
           </div>
           <a
             href={
-              pro.isPro && pro.planType === "annual"
+              isAnnualProActive(pro)
                 ? PURCHASES.yearly.freeEbookUrl
                 : PURCHASES.ebook.previewUrl
             }
@@ -236,9 +242,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
           >
             <BookOpen className="size-3.5" />
             <span>
-              {pro.isPro && pro.planType === "annual"
-                ? "मोफत ई-बुक मिळवा"
-                : "ebook.gavranfarm.in"}
+              {isAnnualProActive(pro) ? "मोफत ई-बुक मिळवा" : "ebook.gavranfarm.in"}
             </span>
           </a>
         </div>
@@ -313,7 +317,7 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-primary-deep bg-pine text-pine-foreground shadow-card">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4 md:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
@@ -389,7 +393,9 @@ export function AppHeader() {
             className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-gold px-2 text-[11px] font-extrabold text-gold-foreground shadow-sm transition-transform active:scale-95 sm:h-8 sm:px-2.5 sm:text-xs"
           >
             <Crown className="hidden size-3.5 sm:block" />
-            <span>{pro.isPro ? "PRO सक्रिय" : "PRO घ्या"}</span>
+            <span>
+              {pro.isPro && !pro.isExpired ? "PRO सक्रिय" : pro.isExpired ? "रिन्यू करा" : "PRO घ्या"}
+            </span>
           </Link>
 
           <button
@@ -424,7 +430,7 @@ export function AppHeader() {
             type="button"
             aria-label="सर्व नोंदी"
             onClick={openAllEntries}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-gold text-gold-foreground shadow-sm transition-transform hover:brightness-95 active:scale-95 sm:size-9"
+            className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-gold text-gold-foreground shadow-sm transition-transform hover:brightness-95 active:scale-95 md:inline-flex"
           >
             <Plus className="size-4 stroke-[2.5]" />
           </button>
@@ -520,40 +526,60 @@ export function AppHeader() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-background p-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-foreground">
-                        {item.title}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {item.title}
+                        </span>
+                        {item.kind === "hatch" ? (
+                          <span className="rounded-md bg-tint-sky px-1.5 py-0.5 text-[10px] font-bold text-tint-sky-ink">
+                            हॅचरी
+                          </span>
+                        ) : null}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                         <CalendarClock className="size-3.5" />
                         <span>{formatDate(item.dueDate)}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          const done = today || item.dueDate;
-                          if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
-                          else farm.setTaskDone(item.id, done);
-                          toast.success("काम पूर्ण झाले");
-                        }}
-                      >
-                        <Check />
-                        पूर्ण
-                      </Button>
+                    {item.kind === "hatch" ? (
                       <Button
                         size="sm"
                         variant="soft"
                         onClick={() => {
-                          if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
-                          else farm.postponeTask(item.id, nextDate);
-                          toast.success("काम पुढे ढकलले");
+                          setBellOpen(false);
+                          navigate({ to: "/lab" });
                         }}
                       >
-                        <Clock />
-                        पुढे ढकला
+                        नोंद पहा
                       </Button>
-                    </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            const done = today || item.dueDate;
+                            if (item.kind === "vaccine") farm.setVaccineDone(item.id, done);
+                            else farm.setTaskDone(item.id, done);
+                            toast.success("काम पूर्ण झाले");
+                          }}
+                        >
+                          <Check />
+                          पूर्ण
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          onClick={() => {
+                            if (item.kind === "vaccine") farm.postponeVaccine(item.id, nextDate);
+                            else farm.postponeTask(item.id, nextDate);
+                            toast.success("काम पुढे ढकलले");
+                          }}
+                        >
+                          <Clock />
+                          पुढे ढकला
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -581,7 +607,7 @@ export function DesktopSidebar() {
   return (
     <aside
       aria-label="फार्म नेव्हिगेशन"
-      className="hidden w-64 shrink-0 border-r border-primary-deep bg-pine text-pine-foreground md:flex md:flex-col"
+      className="hidden w-56 shrink-0 border-r border-primary-deep bg-pine text-pine-foreground md:flex md:flex-col lg:w-64"
     >
       <div className="sticky top-[53px] flex max-h-[calc(100dvh-53px)] flex-col overflow-y-auto p-3">
         <Link
@@ -618,7 +644,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-pine text-pine-foreground shadow-float safe-bottom md:hidden"
       aria-label="मुख्य मेनू"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-1">
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
         <li>
           <Link
             to="/"

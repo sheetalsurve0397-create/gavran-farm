@@ -1,13 +1,24 @@
 /** Shared purchase details for every plan and e-book entry point. */
 export const PURCHASES = {
-  ebook: { price: 99, url: "https://rzp.io/rzp/gavranfarm-ebook", previewUrl: "https://ebook.gavranfarm.in" },
-  monthly: { price: 99, url: "https://rzp.io/rzp/jdTDRnC5" },
+  ebook: {
+    price: 99,
+    amountPaise: 9900,
+    url: "https://rzp.io/rzp/MX0J38J",
+    previewUrl: "https://ebook.gavranfarm.in",
+  },
+  monthly: {
+    price: 99,
+    amountPaise: 9900,
+    durationDays: 30,
+    url: "https://rzp.io/rzp/zVJKFZk",
+  },
   yearly: {
     price: 799,
-    url: "https://rzp.io/rzp/rhcmLpYi",
+    amountPaise: 79900,
+    durationDays: 365,
+    url: "https://rzp.io/rzp/BAm70719",
     freeEbook: true,
-    // Replace with your exact E-Book unlock URL (e.g. https://ebook.gavranfarm.in/?unlock=...)
-    freeEbookUrl: "https://ebook.gavranfarm.in",
+    freeEbookUrl: "https://ebook.gavranfarm.in/?unlock=pro799",
   },
 } as const;
 

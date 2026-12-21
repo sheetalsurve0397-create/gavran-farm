@@ -6,7 +6,7 @@ import { UserGuide } from "./user-guide";
 export function SiteFooter() {
   const t = useT();
   return (
-    <footer className="mx-auto mt-2 w-full max-w-md px-4 pb-28 md:max-w-5xl md:px-8 md:pb-10">
+    <footer className="mx-auto mt-2 w-full max-w-2xl px-3 pb-24 sm:px-5 md:max-w-5xl md:px-6 md:pb-8 lg:px-8">
       <div className="grid gap-3 rounded-3xl border border-card-line bg-card p-4 text-center shadow-card">
         <div className="font-brand text-lg font-extrabold">
           <span className="text-primary">GavRan</span> <span className="text-gold">Farm</span> <span className="text-primary">Team</span>

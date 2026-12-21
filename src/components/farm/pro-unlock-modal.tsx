@@ -8,17 +8,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 import { FREE_EBOOK_BUTTON_LABEL, PURCHASES, type ProPlanType } from "@/lib/plans";
-import { checkAndApplyProUnlock, hydrateProStatus } from "@/lib/pro";
+import { applyVerifiedProStatus, checkAndApplyProUnlock, hydrateProStatus } from "@/lib/pro";
+import { fetchVerifiedProStatusFn } from "@/lib/pro.functions";
 
 const UNLOCK_MESSAGES: Record<ProPlanType, { title: string; body: string }> = {
   monthly: {
     title: "मासिक PRO सुरू झाले!",
-    body: "🎉 अभिनंदन! तुमचा GavRan Farm मासिक PRO प्लॅन यशस्वीरित्या सुरू झाला आहे. आता सर्व PRO सुविधा वापरा!",
+    body: "🎉 अभिनंदन! तुमचा GavRan Farm मासिक PRO प्लॅन 30 दिवसांसाठी यशस्वीरित्या सुरू झाला आहे. आता सर्व PRO सुविधा वापरा!",
   },
   annual: {
     title: "वार्षिक PRO सुरू झाले!",
-    body: "👑 अभिनंदन! तुमचा GavRan Farm वार्षिक PRO प्लॅन सुरू झाला आहे. सोबतच तुमचे मोफत मराठी ई-बुक मिळवण्यासाठी खाली क्लिक करा!",
+    body: "👑 अभिनंदन! तुमचा GavRan Farm वार्षिक PRO प्लॅन 365 दिवसांसाठी सुरू झाला आहे. सोबतच तुमचे मोफत मराठी ई-बुक मिळवण्यासाठी खाली क्लिक करा!",
   },
 };
 
@@ -28,9 +30,36 @@ export function ProUnlockManager() {
   useEffect(() => {
     hydrateProStatus();
     const unlocked = checkAndApplyProUnlock();
-    if (unlocked?.planType) {
+    if (unlocked?.isPro && unlocked.planType) {
       setUnlockedPlan(unlocked.planType);
     }
+
+    let cancelled = false;
+    const syncFromServer = async () => {
+      try {
+        const res = await fetchVerifiedProStatusFn();
+        if (cancelled || !res.configured || !res.subscription) return;
+        applyVerifiedProStatus(res.subscription);
+      } catch {
+        // Offline or backend unavailable — keep local expiry-checked status
+      }
+    };
+
+    void syncFromServer();
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") void syncFromServer();
+    });
+
+    // Re-check expiry if the tab stays open across midnight
+    const expiryTimer = window.setInterval(() => {
+      hydrateProStatus();
+    }, 60_000);
+
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+      window.clearInterval(expiryTimer);
+    };
   }, []);
 
   const copy = unlockedPlan ? UNLOCK_MESSAGES[unlockedPlan] : null;
@@ -68,7 +97,12 @@ export function ProUnlockManager() {
 
           <div className="mt-1 grid gap-2.5">
             {isAnnual ? (
-              <Button asChild size="xl" variant="gold" className="h-auto w-full whitespace-normal py-3 font-extrabold leading-snug">
+              <Button
+                asChild
+                size="xl"
+                variant="gold"
+                className="h-auto w-full whitespace-normal py-3 font-extrabold leading-snug"
+              >
                 <a
                   href={PURCHASES.yearly.freeEbookUrl}
                   target="_blank"

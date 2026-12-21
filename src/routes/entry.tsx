@@ -3,11 +3,14 @@ import {
   Bird,
   CheckSquare,
   Egg,
+  FlaskConical,
   HandCoins,
   Receipt,
+  Scale,
   ShoppingCart,
   Syringe,
   UserPlus,
+  Wallet,
   Wheat,
 } from "lucide-react";
 import { RowActions } from "@/components/farm/row-actions";
@@ -74,6 +77,27 @@ const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tin
   { kind: "customer", label: "नवीन ग्राहक", sub: "नाव, मोबाईल, गाव", icon: UserPlus, tint: "sky" },
   { kind: "vaccine", label: "लसीकरण आठवण", sub: "लस / औषधाची तारीख", icon: Syringe, tint: "rose" },
   { kind: "task", label: "काम जोडा", sub: "आजचे काम किंवा आठवण", icon: CheckSquare, tint: "amber" },
+  {
+    kind: "supplierPayment",
+    label: "पुरवठादार पेमेंट",
+    sub: "बाकी देणी जमा करा",
+    icon: Wallet,
+    tint: "lilac",
+  },
+  {
+    kind: "weight",
+    label: "वजन नोंद",
+    sub: "बॅचचे सरासरी वजन (ग्रॅम)",
+    icon: Scale,
+    tint: "sky",
+  },
+  {
+    kind: "hatch",
+    label: "हॅचरी नोंद",
+    sub: "इनक्युबेटर अंडी व पिल्ले",
+    icon: FlaskConical,
+    tint: "green",
+  },
 ];
 
 type Item = {

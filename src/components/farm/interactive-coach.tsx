@@ -111,7 +111,7 @@ const COACH_STEPS: CoachStep[] = [
     summary:
       "वरील सर्व नोंदींनंतर तुमचे एकूण पक्षी, अंडी, खाद्य साठा आणि विक्रीचे आकडे लगेच अपडेट होतात — हाच खरा स्मार्ट ट्रॅकर आहे.",
     readyChecklist: [
-      "रोज रात्री किंवा कामाच्या शेवटी ५ सेकंदांची तपासणी",
+      "रोज रात्री किंवा कामाच्या शेवटी 5 सेकंदांची तपासणी",
       "आठवडा/महिन्याचे नफा-तोटा व FCR अहवाल पाहणे",
     ],
     target: "dashboard",
@@ -164,22 +164,12 @@ type PracticeLogItem = {
   detail: string;
 };
 
-const DEVANAGARI_DIGITS = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
-
-function toMrDigits(input: string | number): string {
-  return String(input).replace(/\d/g, (d) => DEVANAGARI_DIGITS[Number(d)] ?? d);
-}
-
 export function InteractiveCoach() {
   useTranslationReady();
   const lang = useLang();
 
-  const fmtDisplay = (val: number) => {
-    const formatted = fmtNum(val);
-    return lang === "en" ? formatted : toMrDigits(formatted);
-  };
-
-  const fmtDigit = (val: number) => (lang === "en" ? String(val) : toMrDigits(val));
+  const fmtDisplay = (val: number) => fmtNum(val);
+  const fmtDigit = (val: number) => String(val);
 
   const [selectedFarmType, setSelectedFarmType] = useState<SampleFarmTypeId>("mixed");
   const [activeStepId, setActiveStepId] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
@@ -451,15 +441,15 @@ export function InteractiveCoach() {
           सर्व आकडे काल्पनिक आहेत. तुमच्या खऱ्या फार्मशी किंवा अकाउंटशी कोणताही संबंध नाही
         </div>
 
-        {/* डेमो कसा वापरायचा? ३ सोप्या गोष्टी */}
+        {/* डेमो कसा वापरायचा? 3 सोप्या गोष्टी */}
         <div className="rounded-3xl border border-card-line bg-card p-4 shadow-card sm:p-5">
           <h3 className="font-display text-base font-extrabold text-primary sm:text-lg">
-            डेमो कसा वापरायचा? ३ सोप्या गोष्टी
+            डेमो कसा वापरायचा? 3 सोप्या गोष्टी
           </h3>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
             <div className="flex items-center gap-3 rounded-2xl border border-card-line bg-background p-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pine font-display text-sm font-extrabold text-gold tabular-nums">
-                ०१
+                01
               </span>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-foreground">फार्म प्रकार निवडा</div>
@@ -468,7 +458,7 @@ export function InteractiveCoach() {
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-card-line bg-background p-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pine font-display text-sm font-extrabold text-gold tabular-nums">
-                ०२
+                02
               </span>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-foreground">नमुना फॉर्म भरा</div>
@@ -477,7 +467,7 @@ export function InteractiveCoach() {
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-card-line bg-background p-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-pine font-display text-sm font-extrabold text-gold tabular-nums">
-                ०३
+                03
               </span>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-foreground">बदललेले आकडे पाहा</div>
@@ -487,7 +477,7 @@ export function InteractiveCoach() {
           </div>
         </div>
 
-        {/* गडद हिरवे कार्ड: "फार्म ट्रॅकर स्वतः शिकून घ्या" + ६ पायऱ्यांचा ट्रॅकर */}
+        {/* गडद हिरवे कार्ड: "फार्म ट्रॅकर स्वतः शिकून घ्या" + 6 पायऱ्यांचा ट्रॅकर */}
         <div className="rounded-3xl border border-primary-deep bg-pine p-4 text-pine-foreground shadow-card sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
@@ -610,7 +600,7 @@ export function InteractiveCoach() {
               onClick={() => {
                 setActiveStepId(1);
                 setHighlightedTarget(null);
-                toast.info("पायरी १ पासून पुन्हा शिकूया");
+                toast.info("पायरी 1 पासून पुन्हा शिकूया");
               }}
               className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-card-line bg-background px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-muted sm:text-sm"
             >
@@ -623,7 +613,7 @@ export function InteractiveCoach() {
 
       {/* 3. नमुना डॅशबोर्ड व सराव फॉर्म */}
       <section className="grid gap-4">
-        {/* ४ निवड कार्ड्स */}
+        {/* 4 निवड कार्ड्स */}
         <div
           ref={(el) => {
             targetRefs.current["farm-type"] = el;
@@ -789,7 +779,7 @@ export function InteractiveCoach() {
           ) : null}
         </div>
 
-        {/* आता स्वतः नोंद करून पाहा (०/४ पूर्ण) */}
+        {/* आता स्वतः नोंद करून पाहा (0/4 पूर्ण) */}
         <div className="rounded-3xl border border-card-line bg-card p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -942,11 +932,16 @@ export function InteractiveCoach() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-card-line bg-background px-4 py-3">
             <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
               {completedPractice.length === 4
-                ? "शाब्बास! सर्व ४ नमुना नोंदी पूर्ण झाल्या. खरा फार्म सुरू करण्यासाठी मोफत खाते उघडा."
+                ? "शाब्बास! सर्व 4 नमुना नोंदी पूर्ण झाल्या. खरा फार्म सुरू करण्यासाठी मोफत खाते उघडा."
                 : "सराव पूर्ण झाल्यावर तुम्ही Google लॉगिनने तुमचा खरा फार्म डेटा सुरक्षित ठेऊ शकता."}
             </p>
             <Button asChild size="sm" variant="gold" className="shrink-0 font-extrabold">
-              <Link to="/auth">खरा फार्म सुरू करा (लॉगिन)</Link>
+              <Link
+                to="/auth"
+                onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/plans")}
+              >
+                खरा फार्म सुरू करा (लॉगिन)
+              </Link>
             </Button>
           </div>
         </div>

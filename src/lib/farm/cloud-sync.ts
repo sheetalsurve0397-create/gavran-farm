@@ -23,7 +23,16 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const isDirty = () => window.localStorage.getItem(DIRTY_KEY) === "1";
 const setDirty = (v: boolean) => (v ? window.localStorage.setItem(DIRTY_KEY, "1") : window.localStorage.removeItem(DIRTY_KEY));
-const isEmpty = () => JSON.stringify({ ...farm.snapshot(), settings: null }) === JSON.stringify({ ...emptyFarmData(), settings: null });
+const isEmpty = () => {
+  const bundle = farm.snapshotAll();
+  if (bundle.farms.length > 1) return false;
+  const only = bundle.farms[0];
+  const data = only ? bundle.dataByFarmId[only.id] : undefined;
+  return (
+    JSON.stringify({ ...(data ?? emptyFarmData()), settings: null }) ===
+    JSON.stringify({ ...emptyFarmData(), settings: null })
+  );
+};
 
 async function push() {
   if (!userId) return;
@@ -31,7 +40,11 @@ async function push() {
   set({ status: "syncing" });
   const { error } = await supabase
     .from("farm_data")
-    .upsert({ user_id: userId, data: JSON.parse(JSON.stringify(farm.snapshot())), updated_at: new Date().toISOString() });
+    .upsert({
+      user_id: userId,
+      data: JSON.parse(JSON.stringify(farm.snapshotAll())),
+      updated_at: new Date().toISOString(),
+    });
   if (error) return set({ status: "error" });
   setDirty(false);
   set({ status: "saved" });
@@ -41,8 +54,8 @@ async function pull(uid: string) {
   set({ status: "syncing" });
   const { data, error } = await supabase.from("farm_data").select("data").eq("user_id", uid).maybeSingle();
   if (error) return set({ status: navigator.onLine ? "error" : "offline" });
-  if (data && !isDirty() ) farm.replaceFromCloud(data.data);
-  else if (data && isEmpty()) farm.replaceFromCloud(data.data);
+  if (data && !isDirty()) farm.replaceAllFromCloud(data.data);
+  else if (data && isEmpty()) farm.replaceAllFromCloud(data.data);
   else return push();
   set({ status: "saved" });
 }

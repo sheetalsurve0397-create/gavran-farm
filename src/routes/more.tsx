@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FlaskConical,
   Images,
+  Lock,
   MessageCircle,
   Plus,
   RotateCcw,
@@ -22,12 +23,23 @@ import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
 import { Batches } from "@/components/farm/batches";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
+import { WorkersSection } from "@/components/farm/workers-section";
 import { UserGuide } from "@/components/site/user-guide";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { todayStr } from "@/lib/farm/dates";
-import { farm, useFarm, useFarms } from "@/lib/farm/store";
+import { farm, useDemoMode, useFarm, useFarms } from "@/lib/farm/store";
 import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
-import { useProStatus } from "@/lib/pro";
+import { isAnnualProActive, useProStatus } from "@/lib/pro";
 
 export const Route = createFileRoute("/more")({
   head: () => ({
@@ -115,7 +127,7 @@ function FarmSwitcher() {
         >
           <input
             className="field"
-            placeholder="नवीन फार्मचे नाव (उदा. शेड २ - वाडी)"
+            placeholder="नवीन फार्मचे नाव (उदा. शेड 2 - वाडी)"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             autoFocus
@@ -140,17 +152,22 @@ function FarmSwitcher() {
 
 function PlansAndSupport() {
   const pro = useProStatus();
-  const isAnnualPro = pro.isPro && pro.planType === "annual";
+  const isAnnualPro = isAnnualProActive(pro);
   return (
     <div className="grid gap-5">
       <Panel>
-        <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="१५ दिवस मोफत चाचणी" />
-        {pro.isPro ? (
+        <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="प्लॅन सक्रिय केल्यावर सर्व सुविधा अनलॉक" />
+        {pro.isPro && !pro.isExpired ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold bg-pine px-3.5 py-2.5 text-xs font-bold text-pine-foreground">
-            <span className="flex items-center gap-2 text-gold">
+            <span className="flex flex-wrap items-center gap-2 text-gold">
               <Crown className="size-4 shrink-0" />
               <CheckCircle2 className="size-4 shrink-0" />
               <span>{isAnnualPro ? "वार्षिक PRO सक्रिय" : "मासिक PRO सक्रिय"}</span>
+              {pro.daysRemaining != null ? (
+                <span className="font-medium text-pine-foreground/85">
+                  · {pro.daysRemaining} दिवस बाकी
+                </span>
+              ) : null}
             </span>
             {isAnnualPro ? (
               <Button
@@ -169,10 +186,14 @@ function PlansAndSupport() {
               </Button>
             ) : null}
           </div>
+        ) : pro.isExpired ? (
+          <div className="mb-3 rounded-2xl border border-destructive/40 bg-tint-rose px-3.5 py-2 text-xs font-bold text-tint-rose-ink">
+            तुमचा {pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लॅन संपला आहे. कृपया पुन्हा सुरू करा.
+          </div>
         ) : (
           <div className="mb-3 flex items-center gap-2 rounded-2xl bg-tint-amber px-3.5 py-2 text-xs font-bold text-tint-amber-ink">
             <Sparkles className="size-4 shrink-0" />
-            <span>१५ दिवस मोफत चाचणी उपलब्ध</span>
+            <span>ॲप वापरण्यासाठी PRO प्लॅन सक्रिय करा</span>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -244,22 +265,30 @@ function SettingsForm() {
   const [farmName, setFarmName] = useState(d.settings.farmName);
   const [village, setVillage] = useState(d.settings.village);
   const [ownerName, setOwnerName] = useState(d.settings.ownerName);
+  const [eggRate, setEggRate] = useState(d.settings.defaultEggRate ? String(d.settings.defaultEggRate) : "");
+  const [birdRate, setBirdRate] = useState(d.settings.defaultBirdRate ? String(d.settings.defaultBirdRate) : "");
   useEffect(() => {
     setFarmName(d.settings.farmName);
     setVillage(d.settings.village);
     setOwnerName(d.settings.ownerName);
+    setEggRate(d.settings.defaultEggRate ? String(d.settings.defaultEggRate) : "");
+    setBirdRate(d.settings.defaultBirdRate ? String(d.settings.defaultBirdRate) : "");
   }, [d.settings]);
   return (
     <Panel>
-      <SectionHeader title="फार्मची माहिती" sub="बॅनरवर दिसणारी माहिती" />
+      <SectionHeader title="फार्मची माहिती" sub="बॅनरवर दिसणारी माहिती व नेहमीचे दर" />
       <form
         className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
+          const nextEggRate = Number(eggRate);
+          const nextBirdRate = Number(birdRate);
           farm.updateSettings({
             farmName: farmName.trim() || "माझा पोल्ट्री फार्म",
             village: village.trim(),
             ownerName: ownerName.trim(),
+            defaultEggRate: Number.isFinite(nextEggRate) && nextEggRate > 0 ? nextEggRate : 0,
+            defaultBirdRate: Number.isFinite(nextBirdRate) && nextBirdRate > 0 ? nextBirdRate : 0,
           });
           toast.success("माहिती जतन झाली");
         }}
@@ -280,6 +309,34 @@ function SettingsForm() {
             onChange={(e) => setOwnerName(e.target.value)}
           />
         </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">नेहमीचा अंडी दर (₹)</span>
+            <input
+              className="field"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              placeholder="उदा. 10"
+              value={eggRate}
+              onChange={(e) => setEggRate(e.target.value)}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">नेहमीचा पक्षी दर (₹)</span>
+            <input
+              className="field"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              placeholder="उदा. 400"
+              value={birdRate}
+              onChange={(e) => setBirdRate(e.target.value)}
+            />
+          </label>
+        </div>
         <Button type="submit" size="xl">
           <Save />
           जतन करा
@@ -291,6 +348,8 @@ function SettingsForm() {
 
 function Backup() {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [pendingBackupText, setPendingBackupText] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
   return (
     <Panel>
       <SectionHeader
@@ -302,7 +361,9 @@ function Backup() {
           variant="soft"
           size="xl"
           onClick={() => {
-            const blob = new Blob([farm.exportJson()], { type: "application/json" });
+            const blob = new Blob([JSON.stringify(farm.snapshotAll(), null, 2)], {
+              type: "application/json",
+            });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
             a.download = `gavranfarm-backup-${todayStr()}.json`;
@@ -327,10 +388,8 @@ function Backup() {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (!f) return;
-          if (!window.confirm("सध्याच्या सर्व नोंदी बॅकअपने बदलायच्या?")) return;
           try {
-            farm.importJson(await f.text());
-            toast.success("बॅकअप भरला");
+            setPendingBackupText(await f.text());
           } catch {
             toast.error("ही बॅकअप फाईल वाचता आली नाही");
           }
@@ -339,22 +398,80 @@ function Backup() {
       <Button
         variant="ghost"
         className="mt-3 w-full text-destructive"
-        onClick={() =>
-          window.confirm("सर्व नोंदी कायमच्या पुसायच्या? हे परत आणता येणार नाही.") && farm.reset()
-        }
+        onClick={() => setResetOpen(true)}
       >
         <RotateCcw />
         सर्व नोंदी पुसा
       </Button>
+
+      <AlertDialog
+        open={pendingBackupText !== null}
+        onOpenChange={(open) => !open && setPendingBackupText(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>सध्याच्या सर्व नोंदी बॅकअपने बदलायच्या?</AlertDialogTitle>
+            <AlertDialogDescription>
+              निवडलेल्या फाईलमधील नोंदी सध्याच्या डेटाची जागा घेतील.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const text = pendingBackupText;
+                setPendingBackupText(null);
+                if (!text) return;
+                try {
+                  farm.replaceAllFromCloud(JSON.parse(text));
+                  toast.success("बॅकअप भरला");
+                } catch {
+                  toast.error("ही बॅकअप फाईल वाचता आली नाही");
+                }
+              }}
+            >
+              बॅकअप भरा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>सर्व नोंदी कायमच्या पुसायच्या?</AlertDialogTitle>
+            <AlertDialogDescription>
+              हे परत आणता येणार नाही. आधी बॅकअप घेण्याचा सल्ला आहे.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                setResetOpen(false);
+                farm.reset();
+                toast.success("सर्व नोंदी पुसल्या");
+              }}
+            >
+              पुसा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Panel>
   );
 }
 
 function More() {
+  const pro = useProStatus();
+  const demo = useDemoMode();
+  const unlocked = demo || (pro.isPro && !pro.isExpired);
+
   return (
     <div className="grid gap-5">
       <PageTitle title="अधिक" sub="फार्म बदला, PRO प्लॅन्स, मदत आणि सेटिंग्ज" />
-      <FarmSwitcher />
+      {unlocked ? <FarmSwitcher /> : null}
       <PlansAndSupport />
       <AccountSync />
       <div className="grid grid-cols-2 gap-2">
@@ -384,10 +501,34 @@ function More() {
         </Button>
         <UserGuide className="col-span-2 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-secondary px-3 text-sm font-semibold text-primary" />
       </div>
-      <Batches />
-      <SettingsForm />
-      <Backup />
-      <p className="text-center text-xs text-muted-foreground">GavRanFarm · इंटरनेट नसतानाही चालते</p>
+      {unlocked ? (
+        <>
+          <Batches />
+          <WorkersSection />
+          <SettingsForm />
+          <Backup />
+        </>
+      ) : (
+        <Panel>
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-amber text-tint-amber-ink">
+              <Lock className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-primary">
+                बॅचेस, फार्म सेटिंग्ज आणि बॅकअप
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                हे विभाग वापरण्यासाठी PRO प्लॅन सक्रिय करा.
+              </p>
+              <Button asChild size="sm" variant="gold" className="mt-3 font-bold">
+                <Link to="/plans">प्लॅन्स पहा</Link>
+              </Button>
+            </div>
+          </div>
+        </Panel>
+      )}
+      <p className="text-center text-xs text-muted-foreground">GavRan Farm · इंटरनेट नसतानाही चालते</p>
     </div>
   );
 }

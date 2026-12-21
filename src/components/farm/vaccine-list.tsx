@@ -1,11 +1,22 @@
 import { Check, Pencil, Syringe, Trash2 } from "lucide-react";
-import { useForms } from "./forms-context";
+import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { vaccineStatus, type VaccineStatus } from "@/lib/farm/calc";
 import { formatDate } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
 import type { VaccineDose } from "@/lib/farm/types";
 import { cn } from "@/lib/utils";
+import { useForms } from "./forms-context";
 
 const STATUS: Record<VaccineStatus, { label: string; cls: string }> = {
   done: { label: "दिली", cls: "bg-tint-green text-tint-green-ink" },
@@ -15,9 +26,20 @@ const STATUS: Record<VaccineStatus, { label: string; cls: string }> = {
   later: { label: "पुढे", cls: "bg-muted text-muted-foreground" },
 };
 
-export function VaccineRow({ v, today, showBatch = false, allowDelete = false }: { v: VaccineDose; today: string; showBatch?: boolean; allowDelete?: boolean }) {
+export function VaccineRow({
+  v,
+  today,
+  showBatch = false,
+  allowDelete = false,
+}: {
+  v: VaccineDose;
+  today: string;
+  showBatch?: boolean;
+  allowDelete?: boolean;
+}) {
   const d = useFarm();
   const { open } = useForms();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const status = today ? vaccineStatus(v, today) : "later";
   const s = STATUS[status];
   const batch = d.batches.find((b) => b.id === v.batchId);
@@ -27,12 +49,21 @@ export function VaccineRow({ v, today, showBatch = false, allowDelete = false }:
         <Syringe className="size-4" />
       </span>
       <div className="min-w-0">
-        <div className={cn("truncate text-sm font-semibold", v.doneDate && "text-muted-foreground line-through")}>{v.name}</div>
+        <div
+          className={cn(
+            "truncate text-sm font-semibold",
+            v.doneDate && "text-muted-foreground line-through",
+          )}
+        >
+          {v.name}
+        </div>
         <div className="truncate text-xs text-muted-foreground">
           {showBatch && batch ? `${batch.name} · ` : ""}
           {v.doneDate ? `दिली: ${formatDate(v.doneDate)}` : `तारीख: ${formatDate(v.dueDate)}`}
           {" · "}
-          <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold", s.cls)}>{s.label}</span>
+          <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold", s.cls)}>
+            {s.label}
+          </span>
         </div>
       </div>
       <div className="flex items-center gap-1">
@@ -45,7 +76,9 @@ export function VaccineRow({ v, today, showBatch = false, allowDelete = false }:
           }}
           className={cn(
             "grid size-9 place-items-center rounded-xl border transition-colors",
-            v.doneDate ? "border-transparent bg-primary text-primary-foreground" : "bg-card text-primary hover:bg-secondary",
+            v.doneDate
+              ? "border-transparent bg-primary text-primary-foreground"
+              : "bg-card text-primary hover:bg-secondary",
           )}
         >
           <Check className="size-4" />
@@ -61,14 +94,36 @@ export function VaccineRow({ v, today, showBatch = false, allowDelete = false }:
           </button>
         ) : null}
         {allowDelete ? (
-          <button
-            type="button"
-            aria-label="आठवण काढा"
-            onClick={() => window.confirm("ही आठवण काढायची?") && farm.deleteVaccine(v.id)}
-            className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive"
-          >
-            <Trash2 className="size-4" />
-          </button>
+          <>
+            <button
+              type="button"
+              aria-label="आठवण काढा"
+              onClick={() => setConfirmOpen(true)}
+              className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive"
+            >
+              <Trash2 className="size-4" />
+            </button>
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>ही आठवण काढायची?</AlertDialogTitle>
+                  <AlertDialogDescription>{v.name}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>रद्द</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => {
+                      setConfirmOpen(false);
+                      farm.deleteVaccine(v.id);
+                    }}
+                  >
+                    काढा
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
         ) : null}
       </div>
     </li>
