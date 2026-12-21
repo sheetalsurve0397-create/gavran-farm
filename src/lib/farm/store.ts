@@ -335,6 +335,10 @@ export const farm = {
     const d = read();
     commit({ ...d, supplierPayments: [...(d.supplierPayments ?? []), { ...sp, id: uid() }] });
   },
+  updateSupplierPayment(id: string, p: Patch<SupplierPayment>) {
+    const d = read();
+    commit({ ...d, supplierPayments: patchList(d.supplierPayments ?? [], id, p) });
+  },
   deleteSupplierPayment(id: string) {
     const d = read();
     commit({ ...d, supplierPayments: (d.supplierPayments ?? []).filter((x) => x.id !== id) });

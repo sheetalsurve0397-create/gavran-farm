@@ -100,6 +100,7 @@ function Home() {
         brokenEggs: 0,
         layRate: 0,
         birds: 0,
+        layBirds: 0,
         eggsSold: 0,
         salesTotal: 0,
         expensesTotal: 0,
@@ -225,7 +226,8 @@ function Home() {
                   {stats.layRate}%
                 </div>
                 <div className="mt-1 text-[11px] font-medium text-gold/90 tabular-nums">
-                  · {fmtNum(stats.birds)} पक्ष्यांमागे
+                  · {fmtNum(stats.layBirds)}{" "}
+                  {stats.layBirds !== stats.birds ? "अंडी पक्ष्यांमागे" : "पक्ष्यांमागे"}
                 </div>
               </div>
 
@@ -283,14 +285,19 @@ function Home() {
           {tab === "हॅचरी" ? (
             <div className="grid grid-cols-3 gap-2.5 pt-1">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
-                <div className="text-xs font-semibold text-pine-foreground/75">इनक्युबेटरमधील अंडी</div>
+                <div className="text-xs font-semibold text-pine-foreground/75">एकूण ठेवलेली अंडी</div>
                 <div className="mt-1 font-display text-2xl font-extrabold leading-none text-gold tabular-nums sm:text-3xl">
                   {fmtNum(hatch.eggsSet)}
                 </div>
+                {hatch.activeEggs > 0 ? (
+                  <div className="mt-1 text-[11px] font-medium text-pine-foreground/80">
+                    सध्या उबवणीत: {fmtNum(hatch.activeEggs)}
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
-                <div className="text-xs font-semibold text-pine-foreground/75">तपासणी</div>
+                <div className="text-xs font-semibold text-pine-foreground/75">उबवणी दर</div>
                 <div className="mt-1 font-display text-2xl font-extrabold leading-none text-pine-foreground tabular-nums sm:text-3xl">
                   {hatch.eggsSet ? Math.round((hatch.hatched / hatch.eggsSet) * 100) : 0}%
                 </div>
@@ -300,7 +307,7 @@ function Home() {
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
-                <div className="text-xs font-semibold text-pine-foreground/75">पिल्ले</div>
+                <div className="text-xs font-semibold text-pine-foreground/75">निघालेली पिल्ले</div>
                 <div className="mt-1 font-display text-2xl font-extrabold leading-none text-gold tabular-nums sm:text-3xl">
                   {fmtNum(hatch.hatched)}
                 </div>
@@ -331,7 +338,7 @@ function Home() {
         >
           <span className="flex items-center gap-2">
             <Sparkles className="size-4 shrink-0 text-gold-deep" />
-            नमुना डेटा (Demo Mode)
+            नमुना डेटा (तात्पुरता सराव)
           </span>
           <span
             className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${
@@ -356,7 +363,7 @@ function Home() {
         >
           <span className="flex items-center gap-2">
             <Sparkles className="size-4 shrink-0 text-gold-deep" />
-            मोफत सराव डेमो (Interactive Coach) — ६ पायऱ्यांत शिका
+            मार्गदर्शक डेमो — ६ पायऱ्यांत ॲप वापरायला शिका
           </span>
           <ChevronRight className="size-4 shrink-0" />
         </Link>
@@ -457,7 +464,7 @@ function Home() {
             <AlertTriangle className="size-5 shrink-0" />
             <span className="min-w-0 flex-1">खाद्य फक्त {fmtKg(feed, lang)} शिल्लक आहे.</span>
             <button type="button" className="font-bold underline" onClick={() => open("feed")}>
-              अंडी / खाद्य
+              खाद्य खरेदी
             </button>
           </div>
         ) : null}

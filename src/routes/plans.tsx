@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpen, Check, ExternalLink, GraduationCap } from "lucide-react";
+import { BookOpen, Check, CheckCircle2, Crown, ExternalLink, GraduationCap } from "lucide-react";
 import { PageTitle } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { UserGuide } from "@/components/site/user-guide";
-import { PURCHASES } from "@/lib/plans";
+import { formatDate } from "@/lib/farm/dates";
+import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
+import { useProStatus } from "@/lib/pro";
 
 const DESCRIPTION = "GavRan Farm PRO: ₹99/महिना, ₹799/वर्ष आणि मोफत ई-बुक. ई-बुक स्वतंत्रपणे ₹99; झलक आणि सुरक्षित खरेदी लिंक्स.";
 export const Route = createFileRoute("/plans")({
@@ -19,9 +21,39 @@ export const Route = createFileRoute("/plans")({
 });
 
 function Plans() {
+  const pro = useProStatus();
+  const isAnnualPro = pro.isPro && pro.planType === "annual";
   return <div className="grid gap-5">
-    <PageTitle title="प्लॅन्स आणि ई-बुक" sub="GavRan Farm PRO" />
-    <div className="border-b pb-4 text-sm text-muted-foreground">१५ दिवस मोफत चाचणी</div>
+    <PageTitle title="माझे खाते व प्लॅन" sub="GavRan Farm PRO" />
+    {pro.isPro ? (
+      <div className="grid gap-3 rounded-2xl border-2 border-gold bg-pine p-5 text-pine-foreground shadow-card">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="grid size-9 place-items-center rounded-full bg-gold text-gold-foreground">
+            <Crown className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-sm font-extrabold text-gold">
+              <CheckCircle2 className="size-4" />
+              <span>{isAnnualPro ? "वार्षिक PRO सक्रिय" : "मासिक PRO सक्रिय"}</span>
+            </div>
+            <p className="text-xs text-pine-foreground/85">
+              तुमच्या GavRan Farm PRO च्या सर्व सुविधा सुरू आहेत.
+              {pro.unlockedAt ? ` · सुरू तारीख: ${formatDate(pro.unlockedAt.slice(0, 10))}` : ""}
+            </p>
+          </div>
+        </div>
+        {isAnnualPro ? (
+          <Button asChild variant="gold" className="h-auto w-full whitespace-normal py-3 font-extrabold leading-snug">
+            <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
+              <span>{FREE_EBOOK_BUTTON_LABEL}</span>
+              <ExternalLink className="size-4 shrink-0" />
+            </a>
+          </Button>
+        ) : null}
+      </div>
+    ) : (
+      <div className="border-b pb-4 text-sm text-muted-foreground">१५ दिवस मोफत चाचणी</div>
+    )}
     <div className="grid gap-3">
       {([
         { name: "मासिक PRO", price: `₹${PURCHASES.monthly.price}/महिना`, url: PURCHASES.monthly.url, annual: false },

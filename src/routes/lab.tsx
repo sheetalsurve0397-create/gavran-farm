@@ -1,10 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BookOpen, Egg, FlaskConical, Pencil, Send, Trash2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BookOpen, Crown, Egg, FlaskConical, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { formatDate, todayStr } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
 import type { Hatch } from "@/lib/farm/types";
@@ -80,45 +79,26 @@ function HatchLog() {
 }
 
 function Plans() {
-  const [f, setF] = useState({ name: "", phone: "", village: "", plan: "monthly" });
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const { error } = await supabase.from("early_access_leads").insert({ name: f.name.trim(), phone: f.phone.trim(), village: f.village.trim(), plan: f.plan });
-    setBusy(false);
-    if (error) toast.error("नोंद पाठवता आली नाही. पुन्हा प्रयत्न करा.");
-    else setDone(true);
-  };
-  const plan = (id: string, price: string, per: string, extra?: string) => (
-    <button type="button" onClick={() => setF({ ...f, plan: id })} className={`rounded-2xl border p-3 text-left ${f.plan === id ? "border-primary bg-secondary" : "bg-card"}`}>
-      <div className="text-2xl font-extrabold text-primary">{price}</div>
-      <div className="text-xs text-muted-foreground">{per}</div>
-      {extra ? <div className="mt-1 text-xs font-semibold text-gold-deep">{extra}</div> : null}
-    </button>
-  );
   return (
     <Panel>
-      <SectionHeader title="ॲप प्लॅन" sub="लवकर नोंदणी करा" />
+      <SectionHeader title="GavRan Farm PRO प्लॅन्स" sub="मासिक व वार्षिक प्लॅन्स पहा" />
       <div className="grid grid-cols-2 gap-2">
-        {plan("monthly", `₹${PURCHASES.monthly.price}`, "मासिक PRO")}
-        {plan("yearly", `₹${PURCHASES.yearly.price}`, "वार्षिक PRO", "मोफत ई-बुक")}
+        <div className="rounded-2xl border bg-card p-3">
+          <div className="text-2xl font-extrabold text-primary">₹{PURCHASES.monthly.price}</div>
+          <div className="text-xs text-muted-foreground">मासिक PRO</div>
+        </div>
+        <div className="rounded-2xl border border-gold bg-pine p-3 text-pine-foreground">
+          <div className="text-2xl font-extrabold text-gold">₹{PURCHASES.yearly.price}</div>
+          <div className="text-xs text-pine-foreground/85">वार्षिक PRO</div>
+          <div className="mt-1 text-xs font-semibold text-gold">मोफत ई-बुक</div>
+        </div>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button asChild><a href={PURCHASES.monthly.url} target="_blank" rel="noopener noreferrer">मासिक PRO घ्या</a></Button>
-        <Button asChild variant="gold"><a href={PURCHASES.yearly.url} target="_blank" rel="noopener noreferrer">वार्षिक PRO घ्या</a></Button>
-      </div>
-      {done ? (
-        <p className="mt-3 rounded-xl bg-secondary p-3 text-sm font-semibold text-primary">धन्यवाद! आम्ही लवकरच तुमच्याशी संपर्क करू.</p>
-      ) : (
-        <form onSubmit={submit} className="mt-3 grid gap-2.5">
-          <input required className={input} placeholder="तुमचे नाव" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <input required inputMode="tel" pattern="[0-9+ ]{10,14}" className={input} placeholder="मोबाईल नंबर" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-          <input className={input} placeholder="गाव / शहर" value={f.village} onChange={(e) => setF({ ...f, village: e.target.value })} />
-          <Button type="submit" disabled={busy}><Send />लवकर प्रवेश मिळवा</Button>
-        </form>
-      )}
+      <Button asChild size="lg" variant="gold" className="mt-3 w-full font-extrabold">
+        <Link to="/plans">
+          <Crown />
+          माझे खाते व प्लॅन पहा
+        </Link>
+      </Button>
     </Panel>
   );
 }
@@ -130,10 +110,10 @@ function Lab() {
       <Panel>
         <SectionHeader title="घरगुती थर्माकोल इनक्युबेटर" sub="वाडीकोतावडे, ता. पाटण, जि. सातारा" />
         <p className="text-sm leading-relaxed">
-          आम्ही घरीच थर्माकोलच्या पेटीपासून इनक्युबेटर बनवला. पहिल्या प्रयत्नात शिकत शिकत ३ पिल्ले निघाली आणि ती आज २३ दिवसांची निरोगी पिल्ले आहेत. अनुभवातून तापमान व आर्द्रता सुधारली आणि नवीन बॅचमध्ये १० पैकी १० पिल्ले निघाली!
+          आम्ही घरीच थर्माकोलच्या पेटीपासून इनक्युबेटर बनवला. पहिल्या प्रयत्नात शिकत शिकत ३ निरोगी पिल्ले निघाली. अनुभवातून तापमान व आर्द्रता सुधारली आणि पुढच्या बॅचमध्ये १० पैकी १० पिल्ले निघाली!
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-2xl bg-secondary p-3"><div className="text-xs text-muted-foreground">पहिली बॅच</div><div className="text-xl font-extrabold text-primary">३ पिल्ले</div><div className="text-xs">आता २३ दिवसांची</div></div>
+          <div className="rounded-2xl bg-secondary p-3"><div className="text-xs text-muted-foreground">पहिली बॅच</div><div className="text-xl font-extrabold text-primary">३ पिल्ले</div><div className="text-xs">सुरक्षित निघाली</div></div>
           <div className="rounded-2xl bg-pine p-3 text-pine-foreground"><div className="text-xs opacity-80">नवीन बॅच</div><div className="text-xl font-extrabold">१०/१०</div><div className="text-xs">१००% उबवणी दर</div></div>
         </div>
         <Button asChild size="xl" className="mt-4 w-full">

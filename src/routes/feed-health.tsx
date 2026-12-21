@@ -80,7 +80,7 @@ function FeedHealthPage() {
           right={
             <Button size="sm" onClick={() => open("feed")}>
               <Plus />
-              अंडी / साठा
+              खाद्य खरेदी
             </Button>
           }
         />

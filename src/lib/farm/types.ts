@@ -158,10 +158,10 @@ export type Hatch = {
 
 export const DEFAULT_SETTINGS: Settings = {
   farmName: "माझा पोल्ट्री फार्म",
-  village: "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा",
+  village: "",
   ownerName: "",
-  phone: "9185266472",
-  upiId: "sheetalsurve0397@okaxis",
+  phone: "",
+  upiId: "",
 };
 
 export function emptyFarmData(): FarmData {

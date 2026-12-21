@@ -12,8 +12,10 @@ import {
   Clock,
   Crown,
   FileSpreadsheet,
+  FlaskConical,
   HandCoins,
   Home,
+  Images,
   Layers,
   Menu,
   MessageCircle,
@@ -53,6 +55,8 @@ import { fmtKg, fmtNum } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 import { LANGS, setLang, useLang } from "@/lib/i18n";
+import { PURCHASES } from "@/lib/plans";
+import { useProStatus } from "@/lib/pro";
 import { cn } from "@/lib/utils";
 
 function LangPicker() {
@@ -113,18 +117,9 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/batches", label: "बॅचेस", icon: Layers, exact: true },
       { to: "/feed-health", label: "खाद्य व आरोग्य", icon: Wheat, exact: true },
+      { to: "/lab", label: "इनक्युबेटर नोंदी", icon: FlaskConical, exact: true },
+      { to: "/showcase", label: "फार्म झलक व संपर्क", icon: Images, exact: true },
       { to: "/demo", label: "सराव डेमो", icon: Sparkles, exact: true },
-    ],
-  },
-  {
-    title: "व्यवसाय",
-    pro: true,
-    items: [
-      { to: "/feed-health", hash: "stock", label: "स्टॉक", icon: Boxes },
-      { to: "/batches", hash: "transfer", label: "ट्रान्स्फर", icon: ArrowLeftRight },
-      { to: "/entry", hash: "pos", label: "बिलिंग (POS)", icon: ShoppingCart },
-      { to: "/showcase", hash: "orders", label: "ऑर्डर्स", icon: ClipboardList },
-      { to: "/suppliers", hash: "purchase", label: "खरेदी", icon: ShoppingBag },
     ],
   },
   {
@@ -152,6 +147,8 @@ const SEARCH_PAGES = [
   { to: "/tasks", label: "आठवणी" },
   { to: "/batches", label: "बॅचेस" },
   { to: "/feed-health", label: "खाद्य व आरोग्य" },
+  { to: "/lab", label: "इनक्युबेटर नोंदी" },
+  { to: "/showcase", label: "फार्म झलक व संपर्क" },
   { to: "/accounts", label: "हिशोब" },
   { to: "/credits", label: "ग्राहक / उधारी" },
   { to: "/suppliers", label: "पुरवठादार / देणी" },
@@ -165,6 +162,7 @@ const WHATSAPP_HELP_URL =
   "https://wa.me/919185266472?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%BE%E0%A4%B0%2C%20GavRan%20Farm%20%E0%A4%AE%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A4%20%E0%A4%B9%E0%A4%B5%E0%A5%80%20%E0%A4%86%E0%A4%B9%E0%A5%87";
 
 function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
+  const pro = useProStatus();
   return (
     <div className="flex flex-col gap-4">
       {NAV_GROUPS.map((group) => (
@@ -214,18 +212,34 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
         </a>
 
         <div className="mx-1 mt-1 rounded-2xl border border-gold/30 bg-primary-deep p-3 text-xs">
-          <div className="font-bold text-gold">GavRan Farm PRO</div>
+          <div className="font-bold text-gold">
+            {pro.isPro
+              ? pro.planType === "annual"
+                ? "वार्षिक PRO सक्रिय"
+                : "मासिक PRO सक्रिय"
+              : "GavRan Farm PRO"}
+          </div>
           <div className="mt-0.5 text-[11px] leading-snug text-pine-foreground/85">
-            ₹99/महिना व ₹799/वर्ष + मोफत ई-बुक
+            {pro.isPro
+              ? "सर्व PRO सुविधा सुरू आहेत"
+              : "₹99/महिना व ₹799/वर्ष + मोफत ई-बुक"}
           </div>
           <a
-            href="https://ebook.gavranfarm.in"
+            href={
+              pro.isPro && pro.planType === "annual"
+                ? PURCHASES.yearly.freeEbookUrl
+                : PURCHASES.ebook.previewUrl
+            }
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-flex items-center gap-1.5 font-bold text-gold hover:underline"
           >
             <BookOpen className="size-3.5" />
-            <span>ebook.gavranfarm.in</span>
+            <span>
+              {pro.isPro && pro.planType === "annual"
+                ? "मोफत ई-बुक मिळवा"
+                : "ebook.gavranfarm.in"}
+            </span>
           </a>
         </div>
       </div>
@@ -235,6 +249,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppHeader() {
   const d = useFarm();
+  const pro = useProStatus();
   const lang = useLang();
   const today = useToday();
   const navigate = useNavigate();
@@ -374,7 +389,7 @@ export function AppHeader() {
             className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-gold px-2 text-[11px] font-extrabold text-gold-foreground shadow-sm transition-transform active:scale-95 sm:h-8 sm:px-2.5 sm:text-xs"
           >
             <Crown className="hidden size-3.5 sm:block" />
-            <span>PRO घ्या</span>
+            <span>{pro.isPro ? "PRO सक्रिय" : "PRO घ्या"}</span>
           </Link>
 
           <button

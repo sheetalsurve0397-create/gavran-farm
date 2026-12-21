@@ -5,7 +5,7 @@ import { EggChart } from "@/components/farm/egg-chart";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
-import { lastNDaysEggs, monthSummary, totalBirds } from "@/lib/farm/calc";
+import { eggLayingBirds, lastNDaysEggs, monthSummary } from "@/lib/farm/calc";
 import { formatDate, marathiMonth, monthKey } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
@@ -57,7 +57,7 @@ function Reports() {
   }, [today, ym]);
 
   const s = monthSummary(d, ym);
-  const birds = totalBirds(d);
+  const layBirds = eggLayingBirds(d);
   const week = today
     ? lastNDaysEggs(d, today, 7).map((x) => ({
         label: formatDate(x.date).slice(0, 2),
@@ -65,8 +65,7 @@ function Reports() {
       }))
     : [];
   const weekEggs = week.reduce((a, b) => a + b.eggs, 0);
-  const layRate = birds > 0 && week.length ? Math.round((weekEggs / 7 / birds) * 100) : 0;
-  const net = s.cashReceived - s.feedCost;
+  const layRate = layBirds > 0 && week.length ? Math.round((weekEggs / 7 / layBirds) * 100) : 0;
 
   const entries = d.daily
     .filter((e) => monthKey(e.date) === ym)
@@ -124,10 +123,13 @@ function Reports() {
             label="खाद्य खरेदी"
             value={`${fmtKg(s.feedBoughtKg, lang)} · ${fmtRupee(s.feedCost)}`}
           />
+          <Row label="इतर खर्च (औषध, मजुरी इ.)" value={fmtRupee(s.otherExpenses)} />
+          {s.batchCost > 0 ? <Row label="बॅच खरेदी खर्च" value={fmtRupee(s.batchCost)} /> : null}
           <Row label="मृत पक्षी" value={fmtNum(s.mortality)} />
           <Row label="एकूण विक्री" value={fmtRupee(s.salesTotal)} />
           <Row label="मिळालेली रोख रक्कम" value={fmtRupee(s.cashReceived)} />
-          <Row label="रोख जमा − खर्च" value={fmtRupee(net)} strong />
+          <Row label="दिलेली रोख रक्कम" value={fmtRupee(s.cashOut)} />
+          <Row label="रोख जमा − रोख खर्च" value={fmtRupee(s.netCashFlow)} strong />
         </div>
       </Panel>
 

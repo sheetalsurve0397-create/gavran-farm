@@ -374,4 +374,71 @@ describe("expenses, supplier payables and tasks", () => {
     if (d.daily[0]) d.daily[0].homeEggs = 10;
     expect(eggStock(d)).toBe(250 - 10 - 10 - 100);
   });
+
+  it("ignores orphan mortality and bird sales from deleted batches", () => {
+    const d = sample();
+    d.daily.push({
+      id: "orphan-d",
+      date: "2026-11-21",
+      batchId: "deleted-batch",
+      eggs: 0,
+      brokenEggs: 0,
+      feedUsedKg: 0,
+      mortality: 50,
+      note: "",
+    });
+    d.sales.push({
+      id: "orphan-s",
+      date: "2026-11-21",
+      customerId: "",
+      item: "birds",
+      batchId: "deleted-batch",
+      qty: 20,
+      rate: 400,
+      total: 8000,
+      paid: 8000,
+      note: "",
+    });
+    expect(totalBirds(d)).toBe(800 - 3 - 10);
+  });
+
+  it("computes layRate using only egg-batch birds on mixed farms", async () => {
+    const { eggLayingBirds, periodStats } = await import("./calc");
+    const d = sample();
+    if (d.batches[0]) d.batches[0].kind = "egg";
+    if (d.batches[1]) d.batches[1].kind = "meat";
+    // b1: 500 - 3 dead = 497 egg birds (b2 meat birds excluded)
+    expect(eggLayingBirds(d)).toBe(497);
+    expect(periodStats(d, "2026-11-21", "today").layBirds).toBe(497);
+    expect(periodStats(d, "2026-11-21", "today").layRate).toBe(Math.round((130 / 497) * 100));
+  });
+
+  it("does not let overpayment to Supplier A mask debt to Supplier B", async () => {
+    const { pendingPayable } = await import("./calc");
+    const d = emptyFarmData();
+    d.feedPurchases = [
+      { id: "f1", date: "2026-11-21", feedType: "लेयर", qtyKg: 50, ratePerKg: 30, total: 1500, paid: 1000, supplier: "A" },
+      { id: "f2", date: "2026-11-21", feedType: "लेयर", qtyKg: 50, ratePerKg: 30, total: 1500, paid: 500, supplier: "B" },
+    ];
+    d.supplierPayments = [{ id: "sp1", date: "2026-11-21", supplier: "A", amount: 900, note: "" }];
+    // A overpaid by 400 (due = 0), B still owes 1000 (total payable = 1000, NOT 600)
+    expect(pendingPayable(d)).toBe(1000);
+  });
+
+  it("separates feedCost, otherExpenses, batchCost, cashOut, and netCashFlow in monthSummary", async () => {
+    const { monthSummary } = await import("./calc");
+    const d = sample();
+    d.feedPurchases[0]!.paid = 5000;
+    d.expenses = [
+      { id: "e1", date: "2026-11-21", category: "औषध / लस", title: "टॉनिक", amount: 500, paid: 200, supplier: "X", note: "" },
+    ];
+    d.supplierPayments = [{ id: "sp1", date: "2026-11-21", supplier: "X", amount: 100, note: "" }];
+    d.batches[0]!.purchaseCost = 1000;
+    const m = monthSummary(d, "2026-11");
+    expect(m.feedCost).toBe(15000);
+    expect(m.otherExpenses).toBe(500);
+    expect(m.batchCost).toBe(1000);
+    expect(m.cashOut).toBe(5000 + 200 + 100 + 1000);
+    expect(m.netCashFlow).toBe(m.cashReceived - m.cashOut);
+  });
 });

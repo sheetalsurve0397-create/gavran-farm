@@ -106,4 +106,17 @@ describe("batch lifecycle preserves records", () => {
     expect(readFarmsMeta()).toBe(readFarmsMeta());
     expect(getFarmsServerSnapshot()).toBe(getFarmsServerSnapshot());
   });
+
+  it("updates supplier payments and keeps personal contact defaults blank", async () => {
+    const { DEFAULT_SETTINGS } = await import("./types");
+    expect(DEFAULT_SETTINGS.phone).toBe("");
+    expect(DEFAULT_SETTINGS.village).toBe("");
+    expect(DEFAULT_SETTINGS.upiId).toBe("");
+
+    farm.addSupplierPayment({ date: "2026-12-01", supplier: "सह्याद्री", amount: 500, note: "पहिला" });
+    const added = farm.snapshot().supplierPayments?.[0];
+    if (!added) throw new Error("Missing added supplier payment");
+    farm.updateSupplierPayment(added.id, { amount: 750, note: "बदललेले" });
+    expect(farm.snapshot().supplierPayments?.[0]).toMatchObject({ amount: 750, note: "बदललेले" });
+  });
 });

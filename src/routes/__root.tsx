@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
+import { ProUnlockManager } from "@/components/farm/pro-unlock-modal";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { startDomTranslation, useLang } from "@/lib/i18n";
@@ -192,6 +193,7 @@ function RootComponent() {
           <BottomNav />
         </div>
         <FarmDialogs />
+        <ProUnlockManager />
         <Toaster position="top-center" richColors />
       </FormsProvider>
     </QueryClientProvider>

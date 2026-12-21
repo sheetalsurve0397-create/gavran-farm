@@ -50,7 +50,8 @@ function Showcase() {
   const [form, setForm] = useState({ name: "", village: "", item: "अंडी", qty: "", note: "" });
   const list = photos.data ?? [];
   const cur = list.length ? list[idx % list.length] : undefined;
-  const wa = `91${d.settings.phone.replace(/\D/g, "").slice(-10)}`;
+  const contactPhone = d.settings.phone.replace(/\D/g, "").slice(-10) || "9185266472";
+  const wa = `91${contactPhone}`;
 
   useEffect(() => {
     if (list.length < 2) return;
@@ -139,13 +140,16 @@ function Showcase() {
       <Panel>
         <SectionHeader title="संपर्क" />
         <div className="grid gap-3 text-sm">
-          <div className="flex gap-2"><MapPin className="size-5 shrink-0 text-primary" /><span>{d.settings.village}</span></div>
+          <div className="flex gap-2">
+            <MapPin className="size-5 shrink-0 text-primary" />
+            <span>{d.settings.village || "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा"}</span>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <Button asChild><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><MessageCircle />WhatsApp संदेश</a></Button>
-            <Button variant="soft" asChild><a href={`tel:${d.settings.phone}`}><Phone />{d.settings.phone}</a></Button>
+            <Button variant="soft" asChild><a href={`tel:${contactPhone}`}><Phone />{contactPhone}</a></Button>
           </div>
           <a href="mailto:support@gavranfarm.in" className="flex gap-2 font-semibold text-primary"><Mail className="size-5 shrink-0" />support@gavranfarm.in</a>
-          <Button variant="ghost" asChild><Link to="/owner"><LogIn />फार्म लॉगिन</Link></Button>
+          <Button variant="ghost" asChild><Link to="/auth"><LogIn />फार्म लॉगिन</Link></Button>
         </div>
       </Panel>
     </div>

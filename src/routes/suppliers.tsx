@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HandCoins, Plus, Receipt, Trash2, Wheat } from "lucide-react";
+import { HandCoins, Plus, Receipt, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
@@ -69,7 +69,7 @@ function SuppliersPage() {
             className="flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
           >
             <Wheat className="size-5" />
-            अंडी / साठा
+            खाद्य खरेदी
           </button>
         </div>
       </section>
@@ -178,17 +178,11 @@ function SuppliersPage() {
                     {sp.note ? ` · ${sp.note}` : ""}
                   </div>
                 </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label="काढा"
-                  onClick={() =>
-                    window.confirm("ही नोंद काढायची?") && farm.deleteSupplierPayment(sp.id)
-                  }
-                >
-                  <Trash2 className="size-4" />
-                </Button>
+                <RowActions
+                  onEdit={() => open("supplierPayment", { editId: sp.id })}
+                  onDelete={() => farm.deleteSupplierPayment(sp.id)}
+                  confirmText="ही पेमेंट नोंद काढायची?"
+                />
               </li>
             ))}
           </ul>

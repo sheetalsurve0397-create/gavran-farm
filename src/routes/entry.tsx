@@ -54,7 +54,7 @@ const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tin
     icon: Egg,
     tint: "amber",
   },
-  { kind: "feed", label: "अंडी / साठा", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
+  { kind: "feed", label: "खाद्य खरेदी", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
   {
     kind: "sale",
     label: "विक्री",

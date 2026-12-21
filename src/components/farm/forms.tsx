@@ -1670,28 +1670,36 @@ function SupplierPaymentForm() {
   const d = useFarm();
   const { preset } = useForms();
   const suppliers = supplierLedgers(d);
-  const [date, setDate] = useState(todayStr());
-  const [supplier, setSupplier] = useState(preset.supplier ?? suppliers[0]?.supplier ?? "");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const ex = preset.editId ? (d.supplierPayments ?? []).find((x) => x.id === preset.editId) : undefined;
+  const [date, setDate] = useState(ex?.date ?? todayStr());
+  const [supplier, setSupplier] = useState(ex?.supplier ?? preset.supplier ?? suppliers[0]?.supplier ?? "");
+  const [amount, setAmount] = useState(ex ? String(ex.amount) : "");
+  const [note, setNote] = useState(ex?.note ?? "");
   const currentDue = suppliers.find((s) => s.supplier === supplier.trim())?.due;
 
   return (
     <Shell
-      title="पुरवठादार पेमेंट"
+      title={ex ? "पुरवठादार पेमेंट संपादित करा" : "पुरवठादार पेमेंट"}
       desc="पुरवठादाराला दिलेली उधारीची रक्कम नोंदवा."
+      {...(ex ? { submitLabel: UPDATE_LABEL } : {})}
       onSubmit={() => {
         if (!supplier.trim() || n(amount) <= 0) {
           toast.error("पुरवठादाराचे नाव आणि रक्कम भरा");
           return false;
         }
-        farm.addSupplierPayment({
+        const rec = {
           date,
           supplier: supplier.trim(),
           amount: n(amount),
           note: note.trim(),
-        });
-        toast.success("पुरवठादार देणे नोंदवले");
+        };
+        if (ex) {
+          farm.updateSupplierPayment(ex.id, rec);
+          toast.success("पेमेंट नोंद अद्ययावत केली");
+        } else {
+          farm.addSupplierPayment(rec);
+          toast.success("पुरवठादार देणे नोंदवले");
+        }
         return true;
       }}
     >

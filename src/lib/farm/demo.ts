@@ -18,6 +18,7 @@ export function demoFarm(today: string): FarmData {
     },
   ];
   const pattern = [138, 142, 145, 140, 150, 147, 144, 139, 146, 151];
+  // 250 layer/gavran hens eat ~110g/bird/day = 27.5 kg/day (30 days = 825 kg)
   d.daily = Array.from({ length: 30 }, (_, i) => {
     const date = addDays(today, i - 29);
     const eggs = i === 29 ? 148 : (pattern[i % pattern.length] ?? 140);
@@ -27,21 +28,32 @@ export function demoFarm(today: string): FarmData {
       batchId: "demo-b1",
       eggs,
       brokenEggs: i === 29 ? 2 : 1,
-      feedUsedKg: 2.5,
+      feedUsedKg: 27.5,
       feedType: "लेयर खाद्य",
       mortality: 0,
       note: "",
     };
   });
+  // Realistic layer feed rate: ₹32/kg. Bought 900 kg total, used 825 kg => 75 kg remaining.
   d.feedPurchases = [
+    {
+      id: "demo-f0",
+      date: addDays(today, -25),
+      feedType: "लेयर खाद्य",
+      qtyKg: 750,
+      ratePerKg: 32,
+      total: 24000,
+      paid: 24000,
+      supplier: "सह्याद्री फीड्स",
+    },
     {
       id: "demo-f1",
       date: today,
       feedType: "लेयर खाद्य",
       qtyKg: 150,
-      ratePerKg: 4,
-      total: 600,
-      paid: 300,
+      ratePerKg: 32,
+      total: 4800,
+      paid: 3000,
       supplier: "सह्याद्री फीड्स",
     },
   ];
@@ -60,6 +72,18 @@ export function demoFarm(today: string): FarmData {
   d.customers = [{ id: "demo-c1", name: "रमेश पाटील", phone: "9800000000", village: "पाटण" }];
   d.sales = [
     {
+      id: "demo-s0",
+      date: addDays(today, -10),
+      customerId: "",
+      item: "eggs",
+      batchId: "",
+      qty: 3800,
+      rate: 10,
+      total: 38000,
+      paid: 38000,
+      note: "घाऊक अंडी विक्री",
+    },
+    {
       id: "demo-s1",
       date: today,
       customerId: "demo-c1",
@@ -76,7 +100,7 @@ export function demoFarm(today: string): FarmData {
     {
       id: "demo-v1",
       batchId: "demo-b1",
-      name: "लासोटा बूस्टर लस",
+      name: "नियमित ND बूस्टर लस (६ महिने)",
       dueDate: today,
       doneDate: "",
       note: "पाण्यातून द्यावी",

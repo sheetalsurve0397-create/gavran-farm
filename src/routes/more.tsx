@@ -3,6 +3,8 @@ import {
   BookOpen,
   Building2,
   Check,
+  CheckCircle2,
+  Crown,
   Download,
   ExternalLink,
   FlaskConical,
@@ -24,7 +26,8 @@ import { UserGuide } from "@/components/site/user-guide";
 import { Button } from "@/components/ui/button";
 import { todayStr } from "@/lib/farm/dates";
 import { farm, useFarm, useFarms } from "@/lib/farm/store";
-import { PURCHASES } from "@/lib/plans";
+import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
+import { useProStatus } from "@/lib/pro";
 
 export const Route = createFileRoute("/more")({
   head: () => ({
@@ -136,14 +139,42 @@ function FarmSwitcher() {
 }
 
 function PlansAndSupport() {
+  const pro = useProStatus();
+  const isAnnualPro = pro.isPro && pro.planType === "annual";
   return (
     <div className="grid gap-5">
       <Panel>
         <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="१५ दिवस मोफत चाचणी" />
-        <div className="mb-3 flex items-center gap-2 rounded-2xl bg-tint-amber px-3.5 py-2 text-xs font-bold text-tint-amber-ink">
-          <Sparkles className="size-4 shrink-0" />
-          <span>१५ दिवस मोफत चाचणी उपलब्ध</span>
-        </div>
+        {pro.isPro ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold bg-pine px-3.5 py-2.5 text-xs font-bold text-pine-foreground">
+            <span className="flex items-center gap-2 text-gold">
+              <Crown className="size-4 shrink-0" />
+              <CheckCircle2 className="size-4 shrink-0" />
+              <span>{isAnnualPro ? "वार्षिक PRO सक्रिय" : "मासिक PRO सक्रिय"}</span>
+            </span>
+            {isAnnualPro ? (
+              <Button
+                asChild
+                variant="gold"
+                className="h-auto w-full whitespace-normal py-2.5 text-xs font-extrabold leading-snug"
+              >
+                <a
+                  href={PURCHASES.yearly.freeEbookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{FREE_EBOOK_BUTTON_LABEL}</span>
+                  <ExternalLink className="size-3.5 shrink-0" />
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mb-3 flex items-center gap-2 rounded-2xl bg-tint-amber px-3.5 py-2 text-xs font-bold text-tint-amber-ink">
+            <Sparkles className="size-4 shrink-0" />
+            <span>१५ दिवस मोफत चाचणी उपलब्ध</span>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-card-line bg-card p-4">
             <div className="text-sm font-bold text-primary">मासिक PRO</div>

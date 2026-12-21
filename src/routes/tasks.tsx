@@ -10,6 +10,7 @@ import {
   Syringe,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useForms } from "@/components/farm/forms-context";
 import {
@@ -47,7 +48,9 @@ function TasksPage() {
   const today = useToday();
   const { open } = useForms();
 
-  const dueSoon = today ? pendingTasks(d, today, 180) : [];
+  const [range, setRange] = useState<"7d" | "all">("7d");
+  const soonDays = range === "7d" ? 7 : 365;
+  const dueSoon = today ? pendingTasks(d, today, soonDays) : [];
   const customPending = (d.tasks ?? [])
     .filter((t) => !t.doneDate)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -55,32 +58,68 @@ function TasksPage() {
     .filter((t) => Boolean(t.doneDate))
     .sort((a, b) => b.doneDate.localeCompare(a.doneDate));
   const batchName = (id: string) => d.batches.find((b) => b.id === id)?.name ?? "";
+  const shown =
+    range === "all"
+      ? [
+          ...dueSoon,
+          ...customPending
+            .filter((t) => !dueSoon.some((x) => x.kind === "task" && x.id === t.id))
+            .map((t) => ({ kind: "task" as const, ...t })),
+        ].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      : dueSoon;
 
   return (
     <div className="grid gap-5">
       <PageTitle title="आजची कामे" sub="दैनिक कामे आणि लसीकरण वेळापत्रक" />
 
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => open("task")}>
-          <Plus />
-          काम जोडा
-        </Button>
-        <Button variant="soft" onClick={() => open("vaccine")}>
-          <Syringe />
-          लस आठवण जोडा
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => open("task")}>
+            <Plus />
+            काम जोडा
+          </Button>
+          <Button variant="soft" onClick={() => open("vaccine")}>
+            <Syringe />
+            लस आठवण जोडा
+          </Button>
+        </div>
+
+        <div className="inline-flex rounded-xl border bg-card p-1 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setRange("7d")}
+            className={`rounded-lg px-3 py-1.5 transition-colors ${
+              range === "7d" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+            }`}
+          >
+            आज व ७ दिवस
+          </button>
+          <button
+            type="button"
+            onClick={() => setRange("all")}
+            className={`rounded-lg px-3 py-1.5 transition-colors ${
+              range === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+            }`}
+          >
+            सर्व आगामी
+          </button>
+        </div>
       </div>
 
       <Panel>
-        <SectionHeader title="बाकी कामे व लसीकरण" sub="प्रत्येक कामापुढे पूर्ण किंवा पुढे ढकला बटण आहे" />
-        {dueSoon.length === 0 && customPending.length === 0 ? (
-          <EmptyNote>आज कोणतेही बाकी काम नाही.</EmptyNote>
+        <SectionHeader
+          title={range === "7d" ? "आज व ७ दिवसांतील कामे" : "सर्व आगामी कामे व लसीकरण"}
+          sub="प्रत्येक कामापुढे पूर्ण किंवा पुढे ढकला बटण आहे"
+        />
+        {shown.length === 0 ? (
+          <EmptyNote>
+            {range === "7d"
+              ? "आज किंवा पुढील ७ दिवसांत कोणतेही बाकी काम नाही."
+              : "कोणतेही बाकी काम नाही."}
+          </EmptyNote>
         ) : (
           <ul className="divide-y">
-            {(dueSoon.length > 0
-              ? dueSoon
-              : customPending.map((t) => ({ kind: "task" as const, ...t }))
-            ).map((item) => {
+            {shown.map((item) => {
               const isOverdue = today ? item.dueDate < today : false;
               const baseDate = today && item.dueDate < today ? today : item.dueDate;
               const nextDate = addDays(baseDate, 1);

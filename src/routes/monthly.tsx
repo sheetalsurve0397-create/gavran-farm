@@ -168,9 +168,13 @@ function MonthlyPage() {
             label="खाद्य खरेदी"
             value={`${fmtKg(s.feedBoughtKg, lang)} · ${fmtRupee(s.feedCost)}`}
           />
+          <Row label="इतर खर्च (औषध, मजुरी इ.)" value={fmtRupee(s.otherExpenses)} />
+          {s.batchCost > 0 ? <Row label="बॅच खरेदी खर्च" value={fmtRupee(s.batchCost)} /> : null}
           <Row label="मृत पक्षी" value={fmtNum(s.mortality)} />
           <Row label="एकूण विक्री" value={fmtRupee(s.salesTotal)} />
           <Row label="मिळालेली रोख रक्कम" value={fmtRupee(s.cashReceived)} />
+          <Row label="दिलेली रोख रक्कम" value={fmtRupee(s.cashOut)} />
+          <Row label="रोख जमा − रोख खर्च" value={fmtRupee(s.netCashFlow)} />
           <Row
             label={acc.profit >= 0 ? "अंदाजित नफा" : "अंदाजित तोटा"}
             value={fmtRupee(Math.abs(acc.profit))}
