@@ -86,11 +86,23 @@ revoke all on table public.pro_subscriptions from anon, authenticated;
 
 ---
 
-## 4. Build, Start & Health Check
+## 4. Vercel Build Settings & Health Check
 
+This project uses `vercel.json` + `vite.config.ts` (`nitro.preset: process.env.VERCEL ? "vercel" : "node-server"`), so Vercel builds Nitro Build Output API v3 into `.vercel/output` (frontend + SSR + `/api/health` + `/api/webhooks/razorpay`).
+
+In **Vercel → Project → Settings → Build & Deployment**, keep these settings:
+- **Framework Preset:** `Other` (handled automatically by `vercel.json` `"framework": null`)
+- **Build Command:** `npm run build`
+- **Install Command:** `npm install`
+- **Output Directory:** **Leave empty / default** (turn OFF any override like `dist` or `dist/client` so Vercel serves `.vercel/output` automatically)
+- **Root Directory:** `./` (blank)
+- **Node.js Version:** `22.x`
+
+For non-Vercel Node hosting:
 - **Build command:** `npm run build`
-- **Start command:** `node .output/server/index.mjs` (or your host's Nitro/TanStack Start adapter)
-- **Verify deployment readiness:** Open `GET https://<your-live-domain>/api/health`
+- **Start command:** `node .output/server/index.mjs`
+
+**Verify deployment readiness:** Open `GET https://<your-live-domain>/api/health`
 
 Expected response when all live services are configured (no secret values are ever exposed):
 
