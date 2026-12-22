@@ -1,0 +1,38 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PageTitle, Panel } from "@/components/farm/ui-bits";
+
+export const Route = createFileRoute("/privacy")({
+  head: () => ({
+    meta: [
+      { title: "गोपनीयता धोरण | GavRan Farm" },
+      { name: "description", content: "GavRan Farm Smart Tracker गोपनीयता धोरण व डेटा सुरक्षा माहिती." },
+    ],
+  }),
+  component: PrivacyPage,
+});
+
+function PrivacyPage() {
+  return (
+    <div className="grid gap-4">
+      <PageTitle title="गोपनीयता धोरण" sub="GavRan Farm · डेटा सुरक्षा" />
+      <Panel className="grid gap-3 text-sm leading-relaxed text-foreground">
+        <p>
+          GavRan Farm वापरताना तुम्ही नोंदवलेली फार्म माहिती (पक्षी, अंडी, खाद्य, खर्च, विक्री, ग्राहक व कामगार नोंदी) प्रामुख्याने तुमच्याच फोनमध्ये सुरक्षित साठवली जाते.
+        </p>
+        <p>
+          तुम्ही खात्यात लॉगिन केल्यास, तुमचा डेटा सुरक्षित ठेवण्यासाठी आणि फोन बदलल्यास परत मिळवण्यासाठी तो Supabase क्लाउड डेटाबेसमध्ये फक्त तुमच्याच खात्याशी जोडून जतन केला जातो.
+        </p>
+        <p>
+          ऑनलाइन पेमेंटसाठी Razorpay वापरले जाते. तुमचे कार्ड, UPI किंवा बँक तपशील आम्ही साठवत नाही; फक्त पेमेंट पडताळणीसाठी Payment ID, ईमेल आणि प्लॅनची मुदत नोंदवली जाते.
+        </p>
+        <p>
+          आम्ही तुमची माहिती कोणत्याही इतर कंपनीला विकत नाही किंवा शेअर करत नाही. तुमचा डेटा काढायचा असल्यास किंवा काही शंका असल्यास{" "}
+          <a href="mailto:support@gavranfarm.in" className="font-semibold text-primary underline">
+            support@gavranfarm.in
+          </a>{" "}
+          किंवा WhatsApp (+91 9185266472) वर संपर्क साधा.
+        </p>
+      </Panel>
+    </div>
+  );
+}

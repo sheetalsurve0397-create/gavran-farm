@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { PRO_UNLOCK_CODES, PURCHASES, type ProPlanType } from "./plans";
+import { PURCHASES, type ProPlanType } from "./plans";
 
 export const PRO_STORAGE_KEY = "gavranfarm:pro-status";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -171,39 +171,6 @@ export function applyVerifiedProStatus(input: {
   return status;
 }
 
-export function resolveUnlockParam(search: string): ProPlanType | null {
-  if (!search) return null;
-  const params = new URLSearchParams(search);
-  const code = params.get("unlock")?.trim();
-  if (!code) return null;
-  if (Object.prototype.hasOwnProperty.call(PRO_UNLOCK_CODES, code)) {
-    return PRO_UNLOCK_CODES[code as keyof typeof PRO_UNLOCK_CODES];
-  }
-  return null;
-}
-
-export function checkAndApplyProUnlock(nowMs = Date.now()): ProStatus | null {
-  if (typeof window === "undefined") return null;
-  const planType = resolveUnlockParam(window.location.search);
-  if (!planType) return null;
-
-  const unlockedAt = new Date(nowMs).toISOString();
-  const expiresAt = computeProExpiry(planType, unlockedAt);
-  const status = evaluateProStatus(
-    {
-      isPro: true,
-      planType,
-      unlockedAt,
-      expiresAt,
-      verifiedByServer: false,
-    },
-    nowMs,
-  );
-
-  persistProStatus(status);
-  window.history.replaceState({}, document.title, window.location.pathname);
-  return status;
-}
 
 export function isAnnualProActive(status: ProStatus): boolean {
   return status.isPro && !status.isExpired && status.planType === "annual";

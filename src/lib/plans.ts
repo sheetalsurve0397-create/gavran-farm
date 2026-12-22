@@ -24,9 +24,4 @@ export const PURCHASES = {
 
 export const FREE_EBOOK_BUTTON_LABEL = "📖 तुमचे मोफत मराठी ई-बुक उघडा (Free E-Book)";
 
-export const PRO_UNLOCK_CODES = {
-  GAVRAN_PRO_M99: "monthly",
-  GAVRAN_PRO_Y799: "annual",
-} as const;
-
-export type ProPlanType = (typeof PRO_UNLOCK_CODES)[keyof typeof PRO_UNLOCK_CODES];
+export type ProPlanType = "monthly" | "annual";

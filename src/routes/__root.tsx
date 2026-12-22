@@ -27,7 +27,18 @@ import { startDomTranslation, useLang } from "@/lib/i18n";
 import { startCloudSync } from "@/lib/farm/cloud-sync";
 import { useProHydrated, useProStatus } from "@/lib/pro";
 
-const PUBLIC_PATHS = new Set(["/plans", "/auth", "/demo", "/showcase", "/more", "/lab", "/owner"]);
+const PUBLIC_PATHS = new Set([
+  "/plans",
+  "/auth",
+  "/demo",
+  "/showcase",
+  "/more",
+  "/lab",
+  "/owner",
+  "/privacy",
+  "/terms",
+  "/refund",
+]);
 
 function NotFoundComponent() {
   return (

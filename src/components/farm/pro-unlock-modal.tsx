@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { FREE_EBOOK_BUTTON_LABEL, PURCHASES, type ProPlanType } from "@/lib/plans";
-import { applyVerifiedProStatus, checkAndApplyProUnlock, hydrateProStatus } from "@/lib/pro";
+import { applyVerifiedProStatus, getProStatusSnapshot, hydrateProStatus } from "@/lib/pro";
 import { fetchVerifiedProStatusFn } from "@/lib/pro.functions";
 
 const UNLOCK_MESSAGES: Record<ProPlanType, { title: string; body: string }> = {
@@ -29,17 +29,17 @@ export function ProUnlockManager() {
 
   useEffect(() => {
     hydrateProStatus();
-    const unlocked = checkAndApplyProUnlock();
-    if (unlocked?.isPro && unlocked.planType) {
-      setUnlockedPlan(unlocked.planType);
-    }
 
     let cancelled = false;
     const syncFromServer = async () => {
       try {
+        const before = getProStatusSnapshot();
         const res = await fetchVerifiedProStatusFn();
         if (cancelled || !res.configured || !res.subscription) return;
-        applyVerifiedProStatus(res.subscription);
+        const after = applyVerifiedProStatus(res.subscription);
+        if (!before.isPro && after.isPro && after.planType) {
+          setUnlockedPlan(after.planType);
+        }
       } catch {
         // Offline or backend unavailable — keep local expiry-checked status
       }

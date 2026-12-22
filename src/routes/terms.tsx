@@ -1,0 +1,41 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PageTitle, Panel } from "@/components/farm/ui-bits";
+
+export const Route = createFileRoute("/terms")({
+  head: () => ({
+    meta: [
+      { title: "अटी आणि शर्ती | GavRan Farm" },
+      { name: "description", content: "GavRan Farm Smart Tracker वापराच्या अटी आणि शर्ती." },
+    ],
+  }),
+  component: TermsPage,
+});
+
+function TermsPage() {
+  return (
+    <div className="grid gap-4">
+      <PageTitle title="अटी आणि शर्ती" sub="GavRan Farm · वापराचे नियम" />
+      <Panel className="grid gap-3 text-sm leading-relaxed text-foreground">
+        <p>
+          GavRan Farm Smart Tracker हे पोल्ट्री फार्मचा दैनंदिन हिशोब आणि नोंदी ठेवण्यासाठी बनवलेले डिजिटल साधन आहे.
+        </p>
+        <p>
+          PRO प्लॅन घेतल्यावर निवडलेल्या कालावधीपुरत्या (मासिक 30 दिवस किंवा वार्षिक 365 दिवस) सर्व सुविधा अनलॉक होतात. एका पेमेंटचा Payment ID फक्त एकाच खात्यासाठी वैध राहील.
+        </p>
+        <p>
+          ॲपमध्ये दिलेली लसीकरण किंवा आरोग्यविषयक माहिती ही केवळ मार्गदर्शनासाठी आहे; प्रत्यक्ष औषधोपचारापूर्वी पशुवैद्यकीय डॉक्टरांचा सल्ला घेणे आवश्यक आहे.
+        </p>
+        <p>
+          सेवा, खाते किंवा प्लॅनबाबत कोणतीही मदत हवी असल्यास{" "}
+          <a href="mailto:support@gavranfarm.in" className="font-semibold text-primary underline">
+            support@gavranfarm.in
+          </a>{" "}
+          किंवा +91 9185266472 वर संपर्क साधा.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          पत्ता: मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा, महाराष्ट्र.
+        </p>
+      </Panel>
+    </div>
+  );
+}

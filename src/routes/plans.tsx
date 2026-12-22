@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Crown,
   ExternalLink,
+  MessageCircle,
   ShieldCheck,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -228,6 +229,18 @@ function Plans() {
             {verifying ? "तपासत आहे…" : "पडताळा"}
           </Button>
         </form>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
+          <span>पेमेंट झाले पण अनलॉक झाले नाही?</span>
+          <a
+            href="https://wa.me/919185266472?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%BE%E0%A4%B0%2C%20GavRan%20Farm%20PRO%20%E0%A4%AA%E0%A5%87%E0%A4%AE%E0%A5%87%E0%A4%82%E0%A4%9F%20%E0%A4%9D%E0%A4%BE%E0%A4%B2%E0%A5%87%20%E0%A4%86%E0%A4%B9%E0%A5%87%2C%20%E0%A4%AE%E0%A4%A6%E0%A4%A4%20%E0%A4%B9%E0%A4%B5%E0%A5%80%20%E0%A4%86%E0%A4%B9%E0%A5%87."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
+          >
+            <MessageCircle className="size-3.5" />
+            WhatsApp वर मदत घ्या
+          </a>
+        </div>
       </Panel>
 
       <div className="border-t pt-4">

@@ -3,14 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PRO_STORAGE_KEY,
   applyVerifiedProStatus,
-  checkAndApplyProUnlock,
   clearProStatusForTests,
   computeProExpiry,
   getProStatusSnapshot,
   hydrateProStatus,
   isAnnualProActive,
   readStoredProStatus,
-  resolveUnlockParam,
 } from "./pro";
 import {
   extractWebhookPayment,
@@ -19,7 +17,7 @@ import {
   verifyRazorpaySignature,
 } from "./pro.server";
 
-describe("PRO URL unlock & expiry", () => {
+describe("PRO status & expiry", () => {
   const BASE_TIME = Date.parse("2026-12-21T00:00:00.000Z");
   const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -32,78 +30,46 @@ describe("PRO URL unlock & expiry", () => {
     vi.restoreAllMocks();
   });
 
-  it("matches exact monthly and annual unlock codes", () => {
-    expect(resolveUnlockParam("?unlock=GAVRAN_PRO_M99")).toBe("monthly");
-    expect(resolveUnlockParam("?unlock=GAVRAN_PRO_Y799")).toBe("annual");
-    expect(resolveUnlockParam("?foo=bar&unlock=GAVRAN_PRO_M99")).toBe("monthly");
-    expect(resolveUnlockParam("?unlock=INVALID")).toBeNull();
-    expect(resolveUnlockParam("?unlock=")).toBeNull();
-    expect(resolveUnlockParam("")).toBeNull();
-  });
-
-  it("unlocks monthly PRO for 30 days, persists to localStorage, and cleans URL", () => {
-    window.history.replaceState({}, "GavRan Farm", "/plans?unlock=GAVRAN_PRO_M99");
-    const result = checkAndApplyProUnlock(BASE_TIME);
-
-    expect(result?.isPro).toBe(true);
-    expect(result?.isExpired).toBe(false);
-    expect(result?.planType).toBe("monthly");
-    expect(result?.unlockedAt).toBe("2026-12-21T00:00:00.000Z");
-    expect(result?.expiresAt).toBe(computeProExpiry("monthly", "2026-12-21T00:00:00.000Z"));
-    expect(result?.daysRemaining).toBe(30);
-    expect(window.location.search).toBe("");
-    expect(window.location.pathname).toBe("/plans");
-
-    const raw = window.localStorage.getItem(PRO_STORAGE_KEY);
-    expect(raw).toBeTruthy();
-    expect(JSON.parse(raw!)).toMatchObject({
-      isPro: true,
-      planType: "monthly",
+  it("defaults to locked when nothing is stored", () => {
+    expect(hydrateProStatus(BASE_TIME)).toEqual({
+      isPro: false,
+      planType: null,
+      unlockedAt: null,
+      expiresAt: null,
+      isExpired: false,
+      daysRemaining: null,
       verifiedByServer: false,
     });
-    expect(getProStatusSnapshot()).toMatchObject({
-      isPro: true,
-      planType: "monthly",
-      isExpired: false,
-    });
-    expect(isAnnualProActive(result!)).toBe(false);
   });
 
-  it("unlocks annual PRO for 365 days, persists to localStorage, and cleans URL", () => {
-    window.history.replaceState({}, "GavRan Farm", "/?unlock=GAVRAN_PRO_Y799");
-    const result = checkAndApplyProUnlock(BASE_TIME);
-
-    expect(result?.isPro).toBe(true);
-    expect(result?.isExpired).toBe(false);
-    expect(result?.planType).toBe("annual");
-    expect(result?.daysRemaining).toBe(365);
-    expect(isAnnualProActive(result!)).toBe(true);
-    expect(window.location.search).toBe("");
-    expect(window.location.pathname).toBe("/");
-
-    expect(readStoredProStatus(BASE_TIME)).toMatchObject({
-      isPro: true,
-      planType: "annual",
-      isExpired: false,
-    });
-  });
-
-  it("marks monthly PRO expired after 30 days and revokes active access", () => {
+  it("persists verified monthly PRO status and marks it expired after 30 days", () => {
+    const unlockedAt = new Date(BASE_TIME).toISOString();
+    const expiresAt = computeProExpiry("monthly", unlockedAt)!;
     window.localStorage.setItem(
       PRO_STORAGE_KEY,
       JSON.stringify({
         isPro: true,
         planType: "monthly",
-        unlockedAt: "2026-12-21T00:00:00.000Z",
+        unlockedAt,
+        expiresAt,
+        verifiedByServer: true,
       }),
     );
 
-    const after31Days = BASE_TIME + 31 * DAY_MS;
-    const status = hydrateProStatus(after31Days);
-    expect(status.isPro).toBe(false);
-    expect(status.isExpired).toBe(true);
-    expect(status.daysRemaining).toBe(0);
-    expect(isAnnualProActive(status)).toBe(false);
+    expect(readStoredProStatus(BASE_TIME)).toMatchObject({
+      isPro: true,
+      planType: "monthly",
+      isExpired: false,
+      daysRemaining: 30,
+      verifiedByServer: true,
+    });
+    expect(isAnnualProActive(readStoredProStatus(BASE_TIME))).toBe(false);
+
+    const after31Days = hydrateProStatus(BASE_TIME + 31 * DAY_MS);
+    expect(after31Days.isPro).toBe(false);
+    expect(after31Days.isExpired).toBe(true);
+    expect(after31Days.daysRemaining).toBe(0);
+    expect(isAnnualProActive(after31Days)).toBe(false);
   });
 
   it("marks annual PRO expired after 365 days and disables free e-book access", () => {
@@ -113,6 +79,7 @@ describe("PRO URL unlock & expiry", () => {
         isPro: true,
         planType: "annual",
         unlockedAt: "2026-12-21T00:00:00.000Z",
+        verifiedByServer: true,
       }),
     );
 
@@ -128,22 +95,6 @@ describe("PRO URL unlock & expiry", () => {
     expect(isAnnualProActive(day366)).toBe(false);
   });
 
-  it("does not unlock or touch localStorage when param is absent or invalid", () => {
-    window.history.replaceState({}, "GavRan Farm", "/?unlock=WRONG_CODE");
-    expect(checkAndApplyProUnlock(BASE_TIME)).toBeNull();
-    expect(window.localStorage.getItem(PRO_STORAGE_KEY)).toBeNull();
-    expect(window.location.search).toBe("?unlock=WRONG_CODE");
-    expect(hydrateProStatus(BASE_TIME)).toEqual({
-      isPro: false,
-      planType: null,
-      unlockedAt: null,
-      expiresAt: null,
-      isExpired: false,
-      daysRemaining: null,
-      verifiedByServer: false,
-    });
-  });
-
   it("applies server-verified PRO status with verifiedByServer=true", () => {
     const unlockedAt = new Date().toISOString();
     const expiresAt = computeProExpiry("annual", unlockedAt)!;
@@ -152,6 +103,7 @@ describe("PRO URL unlock & expiry", () => {
     expect(status.verifiedByServer).toBe(true);
     expect(status.isExpired).toBe(false);
     expect(isAnnualProActive(status)).toBe(true);
+    expect(getProStatusSnapshot().verifiedByServer).toBe(true);
   });
 });
 

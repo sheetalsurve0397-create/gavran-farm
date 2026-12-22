@@ -16,11 +16,24 @@ export function SiteFooter() {
           <a href="mailto:support@gavranfarm.in" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Mail className="size-3.5" />support@gavranfarm.in</a>
           <a href="https://gavranfarm.in" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Globe className="size-3.5" />gavranfarm.in</a>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t pt-3 text-xs">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t pt-3 text-xs">
           <UserGuide className="inline-flex items-center gap-1 font-semibold text-primary" />
           <Link to="/plans" className="inline-flex items-center gap-1 font-semibold text-primary"><Tag className="size-3.5" />प्लॅन्स आणि ई-बुक</Link>
           <Link to="/lab" className="inline-flex items-center gap-1 font-semibold text-primary"><FlaskConical className="size-3.5" />फार्म लॅब</Link>
-          <Link to="/owner" className="inline-flex items-center gap-1 font-semibold text-primary"><LogIn className="size-3.5" />{t("फार्म लॉगिन", "Farm Login")}</Link>
+          <Link
+            to="/auth"
+            onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/plans")}
+            className="inline-flex items-center gap-1 font-semibold text-primary"
+          >
+            <LogIn className="size-3.5" />{t("फार्म लॉगिन", "Farm Login")}
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <Link to="/privacy" className="hover:text-primary hover:underline">गोपनीयता धोरण</Link>
+          <span>·</span>
+          <Link to="/terms" className="hover:text-primary hover:underline">अटी व शर्ती</Link>
+          <span>·</span>
+          <Link to="/refund" className="hover:text-primary hover:underline">परतावा धोरण</Link>
         </div>
       </div>
     </footer>

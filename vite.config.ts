@@ -7,6 +7,8 @@
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { copyFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin, PluginOption } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -49,6 +51,19 @@ const pwaPlugins = (VitePWA({
   // Generate the worker once, from the browser build only
   applyToEnvironment: (env: { name: string }) => env.name === "client",
 })) as PluginOption[];
+
+const copySwToVercelPlugin: Plugin = {
+  name: "copy-sw-to-vercel-static",
+  apply: "build",
+  closeBundle() {
+    if (!process.env["VERCEL"]) return;
+    const src = resolve(process.cwd(), "dist/client/sw.js");
+    const dest = resolve(process.cwd(), ".vercel/output/static/sw.js");
+    if (existsSync(src) && existsSync(resolve(process.cwd(), ".vercel/output/static"))) {
+      copyFileSync(src, dest);
+    }
+  },
+};
 
 export default defineConfig({
   tanstackStart: {
@@ -100,5 +115,5 @@ export default defineConfig({
       allowedHosts: true,
     },
   },
-  plugins: pwaPlugins,
+  plugins: [...pwaPlugins, copySwToVercelPlugin],
 });

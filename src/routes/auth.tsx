@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
 import { Button } from "@/components/ui/button";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { setDemoMode } from "@/lib/farm/store";
 import { useT } from "@/lib/i18n";
@@ -79,11 +78,40 @@ function AuthPage() {
   }, [navigate]);
 
   const oauth = async (provider: "google") => {
-    const r = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: `${window.location.origin}/auth`,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${window.location.origin}/auth`,
+      },
     });
-    if (r.error) {
+    if (error) {
       toast.error(t("लॉगिन झाले नाही. पुन्हा प्रयत्न करा.", "Sign-in failed. Please try again."));
+    }
+  };
+
+  const resetPassword = async () => {
+    const clean = email.trim();
+    if (!clean) {
+      toast.error(t("आधी तुमचा ईमेल भरा.", "Enter your email first."));
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(clean, {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      if (error) {
+        toast.error(t("रीसेट लिंक पाठवता आली नाही. पुन्हा प्रयत्न करा.", "Could not send reset link."));
+      } else {
+        toast.success(
+          t(
+            "पासवर्ड रीसेट लिंक तुमच्या ईमेलवर पाठवली आहे.",
+            "Password reset link sent to your email.",
+          ),
+        );
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -271,6 +299,16 @@ function AuthPage() {
                       : t("नवीन खाते बनवा", "Create account")}
                   </Button>
                 </form>
+                {mode === "in" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="w-full text-center text-xs font-semibold text-muted-foreground hover:text-primary"
+                    onClick={resetPassword}
+                  >
+                    {t("पासवर्ड विसरलात?", "Forgot password?")}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="w-full text-center text-sm font-semibold text-primary"
