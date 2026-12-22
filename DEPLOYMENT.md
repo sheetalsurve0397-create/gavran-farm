@@ -34,11 +34,16 @@ Add these variables in your hosting environment (and keep client-only keys prefi
 Open **Supabase Dashboard → SQL Editor → New Query** and run this SQL once:
 
 ```sql
+-- 1) PRO subscriptions table (with mobile_number, single-device lock & daily switch limit)
 create table if not exists public.pro_subscriptions (
   payment_id text primary key,
   user_id uuid references auth.users(id) on delete set null,
   email text,
-  plan_type text not null check (plan_type in ('monthly', 'annual')),
+  mobile_number text,
+  device_id text,
+  device_switch_date text,
+  device_switch_count integer not null default 0,
+  plan_type text not null check (plan_type in ('monthly', 'annual', 'ebook')),
   amount_paise integer not null check (amount_paise > 0),
   unlocked_at timestamptz not null,
   expires_at timestamptz not null,
@@ -47,19 +52,46 @@ create table if not exists public.pro_subscriptions (
   updated_at timestamptz not null default now()
 );
 
+-- Safe upgrade if public.pro_subscriptions already exists:
+alter table public.pro_subscriptions
+  add column if not exists mobile_number text,
+  add column if not exists device_id text,
+  add column if not exists device_switch_date text,
+  add column if not exists device_switch_count integer not null default 0;
+
+alter table public.pro_subscriptions
+  drop constraint if exists pro_subscriptions_plan_type_check;
+
+alter table public.pro_subscriptions
+  add constraint pro_subscriptions_plan_type_check
+  check (plan_type in ('monthly', 'annual', 'ebook'));
+
 create index if not exists idx_pro_subscriptions_user_id
   on public.pro_subscriptions (user_id, expires_at desc);
 
 create index if not exists idx_pro_subscriptions_email
   on public.pro_subscriptions (email, expires_at desc);
 
+create index if not exists idx_pro_subscriptions_mobile
+  on public.pro_subscriptions (mobile_number, expires_at desc);
+
 -- Lock down direct client access: only the server (service_role) reads/writes this table.
 alter table public.pro_subscriptions enable row level security;
-
 revoke all on table public.pro_subscriptions from anon, authenticated;
+
+-- 2) Automatic mobile-number cloud backup table
+create table if not exists public.customer_backups (
+  mobile_number text primary key,
+  device_id text not null,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.customer_backups enable row level security;
+revoke all on table public.customer_backups from anon, authenticated;
 ```
 
-> Why locked down? The app's server verifies every payment with Razorpay (`RAZORPAY_KEY_SECRET`) or HMAC-SHA256 webhook signature (`RAZORPAY_WEBHOOK_SECRET`) before writing via `service_role`. Users can never forge a PRO row from the browser.
+> Why locked down? The app's server verifies every payment with Razorpay (`RAZORPAY_KEY_SECRET`) or HMAC-SHA256 webhook signature (`RAZORPAY_WEBHOOK_SECRET`), enforces the single-device lock and 2/day switch limit, and authorizes every backup read/write via `service_role`. Users can never forge a PRO row or read another farmer's backup from the browser.
 
 ---
 

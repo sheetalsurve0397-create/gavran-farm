@@ -17,9 +17,12 @@ export function AccountSync() {
   if (s.status === "signed-out") {
     return (
       <Panel>
-        <SectionHeader title="माझे खाते" sub="लॉगिन केल्यावर सर्व नोंदी कायमच्या तुमच्या खात्यात जतन होतात" />
-        <Button asChild size="xl" className="w-full">
-          <Link to="/auth" onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/more")}><LogIn />लॉगिन / नवीन खाते</Link>
+        <SectionHeader
+          title="क्लाउड बॅकअप (ऐच्छिक)"
+          sub="PRO ॲपसाठी लॉगिनची गरज नाही. फक्त Admin किंवा क्लाउड बॅकअपसाठी वापरा."
+        />
+        <Button asChild variant="outline" size="lg" className="w-full">
+          <Link to="/auth" onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/more")}><LogIn />Admin / बॅकअप लॉगिन</Link>
         </Button>
       </Panel>
     );

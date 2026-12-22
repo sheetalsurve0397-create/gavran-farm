@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { FlaskConical, Globe, LogIn, Mail, MapPin, Tag } from "lucide-react";
+import { Globe, LogIn, Mail, MapPin, Tag } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { UserGuide } from "./user-guide";
 
@@ -19,14 +19,6 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t pt-3 text-xs">
           <UserGuide className="inline-flex items-center gap-1 font-semibold text-primary" />
           <Link to="/plans" className="inline-flex items-center gap-1 font-semibold text-primary"><Tag className="size-3.5" />प्लॅन्स आणि ई-बुक</Link>
-          <Link to="/lab" className="inline-flex items-center gap-1 font-semibold text-primary"><FlaskConical className="size-3.5" />फार्म लॅब</Link>
-          <Link
-            to="/auth"
-            onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/plans")}
-            className="inline-flex items-center gap-1 font-semibold text-primary"
-          >
-            <LogIn className="size-3.5" />{t("फार्म लॉगिन", "Farm Login")}
-          </Link>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
           <Link to="/privacy" className="hover:text-primary hover:underline">गोपनीयता धोरण</Link>
@@ -34,6 +26,14 @@ export function SiteFooter() {
           <Link to="/terms" className="hover:text-primary hover:underline">अटी व शर्ती</Link>
           <span>·</span>
           <Link to="/refund" className="hover:text-primary hover:underline">परतावा धोरण</Link>
+          <span>·</span>
+          <Link
+            to="/auth"
+            onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/owner")}
+            className="inline-flex items-center gap-1 opacity-60 hover:text-primary hover:opacity-100"
+          >
+            <LogIn className="size-3" />{t("Admin", "Admin")}
+          </Link>
         </div>
       </div>
     </footer>

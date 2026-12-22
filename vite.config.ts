@@ -7,7 +7,7 @@
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin, PluginOption } from "vite";
@@ -21,7 +21,16 @@ const pwaPlugins = (VitePWA({
   registerType: "autoUpdate",
   injectRegister: null,
   manifest: false,
-  includeAssets: ["favicon.png", "logo-mark.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"],
+  includeAssets: [
+    "favicon.png",
+    "logo-mark.png",
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "manifest.webmanifest",
+    "manifest.json",
+  ],
   devOptions: { enabled: false },
   workbox: {
     navigateFallback: null,
@@ -57,10 +66,13 @@ const copySwToVercelPlugin: Plugin = {
   apply: "build",
   closeBundle() {
     if (!process.env["VERCEL"]) return;
-    const src = resolve(process.cwd(), "dist/client/sw.js");
-    const dest = resolve(process.cwd(), ".vercel/output/static/sw.js");
-    if (existsSync(src) && existsSync(resolve(process.cwd(), ".vercel/output/static"))) {
-      copyFileSync(src, dest);
+    const clientDir = resolve(process.cwd(), "dist/client");
+    const vercelStaticDir = resolve(process.cwd(), ".vercel/output/static");
+    if (!existsSync(clientDir) || !existsSync(vercelStaticDir)) return;
+    for (const file of readdirSync(clientDir)) {
+      if (file === "sw.js" || /^workbox-.*\.js$/.test(file)) {
+        copyFileSync(resolve(clientDir, file), resolve(vercelStaticDir, file));
+      }
     }
   },
 };

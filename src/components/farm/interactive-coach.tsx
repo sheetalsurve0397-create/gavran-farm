@@ -375,10 +375,10 @@ export function InteractiveCoach() {
 
           <div className="grid gap-2">
             <h1 className="max-w-2xl text-balance font-display text-2xl font-extrabold leading-tight text-pine-foreground sm:text-4xl">
-              लॉगिनआधी स्वतः वापरून पाहा
+              खरेदीआधी स्वतः वापरून पाहा
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-pine-foreground/85 sm:text-base">
-              बॅच, अंडी, खाद्य आणि विक्रीच्या नमुना नोंदी करून पाहा. लॉगिन नाही, पेमेंट नाही—हा फक्त सुरक्षित सराव
+              बॅच, अंडी, खाद्य आणि विक्रीच्या नमुना नोंदी करून पाहा. ईमेल नाही, पासवर्ड नाही, पेमेंट नाही—हा फक्त सुरक्षित सराव
               आहे.
             </p>
           </div>
@@ -400,7 +400,7 @@ export function InteractiveCoach() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-xs font-bold text-pine-foreground/90 sm:text-sm">
-            <span>✓ Google Login नाही</span>
+            <span>✓ ईमेल / पासवर्ड नाही</span>
             <span aria-hidden="true" className="text-white/30">
               ·
             </span>
@@ -421,7 +421,7 @@ export function InteractiveCoach() {
               तुमचा फार्म कसा दिसेल?
             </h2>
             <p className="text-xs text-muted-foreground sm:text-sm">
-              मोफत सराव डेमो (Interactive Coach) · सराव करून लगेच बदल पहा
+              मोफत सराव डेमो · सराव करून लगेच बदल पहा
             </p>
           </div>
           <Button
@@ -932,16 +932,11 @@ export function InteractiveCoach() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-card-line bg-background px-4 py-3">
             <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
               {completedPractice.length === 4
-                ? "शाब्बास! सर्व 4 नमुना नोंदी पूर्ण झाल्या. खरा फार्म सुरू करण्यासाठी मोफत खाते उघडा."
-                : "सराव पूर्ण झाल्यावर तुम्ही Google लॉगिनने तुमचा खरा फार्म डेटा सुरक्षित ठेऊ शकता."}
+                ? "शाब्बास! सर्व 4 नमुना नोंदी पूर्ण झाल्या. आता फक्त 10-अंकी मोबाईल नंबरने तुमचा खरा फार्म सुरू करा."
+                : "सराव पूर्ण झाल्यावर फक्त 10-अंकी मोबाईल नंबरने तुमचा खरा फार्म सुरू करा आणि डेटा क्लाउडवर सुरक्षित ठेवा."}
             </p>
             <Button asChild size="sm" variant="gold" className="shrink-0 font-extrabold">
-              <Link
-                to="/auth"
-                onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/plans")}
-              >
-                खरा फार्म सुरू करा (लॉगिन)
-              </Link>
+              <Link to="/plans">खरा फार्म सुरू करा</Link>
             </Button>
           </div>
         </div>

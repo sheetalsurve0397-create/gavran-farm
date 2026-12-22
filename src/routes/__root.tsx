@@ -18,8 +18,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chrome";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
+import { MobileCheckoutProvider } from "@/components/farm/mobile-checkout-dialog";
 import { ProPaywall } from "@/components/farm/pro-paywall";
 import { ProUnlockManager } from "@/components/farm/pro-unlock-modal";
+import { OfflineBanner, PwaInstallBanner, PwaInstallProvider } from "@/components/farm/pwa-install";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useDemoMode } from "@/lib/farm/store";
@@ -31,7 +33,6 @@ const PUBLIC_PATHS = new Set([
   "/plans",
   "/auth",
   "/demo",
-  "/showcase",
   "/more",
   "/lab",
   "/owner",
@@ -111,7 +112,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "GavRan Farm" },
       { name: "theme-color", content: "#133B2E" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "GavRan Farm" },
       { property: "og:title", content: "GavRan Farm · Smart Tracker" },
       {
@@ -197,34 +200,40 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <FormsProvider>
-        <div className="min-h-dvh bg-background">
-          <AppHeader />
-          <div className="mx-auto flex max-w-7xl">
-            <DesktopSidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-6 pt-4 sm:px-5 md:max-w-5xl md:px-6 md:py-6 lg:px-8">
-                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                {isLocked ? (
-                  proHydrated ? (
-                    <ProPaywall />
-                  ) : (
-                    <div className="min-h-[50vh]" aria-hidden="true" />
-                  )
-                ) : (
-                  <Outlet />
-                )}
-              </main>
-              <SiteFooter />
+      <PwaInstallProvider>
+        <MobileCheckoutProvider>
+          <FormsProvider>
+            <div className="min-h-dvh bg-background">
+              <AppHeader />
+              <div className="mx-auto flex max-w-7xl">
+                <DesktopSidebar />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-6 pt-4 sm:px-5 md:max-w-5xl md:px-6 md:py-6 lg:px-8">
+                    <OfflineBanner />
+                    {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                    {isLocked ? (
+                      proHydrated ? (
+                        <ProPaywall />
+                      ) : (
+                        <div className="min-h-[50vh]" aria-hidden="true" />
+                      )
+                    ) : (
+                      <Outlet />
+                    )}
+                  </main>
+                  <SiteFooter />
+                </div>
+              </div>
+              <PwaInstallBanner />
+              <WhatsAppButton />
+              <BottomNav />
             </div>
-          </div>
-          <WhatsAppButton />
-          <BottomNav />
-        </div>
-        <FarmDialogs />
-        <ProUnlockManager />
-        <Toaster position="top-center" richColors />
-      </FormsProvider>
+            <FarmDialogs />
+            <ProUnlockManager />
+            <Toaster position="top-center" richColors />
+          </FormsProvider>
+        </MobileCheckoutProvider>
+      </PwaInstallProvider>
     </QueryClientProvider>
   );
 }

@@ -7,13 +7,13 @@ import {
   Crown,
   Download,
   ExternalLink,
-  FlaskConical,
-  Images,
   Lock,
   MessageCircle,
   Plus,
   RotateCcw,
   Save,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   Tag,
   Upload,
@@ -22,6 +22,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
 import { Batches } from "@/components/farm/batches";
+import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
+import { PwaInstallCard } from "@/components/farm/pwa-install";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { WorkersSection } from "@/components/farm/workers-section";
 import { UserGuide } from "@/components/site/user-guide";
@@ -36,10 +38,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  backupToMobileCloudNow,
+  restoreFromMobileCloudNow,
+  useMobileSyncState,
+  useSyncState,
+} from "@/lib/farm/cloud-sync";
 import { todayStr } from "@/lib/farm/dates";
 import { farm, useDemoMode, useFarm, useFarms } from "@/lib/farm/store";
 import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
-import { isAnnualProActive, useProStatus } from "@/lib/pro";
+import { hasEbookAccess, isAnnualProActive, useProStatus } from "@/lib/pro";
 
 export const Route = createFileRoute("/more")({
   head: () => ({
@@ -152,11 +160,13 @@ function FarmSwitcher() {
 
 function PlansAndSupport() {
   const pro = useProStatus();
+  const { openCheckout, openRestore } = useMobileCheckout();
   const isAnnualPro = isAnnualProActive(pro);
+  const canReadEbook = hasEbookAccess(pro);
   return (
     <div className="grid gap-5">
       <Panel>
-        <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="प्लॅन सक्रिय केल्यावर सर्व सुविधा अनलॉक" />
+        <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="फक्त मोबाईल नंबरने एक-क्लिक पेमेंट आणि अनलॉक" />
         {pro.isPro && !pro.isExpired ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold bg-pine px-3.5 py-2.5 text-xs font-bold text-pine-foreground">
             <span className="flex flex-wrap items-center gap-2 text-gold">
@@ -169,7 +179,7 @@ function PlansAndSupport() {
                 </span>
               ) : null}
             </span>
-            {isAnnualPro ? (
+            {canReadEbook ? (
               <Button
                 asChild
                 variant="gold"
@@ -185,6 +195,10 @@ function PlansAndSupport() {
                 </a>
               </Button>
             ) : null}
+          </div>
+        ) : pro.deviceLocked ? (
+          <div className="mb-3 rounded-2xl border border-destructive/40 bg-tint-rose px-3.5 py-2 text-xs font-bold text-tint-rose-ink">
+            हा प्लॅन दुसऱ्या मोबाईलवर सुरू केला आहे. खालील बटणाने या मोबाईलवर परत आणा.
           </div>
         ) : pro.isExpired ? (
           <div className="mb-3 rounded-2xl border border-destructive/40 bg-tint-rose px-3.5 py-2 text-xs font-bold text-tint-rose-ink">
@@ -202,11 +216,14 @@ function PlansAndSupport() {
             <div className="mt-1 font-display text-2xl font-extrabold">
               ₹{PURCHASES.monthly.price}/महिना
             </div>
-            <Button asChild size="sm" className="mt-3 w-full">
-              <a href={PURCHASES.monthly.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink />
-                मासिक PRO घ्या
-              </a>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openCheckout("monthly")}
+              className="mt-3 w-full"
+            >
+              <Smartphone />
+              मासिक PRO घ्या
             </Button>
           </div>
           <div className="rounded-2xl border border-gold bg-pine p-4 text-pine-foreground">
@@ -218,11 +235,15 @@ function PlansAndSupport() {
               <Check className="size-3.5" />
               मोफत ई-बुक
             </div>
-            <Button asChild size="sm" variant="gold" className="mt-3 w-full">
-              <a href={PURCHASES.yearly.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink />
-                वार्षिक PRO घ्या
-              </a>
+            <Button
+              type="button"
+              size="sm"
+              variant="gold"
+              onClick={() => openCheckout("annual")}
+              className="mt-3 w-full"
+            >
+              <Smartphone />
+              वार्षिक PRO घ्या
             </Button>
           </div>
         </div>
@@ -231,16 +252,18 @@ function PlansAndSupport() {
           <Button asChild variant="soft">
             <a href={PURCHASES.ebook.previewUrl} target="_blank" rel="noopener noreferrer">
               <BookOpen />
-              ebook.gavranfarm.in
+              ई-बुक झलक पहा
             </a>
           </Button>
-          <Button asChild variant="outline">
-            <a href={PURCHASES.ebook.url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink />
-              ई-बुक खरेदी करा (₹99)
-            </a>
+          <Button type="button" variant="outline" onClick={() => openCheckout("ebook")}>
+            <Smartphone />
+            ई-बुक खरेदी करा (₹99)
           </Button>
         </div>
+        <Button type="button" variant="soft" onClick={openRestore} className="mt-2 w-full">
+          <ShieldCheck />
+          आधीच पेमेंट केले? मोबाईल नंबरने सुरू करा
+        </Button>
       </Panel>
 
       <Panel>
@@ -347,15 +370,86 @@ function SettingsForm() {
 }
 
 function Backup() {
+  const pro = useProStatus();
+  const mobileSync = useMobileSyncState();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pendingBackupText, setPendingBackupText] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const hasMobileCloud = Boolean(pro.isPro && !pro.isExpired && !pro.deviceLocked && pro.mobileNumber);
+
+  const mobileSyncLabel =
+    mobileSync.status === "syncing"
+      ? "क्लाउडवर जतन होत आहे…"
+      : mobileSync.status === "saved"
+        ? `सर्व नोंदी +91 ${pro.mobileNumber} वर सुरक्षित जतन`
+        : mobileSync.status === "offline"
+          ? "इंटरनेट नाही — नंतर आपोआप बॅकअप होईल"
+          : mobileSync.status === "locked"
+            ? "हा मोबाईल लॉक आहे — पुन्हा जोडा"
+            : mobileSync.status === "error"
+              ? "बॅकअप जतन करताना अडचण — पुन्हा प्रयत्न होईल"
+              : `तुमच्या +91 ${pro.mobileNumber} नंबरवर आपोआप बॅकअप होईल`;
+
   return (
     <Panel>
       <SectionHeader
         title="डेटा बॅकअप"
-        sub="नोंदी या फोनमध्ये आणि लॉगिन असल्यास तुमच्या खात्यात साठवल्या जातात."
+        sub={
+          hasMobileCloud
+            ? "सर्व शेती हिशोब व नोंदी या फोनमध्ये आणि तुमच्या मोबाईल नंबरवर आपोआप क्लाउडवर सेव्ह होतात."
+            : "तुमचा डेटा या फोनमध्ये सुरक्षित राहतो. हवे तेव्हा बॅकअप फाईल डाऊनलोड करा."
+        }
       />
+      {hasMobileCloud ? (
+        <div className="mb-3 grid gap-2 rounded-2xl border border-primary/20 bg-tint-green/60 p-3">
+          <div className="text-xs font-bold text-primary">{mobileSyncLabel}</div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={cloudBusy}
+              onClick={async () => {
+                setCloudBusy(true);
+                try {
+                  const res = await backupToMobileCloudNow();
+                  if (res === "saved") toast.success("क्लाउड बॅकअप सुरक्षित जतन झाला!");
+                  else if (res === "offline") toast.error("इंटरनेट नाही — नंतर प्रयत्न करा.");
+                  else if (res === "locked") toast.error("हा मोबाईल लॉक केला आहे.");
+                  else toast.error("बॅकअप जतन करता आला नाही.");
+                } finally {
+                  setCloudBusy(false);
+                }
+              }}
+            >
+              <Save className="size-3.5" />
+              आत्ताच सेव्ह करा
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={cloudBusy}
+              onClick={async () => {
+                setCloudBusy(true);
+                try {
+                  const res = await restoreFromMobileCloudNow();
+                  if (res === "restored") toast.success("क्लाउडवरील जुना डेटा परत आला!");
+                  else if (res === "empty") toast.info("या नंबरवर अजून कोणताही क्लाउड बॅकअप नाही.");
+                  else if (res === "locked") toast.error("हा मोबाईल लॉक केला आहे.");
+                  else toast.error("डेटा परत आणता आला नाही.");
+                } finally {
+                  setCloudBusy(false);
+                }
+              }}
+            >
+              <RotateCcw className="size-3.5" />
+              क्लाउडवरून आणा
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-3">
         <Button
           variant="soft"
@@ -364,15 +458,17 @@ function Backup() {
             const blob = new Blob([JSON.stringify(farm.snapshotAll(), null, 2)], {
               type: "application/json",
             });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
+            a.href = url;
             a.download = `gavranfarm-backup-${todayStr()}.json`;
             a.click();
-            URL.revokeObjectURL(a.href);
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast.success("बॅकअप फाईल डाऊनलोड झाली!");
           }}
         >
           <Download />
-          बॅकअप घ्या
+          बॅकअप डाउनलोड करा
         </Button>
         <Button variant="soft" size="xl" onClick={() => fileRef.current?.click()}>
           <Upload />
@@ -466,6 +562,7 @@ function Backup() {
 function More() {
   const pro = useProStatus();
   const demo = useDemoMode();
+  const sync = useSyncState();
   const unlocked = demo || (pro.isPro && !pro.isExpired);
 
   return (
@@ -473,20 +570,9 @@ function More() {
       <PageTitle title="अधिक" sub="फार्म बदला, PRO प्लॅन्स, मदत आणि सेटिंग्ज" />
       {unlocked ? <FarmSwitcher /> : null}
       <PlansAndSupport />
-      <AccountSync />
+      <PwaInstallCard />
+      {sync.status !== "signed-out" ? <AccountSync /> : null}
       <div className="grid grid-cols-2 gap-2">
-        <Button asChild variant="soft">
-          <Link to="/showcase">
-            <Images />
-            फार्म झलक
-          </Link>
-        </Button>
-        <Button asChild variant="soft">
-          <Link to="/lab">
-            <FlaskConical />
-            फार्म लॅब
-          </Link>
-        </Button>
         <Button asChild variant="soft">
           <Link to="/plans">
             <Tag />

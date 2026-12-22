@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
 import { EggChart } from "@/components/farm/egg-chart";
 import { useForms } from "@/components/farm/forms-context";
+import { PwaInstallButton } from "@/components/farm/pwa-install";
 import { EmptyNote, Panel, SectionHeader, VetDisclaimer } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import {
@@ -336,6 +337,7 @@ function Home() {
 
       {/* Compact Demo Mode Toggle Strip */}
       <div className="grid gap-2">
+        <PwaInstallButton />
         <button
           type="button"
           aria-pressed={demo}

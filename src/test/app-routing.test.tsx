@@ -14,10 +14,6 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
-  it("connects /showcase to the main app", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    expect(router.matchRoutes("/showcase").at(-1)?.routeId).toBe("/showcase");
-  });
   it("matches all desktop sidebar and mobile tab routes", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     for (const path of [

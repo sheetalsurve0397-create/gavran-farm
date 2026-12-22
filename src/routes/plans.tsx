@@ -8,19 +8,35 @@ import {
   ExternalLink,
   MessageCircle,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import {
+  RESTORE_ERROR_MSG,
+  useMobileCheckout,
+} from "@/components/farm/mobile-checkout-dialog";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { UserGuide } from "@/components/site/user-guide";
 import { formatDate } from "@/lib/farm/dates";
-import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
-import { applyVerifiedProStatus, isAnnualProActive, useProStatus } from "@/lib/pro";
-import { verifyRazorpayPaymentFn } from "@/lib/pro.functions";
+import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
+import { FREE_EBOOK_BUTTON_LABEL, PURCHASES, type PurchaseKind } from "@/lib/plans";
+import {
+  applyEbookAccess,
+  applyVerifiedProStatus,
+  clearPendingPayment,
+  getOrCreateDeviceId,
+  getStoredMobileNumber,
+  hasEbookAccess,
+  isAnnualProActive,
+  normalizeIndianMobile,
+  useProStatus,
+} from "@/lib/pro";
+import { restorePurchaseByMobileFn } from "@/lib/pro.functions";
 
 const DESCRIPTION =
-  "GavRan Farm PRO: ₹99/महिना, ₹799/वर्ष आणि मोफत ई-बुक. ई-बुक स्वतंत्रपणे ₹99; झलक आणि सुरक्षित खरेदी लिंक्स.";
+  "GavRan Farm PRO: ₹99/महिना, ₹799/वर्ष आणि मोफत ई-बुक. ई-बुक स्वतंत्रपणे ₹99; एक-क्लिक मोबाईल नंबरने पेमेंट आणि अनलॉक.";
 export const Route = createFileRoute("/plans")({
   head: () => ({
     meta: [
@@ -35,58 +51,97 @@ export const Route = createFileRoute("/plans")({
   component: Plans,
 });
 
-const VERIFY_ERROR_MSG: Record<string, string> = {
-  invalid_id: "कृपया योग्य Razorpay Payment ID टाका (उदा. pay_xxxxxxxx).",
-  not_configured: "बॅकएंड Razorpay पडताळणी अजून या सर्व्हरवर सेट केलेली नाही.",
-  not_found: "हा Payment ID Razorpay वर सापडला नाही.",
-  not_paid: "हे पेमेंट अजून पूर्ण (captured) झालेले नाही.",
-  invalid_amount: "या पेमेंटची रक्कम ₹99 किंवा ₹799 प्लॅनशी जुळत नाही.",
-  unauthorized: "पेमेंट खात्याशी जोडण्यासाठी कृपया आधी लॉगिन करा.",
-  already_claimed: "हा Payment ID आधीच दुसऱ्या खात्याशी जोडलेला आहे.",
-  api_error: "पडताळणी करताना तांत्रिक अडचण आली. थोड्या वेळाने पुन्हा प्रयत्न करा.",
-};
-
 function Plans() {
   const pro = useProStatus();
+  const { openCheckout } = useMobileCheckout();
   const isAnnualPro = isAnnualProActive(pro);
-  const [paymentId, setPaymentId] = useState("");
-  const [verifying, setVerifying] = useState(false);
+  const canReadEbook = hasEbookAccess(pro);
+  const [restoreMobile, setRestoreMobile] = useState("");
+  const [restoring, setRestoring] = useState(false);
 
-  const handleVerifyPayment = async (e: FormEvent) => {
+  useEffect(() => {
+    setRestoreMobile(getStoredMobileNumber() ?? "");
+  }, []);
+
+  const handleRestore = async (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = paymentId.trim();
-    if (!/^pay_[A-Za-z0-9]{6,32}$/.test(trimmed)) {
-      toast.error(VERIFY_ERROR_MSG["invalid_id"]);
+    const mobile = normalizeIndianMobile(restoreMobile);
+    if (!mobile) {
+      toast.error("कृपया योग्य 10-अंकी मोबाईल नंबर टाका.");
       return;
     }
-    setVerifying(true);
+    setRestoring(true);
     try {
-      const res = await verifyRazorpayPaymentFn({ data: { paymentId: trimmed } });
+      const res = await restorePurchaseByMobileFn({
+        data: { mobileNumber: mobile, deviceId: getOrCreateDeviceId() },
+      });
       if (!res.ok) {
-        toast.error(VERIFY_ERROR_MSG[res.reason] ?? VERIFY_ERROR_MSG["api_error"]);
+        toast.error(RESTORE_ERROR_MSG[res.reason] ?? RESTORE_ERROR_MSG["not_found"]);
+        return;
+      }
+      clearPendingPayment();
+      if (res.planType === "ebook") {
+        applyEbookAccess(res.mobileNumber);
+        toast.success("तुमचे मराठी ई-बुक अनलॉक झाले! वरचे बटण दाबून उघडा.");
         return;
       }
       applyVerifiedProStatus({
         planType: res.planType,
         unlockedAt: res.unlockedAt,
         expiresAt: res.expiresAt,
+        mobileNumber: res.mobileNumber,
+        hasEbook: res.hasEbook,
       });
-      setPaymentId("");
-      toast.success(
-        res.planType === "annual"
-          ? "पेमेंट पडताळले! वार्षिक PRO सुरू झाले."
-          : "पेमेंट पडताळले! मासिक PRO सुरू झाले.",
-      );
+      const backupResult = await restoreFromMobileCloudNow(res.mobileNumber);
+      if (backupResult === "restored") {
+        toast.success(
+          res.switchedDevice
+            ? `प्लॅन व तुमचा जुना हिशोब परत आला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
+            : "प्लॅन व तुमचा जुना शेती हिशोब आपोआप परत आला!",
+        );
+      } else {
+        toast.success(
+          res.switchedDevice
+            ? `प्लॅन या मोबाईलवर सुरू झाला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
+            : res.planType === "annual"
+              ? "वार्षिक PRO सुरू झाले!"
+              : "मासिक PRO सुरू झाले!",
+        );
+      }
     } catch {
-      toast.error(VERIFY_ERROR_MSG["api_error"]);
+      toast.error("तपासताना तांत्रिक अडचण आली. थोड्या वेळाने पुन्हा प्रयत्न करा.");
     } finally {
-      setVerifying(false);
+      setRestoring(false);
     }
   };
 
+  const proPlans: {
+    kind: PurchaseKind;
+    name: string;
+    price: string;
+    duration: string;
+    annual: boolean;
+  }[] = [
+    {
+      kind: "monthly",
+      name: "मासिक PRO",
+      price: `₹${PURCHASES.monthly.price}/महिना`,
+      duration: "30 दिवस वैधता · एका मोबाईलसाठी",
+      annual: false,
+    },
+    {
+      kind: "annual",
+      name: "वार्षिक PRO",
+      price: `₹${PURCHASES.yearly.price}/वर्ष`,
+      duration: "365 दिवस वैधता · एका मोबाईलसाठी",
+      annual: true,
+    },
+  ];
+
   return (
     <div className="grid gap-5">
-      <PageTitle title="माझे खाते व प्लॅन" sub="GavRan Farm PRO" />
+      <PageTitle title="प्लॅन्स आणि ई-बुक" sub="GavRan Farm PRO · एक-क्लिक मोबाईल अनलॉक" />
+
       {pro.isPro && !pro.isExpired ? (
         <div className="grid gap-3 rounded-2xl border-2 border-gold bg-pine p-5 text-pine-foreground shadow-card">
           <div className="flex flex-wrap items-center gap-2">
@@ -100,19 +155,19 @@ function Plans() {
                 {pro.verifiedByServer ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-gold/20 px-2 py-0.5 text-[11px] font-bold text-gold">
                     <ShieldCheck className="size-3" />
-                    पडताळलेले
+                    एक मोबाईल सुरक्षा
                   </span>
                 ) : null}
               </div>
               <p className="text-xs text-pine-foreground/85">
-                तुमच्या GavRan Farm PRO च्या सर्व सुविधा सुरू आहेत.
-                {pro.unlockedAt ? ` · सुरू: ${formatDate(pro.unlockedAt.slice(0, 10))}` : ""}
+                {pro.mobileNumber ? `मोबाईल: +91 ${pro.mobileNumber} · ` : ""}
+                {pro.unlockedAt ? `सुरू: ${formatDate(pro.unlockedAt.slice(0, 10))}` : ""}
                 {pro.expiresAt ? ` · मुदत: ${formatDate(pro.expiresAt.slice(0, 10))}` : ""}
                 {pro.daysRemaining != null ? ` (${pro.daysRemaining} दिवस बाकी)` : ""}
               </p>
             </div>
           </div>
-          {isAnnualPro ? (
+          {canReadEbook ? (
             <Button
               asChild
               variant="gold"
@@ -124,6 +179,17 @@ function Plans() {
               </a>
             </Button>
           ) : null}
+        </div>
+      ) : pro.deviceLocked ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-tint-rose p-4 text-sm text-tint-rose-ink">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold">हा प्लॅन दुसऱ्या मोबाईलवर सुरू केला आहे</div>
+            <p className="mt-0.5 text-xs">
+              सुरक्षेसाठी हा मोबाईल लॉक केला आहे. या मोबाईलवर परत आणण्यासाठी खाली तुमचा
+              मोबाईल नंबर टाकून प्लॅन सुरू करा.
+            </p>
+          </div>
         </div>
       ) : pro.isExpired ? (
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-tint-rose p-4 text-sm text-tint-rose-ink">
@@ -138,29 +204,31 @@ function Plans() {
             </p>
           </div>
         </div>
+      ) : canReadEbook ? (
+        <div className="grid gap-2.5 rounded-2xl border-2 border-gold bg-pine p-4 text-pine-foreground shadow-card">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-gold">
+            <CheckCircle2 className="size-4" />
+            <span>तुमचे मराठी ई-बुक सक्रिय आहे!</span>
+          </div>
+          <Button
+            asChild
+            variant="gold"
+            className="h-auto w-full whitespace-normal py-2.5 font-extrabold"
+          >
+            <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
+              <span>{FREE_EBOOK_BUTTON_LABEL}</span>
+              <ExternalLink className="size-4 shrink-0" />
+            </a>
+          </Button>
+        </div>
       ) : (
         <div className="border-b pb-4 text-sm text-muted-foreground">
-          PRO प्लॅन सक्रिय केल्यावरच ॲपच्या सर्व सुविधा अनलॉक होतात.
+          फक्त 10-अंकी मोबाईल नंबर टाकून पेमेंट करा — ईमेल किंवा पासवर्ड लागणार नाही.
         </div>
       )}
 
       <div className="grid gap-3">
-        {[
-          {
-            name: "मासिक PRO",
-            price: `₹${PURCHASES.monthly.price}/महिना`,
-            duration: "30 दिवस वैधता",
-            url: PURCHASES.monthly.url,
-            annual: false,
-          },
-          {
-            name: "वार्षिक PRO",
-            price: `₹${PURCHASES.yearly.price}/वर्ष`,
-            duration: "365 दिवस वैधता",
-            url: PURCHASES.yearly.url,
-            annual: true,
-          },
-        ].map((p) => (
+        {proPlans.map((p) => (
           <article
             key={p.name}
             className={`rounded-lg border p-5 shadow-card ${p.annual ? "border-gold bg-pine text-pine-foreground" : "border-card-line bg-card"}`}
@@ -169,20 +237,25 @@ function Plans() {
               {p.name}
             </h2>
             <p className="mt-2 text-3xl font-extrabold">{p.price}</p>
-            <p className={`mt-1 text-xs ${p.annual ? "text-pine-foreground/80" : "text-muted-foreground"}`}>
+            <p
+              className={`mt-1 text-xs ${p.annual ? "text-pine-foreground/80" : "text-muted-foreground"}`}
+            >
               {p.duration}
             </p>
             {p.annual ? (
               <p className="mt-2 flex items-center gap-2 text-sm text-gold">
                 <Check className="size-4" />
-                मोफत ई-बुक
+                मोफत मराठी ई-बुक समाविष्ट
               </p>
             ) : null}
-            <Button asChild variant={p.annual ? "gold" : "default"} className="mt-4 w-full">
-              <a href={p.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink />
-                {p.annual ? "वार्षिक PRO घ्या" : "मासिक PRO घ्या"}
-              </a>
+            <Button
+              type="button"
+              variant={p.annual ? "gold" : "default"}
+              onClick={() => openCheckout(p.kind)}
+              className="mt-4 w-full font-bold"
+            >
+              <Smartphone />
+              {p.annual ? "वार्षिक PRO घ्या" : "मासिक PRO घ्या"}
             </Button>
           </article>
         ))}
@@ -190,15 +263,16 @@ function Plans() {
         <article className="rounded-lg border border-card-line bg-card p-5 shadow-card">
           <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
             <BookOpen className="size-5" />
-            ई-बुक
+            मराठी ई-बुक
           </h2>
           <p className="mt-2 text-3xl font-extrabold">₹{PURCHASES.ebook.price}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            फक्त ई-बुकसाठी एक-क्लिक पेमेंट · कायमचा ॲक्सेस
+          </p>
           <div className="mt-4 grid gap-2">
-            <Button asChild variant="gold">
-              <a href={PURCHASES.ebook.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink />
-                ई-बुक खरेदी करा (₹99)
-              </a>
+            <Button type="button" variant="gold" onClick={() => openCheckout("ebook")}>
+              <Smartphone />
+              ई-बुक खरेदी करा (₹99)
             </Button>
             <Button asChild variant="outline">
               <a href={PURCHASES.ebook.previewUrl} target="_blank" rel="noopener noreferrer">
@@ -212,23 +286,31 @@ function Plans() {
 
       <Panel>
         <SectionHeader
-          title="पेमेंट पडताळणी"
-          sub="पेमेंट केल्यानंतर मिळालेला Razorpay Payment ID (उदा. pay_...) टाकून प्लॅन पक्का करा"
+          title="आधीच पेमेंट केले? प्लॅन परत सुरू करा"
+          sub="तुमचा 10-अंकी मोबाईल नंबर टाका — प्लॅन आणि जुना शेती हिशोब या मोबाईलवर आपोआप परत येईल (दिवसातून फक्त 2 बदल)."
         />
-        <form onSubmit={handleVerifyPayment} className="grid gap-2 sm:flex">
-          <input
-            type="text"
-            value={paymentId}
-            onChange={(e) => setPaymentId(e.target.value)}
-            placeholder="pay_XXXXXXXXXXXXXX"
-            className="field flex-1"
-            autoComplete="off"
-          />
-          <Button type="submit" disabled={verifying} className="shrink-0">
+        <form onSubmit={handleRestore} className="grid gap-2 sm:flex">
+          <div className="flex flex-1 items-center overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-primary/30">
+            <span className="border-r bg-muted px-3 py-2 text-sm font-bold text-muted-foreground">
+              +91
+            </span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              value={restoreMobile}
+              onChange={(e) => setRestoreMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="9876543210"
+              className="w-full bg-transparent px-3 py-2 text-sm font-bold outline-none"
+              autoComplete="tel-national"
+            />
+          </div>
+          <Button type="submit" disabled={restoring} className="shrink-0">
             <ShieldCheck />
-            {verifying ? "तपासत आहे…" : "पडताळा"}
+            {restoring ? "तपासत आहे…" : "प्लॅन अनलॉक करा"}
           </Button>
         </form>
+
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
           <span>पेमेंट झाले पण अनलॉक झाले नाही?</span>
           <a

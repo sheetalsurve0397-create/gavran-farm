@@ -1,29 +1,84 @@
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getOrCreateDeviceId, getProStatusSnapshot, markDeviceLocked } from "@/lib/pro";
+import { loadMobileBackupFn, saveMobileBackupFn } from "@/lib/pro.functions";
 import { emptyFarmData } from "./types";
 import { farm, onFarmChange } from "./store";
 
 /*
- * The browser copy stays the working copy (offline first). When a farmer is
- * signed in, it is mirrored to their private farm_data row: on sign-in the
- * account copy wins unless this device has unsent changes; after that every
- * save is pushed (debounced), and retried when the device comes back online.
+ * The browser copy stays the working copy (offline first).
+ * 1) For regular customers with active mobile PRO, data is automatically mirrored to
+ *    `customer_backups` keyed by their 10-digit mobile number and authorized by device_id.
+ * 2) When an owner/admin signs in via Supabase Auth, data continues mirroring to `farm_data`.
  */
 const DIRTY_KEY = "gavranfarm:sync-dirty";
-export type SyncState = { status: "signed-out" | "syncing" | "saved" | "offline" | "error"; email: string | null };
+const MOBILE_DIRTY_KEY = "gavranfarm:mobile-sync-dirty";
+const MOBILE_LAST_SAVED_KEY = "gavranfarm:mobile-sync-saved-at";
+
+export type SyncState = {
+  status: "signed-out" | "syncing" | "saved" | "offline" | "error";
+  email: string | null;
+};
+
+export type MobileSyncState = {
+  status: "idle" | "syncing" | "saved" | "offline" | "error" | "locked";
+  lastSavedAt: string | null;
+};
 
 let state: SyncState = { status: "signed-out", email: null };
+let mobileState: MobileSyncState = { status: "idle", lastSavedAt: null };
 const subs = new Set<() => void>();
+const mobileSubs = new Set<() => void>();
+
 const set = (s: Partial<SyncState>) => {
   state = { ...state, ...s };
   subs.forEach((f) => f());
 };
+
+const setMobile = (s: Partial<MobileSyncState>) => {
+  mobileState = { ...mobileState, ...s };
+  mobileSubs.forEach((f) => f());
+};
+
 let userId: string | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let mobileTimer: ReturnType<typeof setTimeout> | undefined;
 
 const isDirty = () => window.localStorage.getItem(DIRTY_KEY) === "1";
-const setDirty = (v: boolean) => (v ? window.localStorage.setItem(DIRTY_KEY, "1") : window.localStorage.removeItem(DIRTY_KEY));
-const isEmpty = () => {
+const setDirty = (v: boolean) =>
+  v ? window.localStorage.setItem(DIRTY_KEY, "1") : window.localStorage.removeItem(DIRTY_KEY);
+
+const isMobileDirty = () => window.localStorage.getItem(MOBILE_DIRTY_KEY) === "1";
+const setMobileDirty = (v: boolean) =>
+  v
+    ? window.localStorage.setItem(MOBILE_DIRTY_KEY, "1")
+    : window.localStorage.removeItem(MOBILE_DIRTY_KEY);
+
+function readLastSavedAt(): string | null {
+  try {
+    return window.localStorage.getItem(MOBILE_LAST_SAVED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastSavedAt(iso: string) {
+  try {
+    window.localStorage.setItem(MOBILE_LAST_SAVED_KEY, iso);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function activeMobileSession(): { mobileNumber: string; deviceId: string } | null {
+  const pro = getProStatusSnapshot();
+  if (!pro.isPro || pro.isExpired || pro.deviceLocked || !pro.mobileNumber) {
+    return null;
+  }
+  return { mobileNumber: pro.mobileNumber, deviceId: getOrCreateDeviceId() };
+}
+
+export function isLocalFarmEmpty(): boolean {
   const bundle = farm.snapshotAll();
   if (bundle.farms.length > 1) return false;
   const only = bundle.farms[0];
@@ -32,19 +87,17 @@ const isEmpty = () => {
     JSON.stringify({ ...(data ?? emptyFarmData()), settings: null }) ===
     JSON.stringify({ ...emptyFarmData(), settings: null })
   );
-};
+}
 
 async function push() {
   if (!userId) return;
   if (!navigator.onLine) return set({ status: "offline" });
   set({ status: "syncing" });
-  const { error } = await supabase
-    .from("farm_data")
-    .upsert({
-      user_id: userId,
-      data: JSON.parse(JSON.stringify(farm.snapshotAll())),
-      updated_at: new Date().toISOString(),
-    });
+  const { error } = await supabase.from("farm_data").upsert({
+    user_id: userId,
+    data: JSON.parse(JSON.stringify(farm.snapshotAll())),
+    updated_at: new Date().toISOString(),
+  });
   if (error) return set({ status: "error" });
   setDirty(false);
   set({ status: "saved" });
@@ -52,24 +105,133 @@ async function push() {
 
 async function pull(uid: string) {
   set({ status: "syncing" });
-  const { data, error } = await supabase.from("farm_data").select("data").eq("user_id", uid).maybeSingle();
+  const { data, error } = await supabase
+    .from("farm_data")
+    .select("data")
+    .eq("user_id", uid)
+    .maybeSingle();
   if (error) return set({ status: navigator.onLine ? "error" : "offline" });
   if (data && !isDirty()) farm.replaceAllFromCloud(data.data);
-  else if (data && isEmpty()) farm.replaceAllFromCloud(data.data);
+  else if (data && isLocalFarmEmpty()) farm.replaceAllFromCloud(data.data);
   else return push();
   set({ status: "saved" });
 }
 
+export async function backupToMobileCloudNow(): Promise<
+  "saved" | "offline" | "error" | "locked" | "inactive"
+> {
+  const session = activeMobileSession();
+  if (!session) return "inactive";
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    setMobile({ status: "offline" });
+    return "offline";
+  }
+  setMobile({ status: "syncing" });
+  try {
+    const payload = JSON.parse(JSON.stringify(farm.snapshotAll())) as Record<string, unknown>;
+    const res = await saveMobileBackupFn({
+      data: {
+        mobileNumber: session.mobileNumber,
+        deviceId: session.deviceId,
+        payload,
+      },
+    });
+    if (!res.ok) {
+      if (res.reason === "device_locked") {
+        markDeviceLocked(session.mobileNumber);
+        setMobile({ status: "locked" });
+        return "locked";
+      }
+      setMobile({ status: "error" });
+      return "error";
+    }
+    setMobileDirty(false);
+    writeLastSavedAt(res.updatedAt);
+    setMobile({ status: "saved", lastSavedAt: res.updatedAt });
+    return "saved";
+  } catch {
+    setMobile({ status: navigator.onLine ? "error" : "offline" });
+    return navigator.onLine ? "error" : "offline";
+  }
+}
+
+export async function restoreFromMobileCloudNow(
+  mobileOverride?: string,
+): Promise<"restored" | "empty" | "error" | "locked" | "inactive"> {
+  const pro = getProStatusSnapshot();
+  const mobileNumber = mobileOverride ?? pro.mobileNumber;
+  if (!mobileNumber) return "inactive";
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    setMobile({ status: "offline" });
+    return "error";
+  }
+  setMobile({ status: "syncing" });
+  try {
+    const deviceId = getOrCreateDeviceId();
+    const res = await loadMobileBackupFn({
+      data: { mobileNumber, deviceId },
+    });
+    if (!res.ok) {
+      if (res.reason === "device_locked") {
+        markDeviceLocked(mobileNumber);
+        setMobile({ status: "locked" });
+        return "locked";
+      }
+      setMobile({ status: "error" });
+      return "error";
+    }
+    if (!res.payload) {
+      setMobile({ status: "idle" });
+      return "empty";
+    }
+    farm.replaceAllFromCloud(res.payload);
+    setMobileDirty(false);
+    if (res.updatedAt) writeLastSavedAt(res.updatedAt);
+    setMobile({ status: "saved", lastSavedAt: res.updatedAt ?? new Date().toISOString() });
+    return "restored";
+  } catch {
+    setMobile({ status: navigator.onLine ? "error" : "offline" });
+    return "error";
+  }
+}
+
 export function startCloudSync() {
+  const lastSaved = readLastSavedAt();
+  if (lastSaved) {
+    setMobile({ status: "saved", lastSavedAt: lastSaved });
+  }
+
   const offChange = onFarmChange((fromCloud) => {
     if (fromCloud) return;
     setDirty(true);
-    if (!userId) return;
-    clearTimeout(timer);
-    timer = setTimeout(push, 1500);
+    setMobileDirty(true);
+
+    if (userId) {
+      clearTimeout(timer);
+      timer = setTimeout(push, 1500);
+    }
+
+    if (activeMobileSession()) {
+      clearTimeout(mobileTimer);
+      mobileTimer = setTimeout(() => {
+        void backupToMobileCloudNow();
+      }, 1800);
+    }
   });
-  const onOnline = () => userId && isDirty() && push();
+
+  const onOnline = () => {
+    if (userId && isDirty()) void push();
+    if (activeMobileSession() && isMobileDirty()) void backupToMobileCloudNow();
+  };
   window.addEventListener("online", onOnline);
+
+  // On startup: if active mobile PRO is empty locally, silently pull cloud backup once.
+  if (activeMobileSession() && isLocalFarmEmpty()) {
+    void restoreFromMobileCloudNow();
+  } else if (activeMobileSession() && isMobileDirty()) {
+    void backupToMobileCloudNow();
+  }
+
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     const next = session?.user.id ?? null;
     if (next === userId) return;
@@ -78,8 +240,11 @@ export function startCloudSync() {
     set({ email: session?.user.email ?? null });
     setTimeout(() => void pull(next), 0);
   });
+
   return () => {
     offChange();
+    clearTimeout(timer);
+    clearTimeout(mobileTimer);
     window.removeEventListener("online", onOnline);
     data.subscription.unsubscribe();
   };
@@ -90,5 +255,13 @@ export function useSyncState(): SyncState {
     (cb) => (subs.add(cb), () => void subs.delete(cb)),
     () => state,
     () => state,
+  );
+}
+
+export function useMobileSyncState(): MobileSyncState {
+  return useSyncExternalStore(
+    (cb) => (mobileSubs.add(cb), () => void mobileSubs.delete(cb)),
+    () => mobileState,
+    () => mobileState,
   );
 }
