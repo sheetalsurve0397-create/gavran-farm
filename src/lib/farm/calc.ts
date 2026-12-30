@@ -8,6 +8,7 @@ export function totalBirds(d: FarmData): number {
   const validBatchIds = new Set(d.batches.map((b) => b.id));
   const countsTowardFlock = (batchId: string) => !batchId || validBatchIds.has(batchId);
   return (
+    (d.settings.openingBirds ?? 0) +
     (d.settings.looseBirds ?? 0) +
     sum(d.batches.map((b) => b.birdCount)) -
     sum(d.daily.filter((e) => countsTowardFlock(e.batchId)).map((e) => e.mortality)) -
@@ -19,14 +20,14 @@ export function totalBirds(d: FarmData): number {
   );
 }
 
-/** Birds belonging to egg batches (+ loose birds) for accurate lay rate on mixed farms */
+/** Birds belonging to egg batches (+ loose birds + opening birds) for accurate lay rate on mixed farms */
 export function eggLayingBirds(d: FarmData): number {
   const eggBatches = d.batches.filter((b) => batchKind(b) === "egg");
   if (eggBatches.length === 0) return Math.max(0, totalBirds(d));
   const activeEgg = eggBatches.filter(isBatchActive);
   const target = activeEgg.length > 0 ? activeEgg : eggBatches;
   const eggBirds = sum(target.map((b) => Math.max(0, batchBirds(d, b.id))));
-  return Math.max(0, eggBirds + (d.settings.looseBirds ?? 0));
+  return Math.max(0, eggBirds + (d.settings.looseBirds ?? 0) + (d.settings.openingBirds ?? 0));
 }
 
 export function batchBirds(d: FarmData, batchId: string): number {
@@ -51,19 +52,24 @@ export function brokenOn(d: FarmData, date: string): number {
   return sum(d.daily.filter((e) => e.date === date).map((e) => e.brokenEggs));
 }
 
-/** Good eggs collected (minus broken and home use) minus eggs sold and farm eggs set in incubator */
+/** Opening eggs plus good eggs collected (minus broken and home use) minus eggs sold and farm eggs set in incubator */
 export function eggStock(d: FarmData): number {
   const farmIncubatorEggs = sum(d.hatches.filter((h) => !h.externalEggs).map((h) => h.eggsSet));
   return (
+    (d.settings.openingEggs ?? 0) +
     sum(d.daily.map((e) => e.eggs - e.brokenEggs - (e.homeEggs ?? 0))) -
     sum(d.sales.filter((s) => s.item === "eggs").map((s) => s.qty)) -
     farmIncubatorEggs
   );
 }
 
-/** Feed bought minus feed used, in kg */
+/** Opening feed plus feed bought minus feed used, in kg */
 export function feedStock(d: FarmData): number {
-  return sum(d.feedPurchases.map((p) => p.qtyKg)) - sum(d.daily.map((e) => e.feedUsedKg));
+  return (
+    (d.settings.openingFeedKg ?? 0) +
+    sum(d.feedPurchases.map((p) => p.qtyKg)) -
+    sum(d.daily.map((e) => e.feedUsedKg))
+  );
 }
 
 /** Unpaid part of all sales minus payments received later */
@@ -154,6 +160,67 @@ export function accountingSummary(d: FarmData, ym?: string) {
     sum(batches.map((x) => x.purchaseCost ?? 0)) +
     sum(extraExpenses.map((x) => x.amount));
   return { revenue, expenses, profit: revenue - expenses };
+}
+
+function isBankMode(note?: string): boolean {
+  const text = (note ?? "").trim();
+  return (
+    text.startsWith("बँक") ||
+    text.startsWith("ऑनलाइन-UPI") ||
+    text.startsWith("UPI")
+  );
+}
+
+/**
+ * Available Cash and Bank/UPI balances (Opening + Receipts - Payments ± Self-Transfers).
+ * Kept strictly separate from Net Profit (Sales - Expenses).
+ */
+export function availableBalance(d: FarmData) {
+  const openingCash = d.settings.openingCash ?? 0;
+  const openingBank = d.settings.openingBank ?? 0;
+  let cash = openingCash;
+  let bank = openingBank;
+
+  for (const s of d.sales) {
+    if (isBankMode(s.note)) bank += s.paid;
+    else cash += s.paid;
+  }
+  for (const p of d.payments) {
+    if (isBankMode(p.note)) bank += p.amount;
+    else cash += p.amount;
+  }
+  for (const fp of d.feedPurchases) {
+    cash -= fp.paid ?? fp.total;
+  }
+  for (const ex of d.expenses ?? []) {
+    if (isBankMode(ex.note)) bank -= ex.paid;
+    else cash -= ex.paid;
+  }
+  for (const sp of d.supplierPayments ?? []) {
+    if (isBankMode(sp.note)) bank -= sp.amount;
+    else cash -= sp.amount;
+  }
+  for (const b of d.batches) {
+    cash -= b.purchaseCost ?? 0;
+  }
+  for (const tr of d.transfers ?? []) {
+    if (tr.direction === "cash_to_bank") {
+      cash -= tr.amount;
+      bank += tr.amount;
+    } else {
+      bank -= tr.amount;
+      cash += tr.amount;
+    }
+  }
+
+  return {
+    openingCash,
+    openingBank,
+    openingTotal: openingCash + openingBank,
+    cashBalance: Math.round(cash * 100) / 100,
+    bankBalance: Math.round(bank * 100) / 100,
+    totalAvailable: Math.round((cash + bank) * 100) / 100,
+  };
 }
 
 export function salesOn(d: FarmData, date: string): number {

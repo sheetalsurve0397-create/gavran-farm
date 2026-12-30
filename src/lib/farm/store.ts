@@ -5,12 +5,15 @@ import { demoFarm } from "./demo";
 import { todayStr } from "./dates";
 import type {
   Batch,
+  CorrectionAction,
+  CorrectionLogEntry,
   Customer,
   Expense,
   FarmTask,
   Hatch,
   DailyEntry,
   FeedPurchase,
+  MoneyTransfer,
   Payment,
   Sale,
   Settings,
@@ -125,6 +128,8 @@ function normalize(raw: unknown): FarmData {
     hatches: Array.isArray(r.hatches) ? r.hatches : [],
     workers: Array.isArray(r.workers) ? r.workers : [],
     workerEntries: Array.isArray(r.workerEntries) ? r.workerEntries : [],
+    transfers: Array.isArray(r.transfers) ? r.transfers : [],
+    correctionLog: Array.isArray(r.correctionLog) ? r.correctionLog : [],
   };
 }
 
@@ -228,7 +233,39 @@ function patchList<T extends { id: string }>(xs: T[], id: string, patch: Patch<T
   return xs.map((x) => (x.id === id ? { ...x, ...patch } : x));
 }
 
+function appendCorrection(
+  d: FarmData,
+  originalEntryId: string,
+  entryType: string,
+  action: CorrectionAction,
+  reason?: string,
+): CorrectionLogEntry[] {
+  const cleanReason =
+    reason?.trim() || (action === "delete" ? "नोंद काढली / रद्द केली" : "नोंद संपादित / दुरुस्त केली");
+  const entry: CorrectionLogEntry = {
+    id: uid(),
+    date: todayStr(),
+    originalEntryId,
+    entryType,
+    action,
+    reason: cleanReason,
+  };
+  return [entry, ...(d.correctionLog ?? [])].slice(0, 200);
+}
+
 export const farm = {
+  logCorrection(
+    originalEntryId: string,
+    entryType: string,
+    action: CorrectionAction,
+    reason?: string,
+  ) {
+    const d = read();
+    commit({
+      ...d,
+      correctionLog: appendCorrection(d, originalEntryId, entryType, action, reason),
+    });
+  },
   switchFarm(id: string) {
     const meta = readFarmsMeta();
     if (!meta.farms.some((f) => f.id === id)) return;
@@ -303,49 +340,81 @@ export const farm = {
     const d = read();
     commit({ ...d, daily: [...d.daily, { ...e, id: uid() }] });
   },
-  updateDaily(id: string, p: Patch<DailyEntry>) {
+  updateDaily(id: string, p: Patch<DailyEntry>, reason?: string) {
     const d = read();
-    commit({ ...d, daily: patchList(d.daily, id, p) });
+    commit({
+      ...d,
+      daily: patchList(d.daily, id, p),
+      correctionLog: appendCorrection(d, id, "रोजची नोंद", "edit", reason),
+    });
   },
-  deleteDaily(id: string) {
+  deleteDaily(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, daily: d.daily.filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      daily: d.daily.filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "रोजची नोंद", "delete", reason),
+    });
   },
   addFeedPurchase(p: Without<FeedPurchase>) {
     const d = read();
     commit({ ...d, feedPurchases: [...d.feedPurchases, { ...p, id: uid() }] });
   },
-  updateFeedPurchase(id: string, p: Patch<FeedPurchase>) {
+  updateFeedPurchase(id: string, p: Patch<FeedPurchase>, reason?: string) {
     const d = read();
-    commit({ ...d, feedPurchases: patchList(d.feedPurchases, id, p) });
+    commit({
+      ...d,
+      feedPurchases: patchList(d.feedPurchases, id, p),
+      correctionLog: appendCorrection(d, id, "खाद्य खरेदी", "edit", reason),
+    });
   },
-  deleteFeedPurchase(id: string) {
+  deleteFeedPurchase(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, feedPurchases: d.feedPurchases.filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      feedPurchases: d.feedPurchases.filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "खाद्य खरेदी", "delete", reason),
+    });
   },
   addExpense(e: Without<Expense>) {
     const d = read();
     commit({ ...d, expenses: [...(d.expenses ?? []), { ...e, id: uid() }] });
   },
-  updateExpense(id: string, p: Patch<Expense>) {
+  updateExpense(id: string, p: Patch<Expense>, reason?: string) {
     const d = read();
-    commit({ ...d, expenses: patchList(d.expenses ?? [], id, p) });
+    commit({
+      ...d,
+      expenses: patchList(d.expenses ?? [], id, p),
+      correctionLog: appendCorrection(d, id, "खरेदी / खर्च", "edit", reason),
+    });
   },
-  deleteExpense(id: string) {
+  deleteExpense(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, expenses: (d.expenses ?? []).filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      expenses: (d.expenses ?? []).filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "खरेदी / खर्च", "delete", reason),
+    });
   },
   addSupplierPayment(sp: Without<SupplierPayment>) {
     const d = read();
     commit({ ...d, supplierPayments: [...(d.supplierPayments ?? []), { ...sp, id: uid() }] });
   },
-  updateSupplierPayment(id: string, p: Patch<SupplierPayment>) {
+  updateSupplierPayment(id: string, p: Patch<SupplierPayment>, reason?: string) {
     const d = read();
-    commit({ ...d, supplierPayments: patchList(d.supplierPayments ?? [], id, p) });
+    commit({
+      ...d,
+      supplierPayments: patchList(d.supplierPayments ?? [], id, p),
+      correctionLog: appendCorrection(d, id, "पुरवठादार पेमेंट", "edit", reason),
+    });
   },
-  deleteSupplierPayment(id: string) {
+  deleteSupplierPayment(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, supplierPayments: (d.supplierPayments ?? []).filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      supplierPayments: (d.supplierPayments ?? []).filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "पुरवठादार पेमेंट", "delete", reason),
+    });
   },
   addTask(t: Without<FarmTask>) {
     const d = read();
@@ -390,25 +459,41 @@ export const farm = {
     const d = read();
     commit({ ...d, sales: [...d.sales, { ...s, id: uid() }] });
   },
-  updateSale(id: string, p: Patch<Sale>) {
+  updateSale(id: string, p: Patch<Sale>, reason?: string) {
     const d = read();
-    commit({ ...d, sales: patchList(d.sales, id, p) });
+    commit({
+      ...d,
+      sales: patchList(d.sales, id, p),
+      correctionLog: appendCorrection(d, id, "विक्री", "edit", reason),
+    });
   },
-  deleteSale(id: string) {
+  deleteSale(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, sales: d.sales.filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      sales: d.sales.filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "विक्री", "delete", reason),
+    });
   },
   addPayment(p: Without<Payment>) {
     const d = read();
     commit({ ...d, payments: [...d.payments, { ...p, id: uid() }] });
   },
-  updatePayment(id: string, p: Patch<Payment>) {
+  updatePayment(id: string, p: Patch<Payment>, reason?: string) {
     const d = read();
-    commit({ ...d, payments: patchList(d.payments, id, p) });
+    commit({
+      ...d,
+      payments: patchList(d.payments, id, p),
+      correctionLog: appendCorrection(d, id, "उधारी जमा", "edit", reason),
+    });
   },
-  deletePayment(id: string) {
+  deletePayment(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, payments: d.payments.filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      payments: d.payments.filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "उधारी जमा", "delete", reason),
+    });
   },
   addVaccine(v: Without<VaccineDose>) {
     const d = read();
@@ -434,13 +519,41 @@ export const farm = {
     const d = read();
     commit({ ...d, hatches: [...d.hatches, { ...h, id: uid() }] });
   },
-  updateHatch(id: string, p: Patch<Hatch>) {
+  updateHatch(id: string, p: Patch<Hatch>, reason?: string) {
     const d = read();
-    commit({ ...d, hatches: patchList(d.hatches, id, p) });
+    commit({
+      ...d,
+      hatches: patchList(d.hatches, id, p),
+      correctionLog: appendCorrection(d, id, "उबवणी / हॅचरी", "edit", reason),
+    });
   },
-  deleteHatch(id: string) {
+  deleteHatch(id: string, reason?: string) {
     const d = read();
-    commit({ ...d, hatches: d.hatches.filter((x) => x.id !== id) });
+    commit({
+      ...d,
+      hatches: d.hatches.filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "उबवणी / हॅचरी", "delete", reason),
+    });
+  },
+  addTransfer(t: Without<MoneyTransfer>) {
+    const d = read();
+    commit({ ...d, transfers: [...(d.transfers ?? []), { ...t, id: uid() }] });
+  },
+  updateTransfer(id: string, p: Patch<MoneyTransfer>, reason?: string) {
+    const d = read();
+    commit({
+      ...d,
+      transfers: patchList(d.transfers ?? [], id, p),
+      correctionLog: appendCorrection(d, id, "पैसे हस्तांतरण", "edit", reason),
+    });
+  },
+  deleteTransfer(id: string, reason?: string) {
+    const d = read();
+    commit({
+      ...d,
+      transfers: (d.transfers ?? []).filter((x) => x.id !== id),
+      correctionLog: appendCorrection(d, id, "पैसे हस्तांतरण", "delete", reason),
+    });
   },
   addWorker(w: Without<Worker>): string {
     const d = read();

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Banknote,
   Bird,
   Calendar,
@@ -2022,6 +2023,73 @@ function HatchForm() {
   );
 }
 
+/** Self-transfer between Cash and Bank/UPI (changes available balances without changing profit). */
+function TransferForm() {
+  const d = useFarm();
+  const { preset } = useForms();
+  const ex = preset.editId ? (d.transfers ?? []).find((x) => x.id === preset.editId) : undefined;
+  const [date, setDate] = useState(ex?.date ?? todayStr());
+  const [direction, setDirection] = useState<"cash_to_bank" | "bank_to_cash">(
+    ex?.direction ?? "cash_to_bank",
+  );
+  const [amount, setAmount] = useState(str(ex?.amount));
+  const [note, setNote] = useState(ex?.note ?? "");
+
+  return (
+    <Shell
+      title={ex ? "पैसे हस्तांतरण संपादित करा" : "स्वतःचे पैसे हस्तांतरण"}
+      desc="रोख व बँक/UPI मधील स्वतःचे पैसे हस्तांतरण. यामुळे नफा बदलत नाही, फक्त उपलब्ध शिल्लक अद्ययावत होते."
+      {...(ex ? { submitLabel: UPDATE_LABEL } : {})}
+      onSubmit={() => {
+        const amt = n(amount);
+        if (amt <= 0) {
+          toast.error("हस्तांतरण रक्कम भरा");
+          return false;
+        }
+        const rec = { date, direction, amount: amt, note: note.trim() };
+        if (ex) farm.updateTransfer(ex.id, rec);
+        else farm.addTransfer(rec);
+        toast.success(ex ? "हस्तांतरण अपडेट झाले" : "हस्तांतरण नोंद जतन झाली");
+        return true;
+      }}
+    >
+      <QuickDateField value={date} onChange={setDate} />
+      <Field label="कोठून कोठे?">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setDirection("cash_to_bank")}
+            className={cn(
+              "h-11 rounded-xl border px-2 text-xs font-bold transition-colors",
+              direction === "cash_to_bank"
+                ? "border-gold bg-gold text-gold-foreground"
+                : "bg-background text-muted-foreground",
+            )}
+          >
+            रोख → बँक / UPI
+          </button>
+          <button
+            type="button"
+            onClick={() => setDirection("bank_to_cash")}
+            className={cn(
+              "h-11 rounded-xl border px-2 text-xs font-bold transition-colors",
+              direction === "bank_to_cash"
+                ? "border-gold bg-gold text-gold-foreground"
+                : "bg-background text-muted-foreground",
+            )}
+          >
+            बँक / UPI → रोख
+          </button>
+        </div>
+      </Field>
+      <Field label="रक्कम (₹)">
+        <NumInput value={amount} onChange={setAmount} autoFocus />
+      </Field>
+      <OptionalNoteField value={note} onChange={setNote} placeholder="उदा. बँकेत जमा केले / ATM मधून काढले" />
+    </Shell>
+  );
+}
+
 const FORMS: Record<FormKind, () => ReactNode> = {
   weight: WeightForm,
   loose: BirdEventForm,
@@ -2039,6 +2107,7 @@ const FORMS: Record<FormKind, () => ReactNode> = {
   owner: OwnerForm,
   cash: CashBankForm,
   hatch: HatchForm,
+  transfer: TransferForm,
 };
 
 type EntryCardItem = {
@@ -2101,6 +2170,12 @@ const ALL_ENTRY_CARDS: EntryCardItem[] = [
     label: "हॅचरी नोंद",
     icon: FlaskConical,
     tone: "bg-tint-amber text-tint-amber-ink",
+  },
+  {
+    kind: "transfer",
+    label: "स्वतःचे पैसे हस्तांतरण",
+    icon: ArrowLeftRight,
+    tone: "bg-tint-sky text-tint-sky-ink",
   },
 ];
 

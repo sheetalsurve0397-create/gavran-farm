@@ -28,13 +28,63 @@ export type UserPlanTier = "free" | "monthly" | "annual";
 export type ProPlanType = "monthly" | "annual";
 export type PurchaseKind = "monthly" | "annual" | "ebook";
 
+export const YEARLY_SAVINGS = PURCHASES.monthly.price * 12 - PURCHASES.yearly.price;
+export const YEARLY_BEST_VALUE_BADGE = `सर्वाधिक लोकप्रिय (Save ₹${YEARLY_SAVINGS})`;
+export const FREE_EBOOK_BONUS_LABEL = "मोफत पोल्ट्री गाईड ई-बुक (Free E-Book)";
+
 export const FREE_PLAN = {
   id: "free" as const,
   price: 0,
-  name: "मोफत बेसिक प्लॅन",
-  subtitle: "कायम मोफत · छोट्या फार्मसाठी",
+  name: "Free बेसिक प्लॅन",
+  subtitle: "कायम चालू / Free Forever",
   badge: "सध्याचा प्लॅन",
+  features: [
+    "रोजची नोंद (अंडी, खाद्य, मृत्यू)",
+    "साधा डॅशबोर्ड व 7 दिवसांचा चार्ट",
+    "मागील नोंदी फक्त पाहता येतात (Read-Only)",
+  ],
+  locked: [
+    "पैशांचा हिशोब (उधारी व पुरवठादार खाते)",
+    "बॅच, वय व वजन ट्रॅकिंग",
+    "आरोग्य / लसीकरण व हॅचरी",
+    "CSV / JSON डेटा बॅकअप",
+  ],
 } as const;
+
+export const MONTHLY_PLAN_META = {
+  id: "monthly" as const,
+  price: PURCHASES.monthly.price,
+  name: "मासिक PRO",
+  periodLabel: `₹${PURCHASES.monthly.price}/महिना`,
+  subtitle: "30 दिवस वैधता · एका मोबाईलसाठी",
+  features: [
+    "सर्व फार्म ट्रॅकिंग मॉड्यूल्स अनलॉक",
+    "अमर्यादित बॅचेस, वय व वजन ट्रॅकिंग",
+    "पूर्ण हिशोब (उधारी / खर्च / नफा-तोटा)",
+    "आरोग्य, लसीकरण आठवणी व हॅचरी",
+    "CSV / JSON आणि क्लाउड डेटा बॅकअप",
+  ],
+} as const;
+
+export const YEARLY_PLAN_META = {
+  id: "annual" as const,
+  price: PURCHASES.yearly.price,
+  name: "वार्षिक PRO",
+  periodLabel: `₹${PURCHASES.yearly.price}/वर्ष`,
+  subtitle: "365 दिवस वैधता · एका मोबाईलसाठी",
+  badge: YEARLY_BEST_VALUE_BADGE,
+  bonus: FREE_EBOOK_BONUS_LABEL,
+  features: [
+    "सर्व PRO सुविधा 365 दिवसांसाठी अनलॉक",
+    "अमर्यादित बॅचेस, वय व वजन ट्रॅकिंग",
+    "पूर्ण हिशोब, FCR व PDF रिपोर्ट्स",
+    "आरोग्य, लसीकरण आठवणी व हॅचरी",
+    "CSV / JSON आणि क्लाउड डेटा बॅकअप",
+  ],
+} as const;
+
+export const PRO_VIEW_ONLY_BANNER =
+  "हा भाग PRO मध्ये आहे. पूर्ण हिशोब व रिपोर्ट्ससाठी PRO प्लॅन घ्या";
 
 export type ProFeatureKey =
   | "credits"
@@ -48,6 +98,7 @@ export type ProFeatureKey =
   | "cloudBackup"
   | "pdfExport"
   | "csvExport"
+  | "jsonBackup"
   | "weights"
   | "vaccines"
   | "meatTab"
@@ -59,7 +110,8 @@ export type ProFeatureKey =
   | "supplierPaymentForm"
   | "vaccineForm"
   | "weightForm"
-  | "hatchForm";
+  | "hatchForm"
+  | "transferForm";
 
 export const PRO_FEATURE_META: Record<ProFeatureKey, { title: string; desc: string }> = {
   credits: {
@@ -103,8 +155,12 @@ export const PRO_FEATURE_META: Record<ProFeatureKey, { title: string; desc: stri
     desc: "व्यावसायिक मासिक हिशोब PDF तयार करून डाउनलोड किंवा शेअर करणे PRO मध्ये उपलब्ध आहे.",
   },
   csvExport: {
-    title: "CSV / Excel एक्सपोर्ट",
-    desc: "सर्व महिन्याच्या नोंदी Excel / CSV फाईलमध्ये डाउनलोड करण्याची सोय PRO मध्ये उपलब्ध आहे.",
+    title: "CSV / JSON डेटा बॅकअप",
+    desc: "सर्व महिन्याच्या नोंदी CSV आणि JSON फाईलमध्ये बॅकअप किंवा पुनर्संचयित (Restore) करण्यासाठी PRO प्लॅन घ्या.",
+  },
+  jsonBackup: {
+    title: "CSV / JSON डेटा बॅकअप",
+    desc: "पूर्ण फार्मचा JSON बॅकअप डाउनलोड व Restore करण्यासाठी PRO प्लॅन घ्या.",
   },
   weights: {
     title: "पक्षी वजन व FCR ट्रॅकिंग",
@@ -154,6 +210,10 @@ export const PRO_FEATURE_META: Record<ProFeatureKey, { title: string; desc: stri
     title: "हॅचरी नोंद भरा",
     desc: "इनक्युबेटर अंडी व पिल्ले नोंदी करण्यासाठी PRO घ्या.",
   },
+  transferForm: {
+    title: "स्वतःचे पैसे हस्तांतरण",
+    desc: "रोख व बँक/UPI मधील स्वतःचे पैसे हस्तांतरण नोंदवण्यासाठी PRO घ्या.",
+  },
 };
 
 export type PlanComparisonRow = {
@@ -161,25 +221,115 @@ export type PlanComparisonRow = {
   label: string;
   free: boolean | string;
   pro: boolean | string;
+  monthly?: boolean | string;
+  yearly?: boolean | string;
 };
 
 export const PLAN_COMPARISON: PlanComparisonRow[] = [
-  { category: "दैनिक नोंदी", label: "रोजची अंडी, खाद्य वापर व मृत पक्षी नोंद", free: true, pro: true },
-  { category: "दैनिक नोंदी", label: "खाद्य खरेदी, रोख विक्री व खर्च नोंद", free: true, pro: true },
-  { category: "दैनिक नोंदी", label: "आजची कामे व साध्या आठवणी", free: true, pro: true },
-  { category: "दैनिक नोंदी", label: "7 दिवसांचा अंडी उत्पादन चार्ट", free: true, pro: true },
-  { category: "हिशोब व उधारी", label: "साधा विक्री, खर्च व नफा सारांश", free: true, pro: true },
-  { category: "हिशोब व उधारी", label: "ग्राहक उधारी खातेवही व WhatsApp बिल", free: false, pro: true },
-  { category: "हिशोब व उधारी", label: "पुरवठादार देणी व पेमेंट ट्रॅकिंग", free: false, pro: true },
-  { category: "हिशोब व उधारी", label: "मासिक नफा-तोटा, FCR अहवाल व इतिहास", free: false, pro: true },
-  { category: "हिशोब व उधारी", label: "PDF आणि CSV / Excel रिपोर्ट डाउनलोड", free: false, pro: true },
-  { category: "फार्म व्यवस्थापन", label: "अनेक बॅचेस, वजन व मृत्यू कारण विश्लेषण", free: false, pro: true },
-  { category: "फार्म व्यवस्थापन", label: "लसीकरण वेळापत्रक व आठवणी", free: false, pro: true },
-  { category: "फार्म व्यवस्थापन", label: "मांस विभाग व हॅचरी / इनक्युबेटर ट्रॅकर", free: false, pro: true },
-  { category: "फार्म व्यवस्थापन", label: "कामगार हजेरी व मल्टी-फार्म व्यवस्थापन", free: false, pro: true },
-  { category: "डेटा सुरक्षा", label: "ऑफलाइन लोकल डेटा व JSON बॅकअप", free: true, pro: true },
-  { category: "डेटा सुरक्षा", label: "स्वयंचलित क्लाउड बॅकअप (मोबाईलवर सुरक्षित)", free: false, pro: true },
-  { category: "बोनस", label: "मराठी पोल्ट्री गाईड ई-बुक (वार्षिक प्लॅनसोबत)", free: false, pro: "वार्षिकसह मोफत" },
+  {
+    category: "दैनिक नोंदी",
+    label: "रोजची नोंद (अंडी, खाद्य, मृत्यू)",
+    free: true,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "दैनिक नोंदी",
+    label: "साधा डॅशबोर्ड व 7 दिवसांचा अंडी चार्ट",
+    free: true,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "दैनिक नोंदी",
+    label: "मागील नोंदी पाहणे (Read-Only)",
+    free: true,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "हिशोब व उधारी",
+    label: "पैशांचा हिशोब (उधारी व पुरवठादार खाते)",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "हिशोब व उधारी",
+    label: "मासिक नफा-तोटा, FCR अहवाल व इतिहास",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "हिशोब व उधारी",
+    label: "मासिक हिशोब PDF रिपोर्ट डाउनलोड",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "फार्म व्यवस्थापन",
+    label: "बॅच, वय व वजन ट्रॅकिंग (अमर्यादित बॅचेस)",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "फार्म व्यवस्थापन",
+    label: "आरोग्य / लसीकरण वेळापत्रक व आठवणी",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "फार्म व्यवस्थापन",
+    label: "उबवणी व हॅचरी (इनक्युबेटर ट्रॅकर)",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "फार्म व्यवस्थापन",
+    label: "कामगार हजेरी व मल्टी-फार्म व्यवस्थापन",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "डेटा सुरक्षा",
+    label: "CSV / JSON डेटा बॅकअप व Restore",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "डेटा सुरक्षा",
+    label: "स्वयंचलित क्लाउड बॅकअप (मोबाईलवर सुरक्षित)",
+    free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "बोनस",
+    label: "मोफत पोल्ट्री गाईड ई-बुक (Free E-Book)",
+    free: false,
+    pro: "वार्षिकसह मोफत",
+    monthly: false,
+    yearly: "मोफत समाविष्ट",
+  },
 ];
 
 export const FORM_PRO_FEATURE: Partial<Record<string, ProFeatureKey>> = {
@@ -190,6 +340,7 @@ export const FORM_PRO_FEATURE: Partial<Record<string, ProFeatureKey>> = {
   vaccine: "vaccineForm",
   weight: "weightForm",
   hatch: "hatchForm",
+  transfer: "transferForm",
 };
 
 export function isFormProOnly(kind: string): boolean {

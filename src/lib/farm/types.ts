@@ -130,7 +130,27 @@ export type VaccineDose = {
   note: string;
 };
 
-export type FarmType = "मिश्र फार्म" | "अंडी फार्म" | "मांस फार्म";
+export type FarmType =
+  | "मिश्रित कुक्कुटपालन"
+  | "अंडी उत्पादन"
+  | "ब्रॉयलर"
+  | "मिश्र फार्म"
+  | "अंडी फार्म"
+  | "मांस फार्म";
+
+export const FARM_TYPE_OPTIONS: { value: FarmType; label: string }[] = [
+  { value: "मिश्रित कुक्कुटपालन", label: "मिश्रित कुक्कुटपालन" },
+  { value: "अंडी उत्पादन", label: "अंडी उत्पादन" },
+  { value: "ब्रॉयलर", label: "ब्रॉयलर" },
+];
+
+export function displayFarmType(ft?: FarmType): string {
+  if (!ft) return "मिश्रित कुक्कुटपालन";
+  if (ft === "मिश्र फार्म") return "मिश्रित कुक्कुटपालन";
+  if (ft === "अंडी फार्म") return "अंडी उत्पादन";
+  if (ft === "मांस फार्म") return "ब्रॉयलर";
+  return ft;
+}
 
 export type Settings = {
   farmName: string;
@@ -144,6 +164,36 @@ export type Settings = {
   /** Default sale rates used to prefill new sales */
   defaultEggRate?: number;
   defaultBirdRate?: number;
+  /** Opening stock & money balances used as baseline */
+  openingBirds?: number;
+  openingEggs?: number;
+  openingFeedKg?: number;
+  openingCash?: number;
+  openingBank?: number;
+};
+
+export type TransferDirection = "cash_to_bank" | "bank_to_cash";
+
+export type MoneyTransfer = {
+  id: string;
+  date: string;
+  direction: TransferDirection;
+  amount: number;
+  note: string;
+};
+
+export type CorrectionAction = "edit" | "delete";
+
+export type CorrectionLogEntry = {
+  id: string;
+  /** ISO date YYYY-MM-DD when the correction/cancellation happened */
+  date: string;
+  /** Short ID or full ID of the original record */
+  originalEntryId: string;
+  /** Category label (e.g., रोजची नोंद, विक्री, खर्च) */
+  entryType: string;
+  action: CorrectionAction;
+  reason: string;
 };
 
 export type WorkerSalaryMode = "monthly" | "daily";
@@ -186,6 +236,8 @@ export type FarmData = {
   hatches: Hatch[];
   workers?: Worker[];
   workerEntries?: WorkerEntry[];
+  transfers?: MoneyTransfer[];
+  correctionLog?: CorrectionLogEntry[];
 };
 
 /** One incubator run: eggs set on a date and how many chicks hatched. */
@@ -226,6 +278,8 @@ export function emptyFarmData(): FarmData {
     hatches: [],
     workers: [],
     workerEntries: [],
+    transfers: [],
+    correctionLog: [],
   };
 }
 

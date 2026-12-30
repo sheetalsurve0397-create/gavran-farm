@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Crown,
   ExternalLink,
+  Lock,
   MessageCircle,
   ShieldCheck,
   Smartphone,
@@ -22,7 +23,14 @@ import { Button } from "@/components/ui/button";
 import { UserGuide } from "@/components/site/user-guide";
 import { formatDate } from "@/lib/farm/dates";
 import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
-import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES, type PurchaseKind } from "@/lib/plans";
+import {
+  FREE_EBOOK_BUTTON_LABEL,
+  FREE_PLAN,
+  MONTHLY_PLAN_META,
+  PURCHASES,
+  YEARLY_PLAN_META,
+  type PurchaseKind,
+} from "@/lib/plans";
 import {
   applyEbookAccess,
   applyVerifiedProStatus,
@@ -125,20 +133,23 @@ function Plans() {
     price: string;
     duration: string;
     annual: boolean;
+    features: readonly string[];
   }[] = [
     {
       kind: "monthly",
-      name: "मासिक PRO",
-      price: `₹${PURCHASES.monthly.price}/महिना`,
-      duration: "30 दिवस वैधता · एका मोबाईलसाठी",
+      name: MONTHLY_PLAN_META.name,
+      price: MONTHLY_PLAN_META.periodLabel,
+      duration: MONTHLY_PLAN_META.subtitle,
       annual: false,
+      features: MONTHLY_PLAN_META.features,
     },
     {
       kind: "annual",
-      name: "वार्षिक PRO",
-      price: `₹${PURCHASES.yearly.price}/वर्ष`,
-      duration: "365 दिवस वैधता · एका मोबाईलसाठी",
+      name: YEARLY_PLAN_META.name,
+      price: YEARLY_PLAN_META.periodLabel,
+      duration: YEARLY_PLAN_META.subtitle,
       annual: true,
+      features: YEARLY_PLAN_META.features,
     },
   ];
 
@@ -246,21 +257,21 @@ function Plans() {
           <p className="mt-2 text-3xl font-extrabold text-foreground">₹{FREE_PLAN.price}</p>
           <p className="mt-1 text-xs text-muted-foreground">{FREE_PLAN.subtitle}</p>
           <ul className="mt-3 grid flex-1 gap-1.5 text-xs text-foreground">
-            <li className="flex items-center gap-1.5">
-              <Check className="size-3.5 shrink-0 text-success" />
-              <span>रोजची अंडी, खाद्य व खर्च नोंद</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Check className="size-3.5 shrink-0 text-success" />
-              <span>7 दिवसांचा अंडी चार्ट व साधी कामे</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Check className="size-3.5 shrink-0 text-success" />
-              <span>ऑफलाइन लोकल डेटा व JSON बॅकअप</span>
-            </li>
+            {FREE_PLAN.features.map((item) => (
+              <li key={item} className="flex items-start gap-1.5">
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+                <span>{item}</span>
+              </li>
+            ))}
+            {FREE_PLAN.locked.map((item) => (
+              <li key={item} className="flex items-start gap-1.5 text-muted-foreground">
+                <Lock className="mt-0.5 size-3.5 shrink-0" />
+                <span>{item}</span>
+              </li>
+            ))}
           </ul>
           <Button type="button" variant="outline" disabled className="mt-4 w-full font-bold">
-            {activePlan === "free" ? "सध्या सुरू आहे" : "बेसिक प्लॅन (₹0)"}
+            {activePlan === "free" ? "सध्या सुरू आहे" : `${FREE_PLAN.name} (₹${FREE_PLAN.price})`}
           </Button>
         </article>
 
@@ -271,7 +282,7 @@ function Plans() {
               key={p.name}
               className={`flex flex-col rounded-2xl border p-5 shadow-card ${p.annual ? "border-2 border-gold bg-pine text-pine-foreground" : "border-card-line bg-card"}`}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className={`text-lg font-bold ${p.annual ? "text-gold" : "text-primary"}`}>
                   {p.name}
                 </h2>
@@ -280,8 +291,8 @@ function Plans() {
                     सध्याचा प्लॅन
                   </span>
                 ) : p.annual ? (
-                  <span className="rounded-md bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
-                    सर्वोत्तम बचत
+                  <span className="rounded-md bg-gold px-2 py-0.5 text-[10px] font-extrabold text-gold-foreground">
+                    {YEARLY_PLAN_META.badge}
                   </span>
                 ) : null}
               </div>
@@ -291,23 +302,23 @@ function Plans() {
               >
                 {p.duration}
               </p>
+              {p.annual ? (
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-gold/40 bg-gold/15 px-3 py-1.5 text-xs font-bold text-gold">
+                  <BookOpen className="size-3.5 shrink-0" />
+                  <span>{YEARLY_PLAN_META.bonus}</span>
+                </div>
+              ) : null}
               <ul
                 className={`mt-3 grid flex-1 gap-1.5 text-xs ${p.annual ? "text-pine-foreground/90" : "text-foreground"}`}
               >
-                <li className="flex items-center gap-1.5">
-                  <Check className={`size-3.5 shrink-0 ${p.annual ? "text-gold" : "text-success"}`} />
-                  <span>सर्व उधारी, देणी, FCR व बॅचेस अनलॉक</span>
-                </li>
-                <li className="flex items-center gap-1.5">
-                  <Check className={`size-3.5 shrink-0 ${p.annual ? "text-gold" : "text-success"}`} />
-                  <span>PDF / CSV रिपोर्ट व ऑटो क्लाउड बॅकअप</span>
-                </li>
-                {p.annual ? (
-                  <li className="flex items-center gap-1.5 font-bold text-gold">
-                    <Check className="size-3.5 shrink-0" />
-                    <span>मोफत मराठी ई-बुक समाविष्ट</span>
+                {p.features.map((item) => (
+                  <li key={item} className="flex items-start gap-1.5">
+                    <Check
+                      className={`mt-0.5 size-3.5 shrink-0 ${p.annual ? "text-gold" : "text-success"}`}
+                    />
+                    <span>{item}</span>
                   </li>
-                ) : null}
+                ))}
               </ul>
               <Button
                 type="button"

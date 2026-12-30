@@ -106,6 +106,7 @@ export default defineConfig({
         "react/jsx-dev-runtime",
         "@tanstack/react-router",
         "@tanstack/react-query",
+        "@radix-ui/react-accordion",
         "@radix-ui/react-alert-dialog",
         "@radix-ui/react-dialog",
         "@radix-ui/react-slot",

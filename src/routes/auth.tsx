@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useT } from "@/lib/i18n";
+import { useT, useTranslationReady } from "@/lib/i18n";
 import { ensureDefaultFreePlan } from "@/lib/pro";
 
 import { buildPageHead } from "@/lib/seo";
@@ -44,6 +44,7 @@ const GOOGLE_G = (
 );
 
 function AuthPage() {
+  useTranslationReady();
   const t = useT();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");

@@ -17,6 +17,7 @@ import { farm, useFarm } from "@/lib/farm/store";
 import type { VaccineDose } from "@/lib/farm/types";
 import { cn } from "@/lib/utils";
 import { useForms } from "./forms-context";
+import { useUpgradePrompt } from "./upgrade-prompt";
 
 const STATUS: Record<VaccineStatus, { label: string; cls: string }> = {
   done: { label: "दिली", cls: "bg-tint-green text-tint-green-ink" },
@@ -31,14 +32,17 @@ export function VaccineRow({
   today,
   showBatch = false,
   allowDelete = false,
+  guardPro = false,
 }: {
   v: VaccineDose;
   today: string;
   showBatch?: boolean;
   allowDelete?: boolean;
+  guardPro?: boolean;
 }) {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const status = today ? vaccineStatus(v, today) : "later";
   const s = STATUS[status];
@@ -71,6 +75,10 @@ export function VaccineRow({
           type="button"
           aria-label={v.doneDate ? "पुन्हा बाकी करा" : "लस दिली"}
           onClick={() => {
+            if (guardPro && !unlocked) {
+              openUpgradePrompt("batches");
+              return;
+            }
             farm.setVaccineDone(v.id, v.doneDate ? "" : today);
             if (!v.doneDate) toast.success(`${v.name} - दिली म्हणून नोंद`);
           }}
@@ -87,7 +95,13 @@ export function VaccineRow({
           <button
             type="button"
             aria-label="संपादित करा"
-            onClick={() => open("vaccine", { editId: v.id })}
+            onClick={() => {
+              if (guardPro && !unlocked) {
+                openUpgradePrompt("batches");
+                return;
+              }
+              open("vaccine", { editId: v.id });
+            }}
             className="grid size-9 place-items-center rounded-xl bg-secondary text-secondary-foreground hover:bg-accent"
           >
             <Pencil className="size-4" />
@@ -99,7 +113,13 @@ export function VaccineRow({
               type="button"
               aria-label="आठवण काढा"
               title="काढा"
-              onClick={() => setConfirmOpen(true)}
+              onClick={() => {
+                if (guardPro && !unlocked) {
+                  openUpgradePrompt("batches");
+                  return;
+                }
+                setConfirmOpen(true);
+              }}
               className="grid size-9 place-items-center rounded-xl text-destructive/80 hover:bg-tint-rose hover:text-destructive"
             >
               <Trash2 className="size-4" />

@@ -5,6 +5,7 @@ import {
   CheckCheck,
   Egg,
   Layers,
+  Lock,
   Pencil,
   Plus,
   RotateCcw,
@@ -45,6 +46,7 @@ import { useToday } from "@/lib/farm/use-today";
 import { tr, useLang } from "@/lib/i18n";
 import { useForms } from "./forms-context";
 import { EmptyNote, SectionHeader, StatCard, VetDisclaimer } from "./ui-bits";
+import { useUpgradePrompt } from "./upgrade-prompt";
 import { VaccineRow } from "./vaccine-list";
 
 function BatchCard({ batch: b }: { batch: Batch }) {
@@ -53,10 +55,18 @@ function BatchCard({ batch: b }: { batch: Batch }) {
   const lang = useLang();
   const t = (text: string) => tr(text, lang);
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const [healthOpen, setHealthOpen] = useState(false);
   const [confirmDeleteBatch, setConfirmDeleteBatch] = useState(false);
   const [weightIndexToDelete, setWeightIndexToDelete] = useState<number | null>(null);
   const [vaccineToDelete, setVaccineToDelete] = useState<{ id: string; name: string } | null>(null);
+  const guardBatch = (fn: () => void) => {
+    if (!unlocked) {
+      openUpgradePrompt("batches");
+      return;
+    }
+    fn();
+  };
   const stats = batchSummary(d, b.id);
   const active = isBatchActive(b);
   const meat = batchKind(b) === "meat";
@@ -134,8 +144,12 @@ function BatchCard({ batch: b }: { batch: Batch }) {
           {t("नोंद भरा")}
         </Button>
         {meat ? (
-          <Button size="sm" variant="soft" onClick={() => open("weight", { batchId: b.id })}>
-            <Scale />
+          <Button
+            size="sm"
+            variant="soft"
+            onClick={() => guardBatch(() => open("weight", { batchId: b.id }))}
+          >
+            {unlocked ? <Scale /> : <Lock className="size-3.5" />}
             {t("वजन")}
           </Button>
         ) : null}
@@ -168,16 +182,22 @@ function BatchCard({ batch: b }: { batch: Batch }) {
               {t("पुढील तारीख")}: {formatDate(next.dueDate)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" variant="soft" onClick={() => open("vaccine", { editId: next.id })}>
-                <Pencil />
+              <Button
+                size="sm"
+                variant="soft"
+                onClick={() => guardBatch(() => open("vaccine", { editId: next.id }))}
+              >
+                {unlocked ? <Pencil /> : <Lock className="size-3.5" />}
                 {t("बदला")}
               </Button>
               <Button
                 size="sm"
                 variant="soft"
-                onClick={() => farm.setVaccineDone(next.id, today || todayStr())}
+                onClick={() =>
+                  guardBatch(() => farm.setVaccineDone(next.id, today || todayStr()))
+                }
               >
-                <Check />
+                {unlocked ? <Check /> : <Lock className="size-3.5" />}
                 {t("पूर्ण")}
               </Button>
               <Button
@@ -185,7 +205,9 @@ function BatchCard({ batch: b }: { batch: Batch }) {
                 variant="ghost"
                 aria-label={t("काढा")}
                 className="text-destructive hover:bg-tint-rose hover:text-destructive"
-                onClick={() => setVaccineToDelete({ id: next.id, name: next.name })}
+                onClick={() =>
+                  guardBatch(() => setVaccineToDelete({ id: next.id, name: next.name }))
+                }
               >
                 <Trash2 />
                 {t("काढा")}
@@ -199,16 +221,16 @@ function BatchCard({ batch: b }: { batch: Batch }) {
           <div className="mt-3">
             <ul className="divide-y">
               {vaccines.map((v) => (
-                <VaccineRow key={v.id} v={v} today={today} allowDelete />
+                <VaccineRow key={v.id} v={v} today={today} allowDelete guardPro />
               ))}
             </ul>
             <Button
               size="sm"
               variant="soft"
               className="mt-2"
-              onClick={() => open("vaccine", { batchId: b.id })}
+              onClick={() => guardBatch(() => open("vaccine", { batchId: b.id }))}
             >
-              <Plus />
+              {unlocked ? <Plus /> : <Lock className="size-3.5" />}
               {t("लस आठवण जोडा")}
             </Button>
           </div>
@@ -250,9 +272,11 @@ function BatchCard({ batch: b }: { batch: Batch }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => open("weight", { batchId: b.id, editId: String(index) })}
+                      onClick={() =>
+                        guardBatch(() => open("weight", { batchId: b.id, editId: String(index) }))
+                      }
                     >
-                      <Pencil />
+                      {unlocked ? <Pencil /> : <Lock className="size-3.5" />}
                       {t("संपादित करा")}
                     </Button>
                     <Button
@@ -260,7 +284,7 @@ function BatchCard({ batch: b }: { batch: Batch }) {
                       variant="ghost"
                       aria-label={t("काढा")}
                       className="size-8 text-destructive/80 hover:bg-tint-rose hover:text-destructive"
-                      onClick={() => setWeightIndexToDelete(index)}
+                      onClick={() => guardBatch(() => setWeightIndexToDelete(index))}
                     >
                       <Trash2 className="size-4" />
                     </Button>
@@ -276,23 +300,31 @@ function BatchCard({ batch: b }: { batch: Batch }) {
           {t("बॅच व्यवस्थापन व इतर कामे")}
         </summary>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="soft" onClick={() => open("batch", { editId: b.id })}>
-            <Pencil />
+          <Button
+            size="sm"
+            variant="soft"
+            onClick={() => guardBatch(() => open("batch", { editId: b.id }))}
+          >
+            {unlocked ? <Pencil /> : <Lock className="size-3.5" />}
             {t("संपादित करा")}
           </Button>
           <Button
             size="sm"
             variant="soft"
-            onClick={() => farm.updateBatch(b.id, { status: active ? "completed" : "active" })}
+            onClick={() =>
+              guardBatch(() =>
+                farm.updateBatch(b.id, { status: active ? "completed" : "active" }),
+              )
+            }
           >
-            {active ? <CheckCheck /> : <RotateCcw />}
+            {unlocked ? active ? <CheckCheck /> : <RotateCcw /> : <Lock className="size-3.5" />}
             {t(active ? "बॅच पूर्ण करा" : "बॅच पुन्हा सुरू करा")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             className="text-destructive hover:bg-tint-rose hover:text-destructive"
-            onClick={() => setConfirmDeleteBatch(true)}
+            onClick={() => guardBatch(() => setConfirmDeleteBatch(true))}
           >
             <Trash2 />
             {t("बॅच काढा")}
@@ -392,6 +424,7 @@ function BatchCard({ batch: b }: { batch: Batch }) {
 export function Batches() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const lang = useLang();
   const t = (text: string) => tr(text, lang);
   const [filter, setFilter] = useState<"active" | "completed" | "all">("active");
@@ -402,8 +435,17 @@ export function Batches() {
       <SectionHeader
         title={t("माझ्या बॅचेस")}
         right={
-          <Button size="sm" onClick={() => open("batch")}>
-            <Plus />
+          <Button
+            size="sm"
+            onClick={() => {
+              if (!unlocked) {
+                openUpgradePrompt("batches");
+                return;
+              }
+              open("batch");
+            }}
+          >
+            {unlocked ? <Plus /> : <Lock className="size-3.5" />}
             {t("नवीन बॅच")}
           </Button>
         }
@@ -429,8 +471,19 @@ export function Batches() {
             icon={Bird}
             tint="lilac"
           />
-          <Button size="sm" variant="ghost" className="mt-1 w-full" onClick={() => open("loose")}>
-            <Pencil />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mt-1 w-full"
+            onClick={() => {
+              if (!unlocked) {
+                openUpgradePrompt("batches");
+                return;
+              }
+              open("loose");
+            }}
+          >
+            {unlocked ? <Pencil /> : <Lock className="size-3.5" />}
             {t("बदला")}
           </Button>
         </div>

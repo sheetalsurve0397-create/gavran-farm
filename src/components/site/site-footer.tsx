@@ -7,18 +7,36 @@ import { UserGuide } from "./user-guide";
 export function SiteFooter() {
   const t = useT();
   return (
-    <footer className="mx-auto mt-2 w-full max-w-2xl px-3 pb-24 sm:px-5 md:max-w-5xl md:px-6 md:pb-8 lg:px-8">
-      <div className="grid gap-3 rounded-3xl border border-card-line bg-card p-4 text-center shadow-card">
-        <div className="font-brand text-lg font-extrabold">
-          <span className="text-primary">GavRan</span> <span className="text-gold">Farm</span> <span className="text-primary">Team</span>
+    <footer className="mx-auto mt-1 w-full max-w-2xl px-3 pb-20 sm:px-5 md:max-w-5xl md:px-6 md:pb-4 lg:px-8">
+      <div className="grid gap-1.5 border-t border-card-line/80 pt-3 text-center text-[11px] leading-snug text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span className="font-brand text-xs font-extrabold">
+            <span className="text-primary">GavRan</span> <span className="text-gold-deep">Farm</span>{" "}
+            <span className="text-primary">Team</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3 shrink-0" />
+            मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा
+          </span>
+          <a
+            href="mailto:support@gavranfarm.in"
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            <Mail className="size-3 shrink-0" />
+            support@gavranfarm.in
+          </a>
+          <a
+            href="https://gavranfarm.in"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            <Globe className="size-3 shrink-0" />
+            gavranfarm.in
+          </a>
         </div>
-        <div className="grid gap-1.5 text-xs text-muted-foreground">
-          <span className="inline-flex items-center justify-center gap-1"><MapPin className="size-3.5 shrink-0" />मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा</span>
-          <a href="mailto:support@gavranfarm.in" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Mail className="size-3.5" />support@gavranfarm.in</a>
-          <a href="https://gavranfarm.in" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Globe className="size-3.5" />gavranfarm.in</a>
-        </div>
-        <nav aria-label="मुख्य विभाग" className="border-t pt-3">
-          <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-semibold text-primary">
+        <nav aria-label="मुख्य विभाग">
+          <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-semibold text-primary">
             {SITELINK_NAV.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="hover:underline">
@@ -32,26 +50,33 @@ export function SiteFooter() {
           </ul>
         </nav>
         <nav aria-label="धोरणे">
-          <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <ul className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[10.5px] text-muted-foreground">
             <li>
-              <Link to="/privacy" className="hover:text-primary hover:underline">गोपनीयता धोरण</Link>
+              <Link to="/privacy" className="hover:text-primary hover:underline">
+                गोपनीयता धोरण
+              </Link>
             </li>
             <li aria-hidden="true">·</li>
             <li>
-              <Link to="/terms" className="hover:text-primary hover:underline">अटी व शर्ती</Link>
+              <Link to="/terms" className="hover:text-primary hover:underline">
+                अटी व शर्ती
+              </Link>
             </li>
             <li aria-hidden="true">·</li>
             <li>
-              <Link to="/refund" className="hover:text-primary hover:underline">परतावा धोरण</Link>
+              <Link to="/refund" className="hover:text-primary hover:underline">
+                परतावा धोरण
+              </Link>
             </li>
             <li aria-hidden="true">·</li>
             <li>
               <Link
                 to="/auth"
                 onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/owner")}
-                className="inline-flex items-center gap-1 opacity-60 hover:text-primary hover:opacity-100"
+                className="inline-flex items-center gap-1 opacity-70 hover:text-primary hover:opacity-100"
               >
-                <LogIn className="size-3" />{t("Admin", "Admin")}
+                <LogIn className="size-2.5" />
+                {t("Admin", "Admin")}
               </Link>
             </li>
           </ul>

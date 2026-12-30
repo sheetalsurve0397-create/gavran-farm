@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HandCoins, Plus, Receipt, Wheat } from "lucide-react";
+import { HandCoins, Lock, Plus, Receipt, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { RowActions } from "@/components/farm/row-actions";
-import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { pendingPayable, supplierLedgers } from "@/lib/farm/calc";
@@ -27,25 +28,24 @@ export const Route = createFileRoute("/suppliers")({
 function SuppliersPage() {
   const d = useFarm();
   const { open } = useForms();
-  const { unlocked } = useUpgradePrompt();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
+  const guardSupplier = (fn: () => void) => {
+    if (!unlocked) {
+      openUpgradePrompt("suppliers");
+      return;
+    }
+    fn();
+  };
 
   const payable = pendingPayable(d);
   const suppliers = supplierLedgers(d);
   const expenses = [...(d.expenses ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   const payments = [...(d.supplierPayments ?? [])].sort((a, b) => b.date.localeCompare(a.date));
 
-  if (!unlocked) {
-    return (
-      <div className="grid gap-5">
-        <PageTitle title="पुरवठादार देणी" sub="खाद्य, औषध व इतर खर्चाचे देणे बाकी" />
-        <ProLockCard feature="suppliers" />
-      </div>
-    );
-  }
-
   return (
     <div className="grid gap-5">
       <PageTitle title="पुरवठादार देणी" sub="खाद्य, औषध व इतर खर्चाचे देणे बाकी" />
+      {!unlocked ? <ProViewOnlyBanner feature="suppliers" /> : null}
 
       <section className="relative overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-card">
         <div className="corner-blob bg-primary-foreground/10" />
@@ -59,9 +59,10 @@ function SuppliersPage() {
         <div className="relative mt-4 grid grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={() => open("supplierPayment")}
-            className="flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
+            onClick={() => guardSupplier(() => open("supplierPayment"))}
+            className="relative flex flex-col items-center gap-1 rounded-2xl bg-primary-foreground/10 py-2.5 text-xs font-semibold"
           >
+            {!unlocked ? <Lock className="absolute right-2 top-2 size-3 text-gold" /> : null}
             <HandCoins className="size-5" />
             देणे जमा
           </button>
@@ -88,8 +89,12 @@ function SuppliersPage() {
         <SectionHeader
           title="पुरवठादार खाती"
           right={
-            <Button size="sm" variant="soft" onClick={() => open("supplierPayment")}>
-              <Plus />
+            <Button
+              size="sm"
+              variant="soft"
+              onClick={() => guardSupplier(() => open("supplierPayment"))}
+            >
+              {unlocked ? <Plus /> : <Lock className="size-3.5" />}
               रक्कम द्या
             </Button>
           }
@@ -122,8 +127,11 @@ function SuppliersPage() {
                     <Button
                       size="sm"
                       variant="soft"
-                      onClick={() => open("supplierPayment", { supplier: s.supplier })}
+                      onClick={() =>
+                        guardSupplier(() => open("supplierPayment", { supplier: s.supplier }))
+                      }
                     >
+                      {!unlocked ? <Lock className="size-3.5" /> : null}
                       रक्कम द्या
                     </Button>
                   ) : null}
@@ -165,7 +173,7 @@ function SuppliersPage() {
                 </div>
                 <RowActions
                   onEdit={() => open("expense", { editId: e.id })}
-                  onDelete={() => farm.deleteExpense(e.id)}
+                  onDelete={(reason) => farm.deleteExpense(e.id, reason)}
                 />
               </li>
             ))}
@@ -189,8 +197,8 @@ function SuppliersPage() {
                   </div>
                 </div>
                 <RowActions
-                  onEdit={() => open("supplierPayment", { editId: sp.id })}
-                  onDelete={() => farm.deleteSupplierPayment(sp.id)}
+                  onEdit={() => guardSupplier(() => open("supplierPayment", { editId: sp.id }))}
+                  onDelete={(reason) => guardSupplier(() => farm.deleteSupplierPayment(sp.id, reason))}
                 />
               </li>
             ))}

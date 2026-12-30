@@ -18,7 +18,8 @@ export type FormKind =
   | "weight"
   | "loose"
   | "cash"
-  | "hatch";
+  | "hatch"
+  | "transfer";
 
 /** editId opens the form pre-filled to update that record instead of adding a new one */
 export type FormPreset = {

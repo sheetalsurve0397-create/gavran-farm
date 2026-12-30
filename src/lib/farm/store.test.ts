@@ -191,4 +191,37 @@ describe("batch lifecycle preserves records", () => {
     expect(farm.snapshot().batches).toHaveLength(0);
     expect(farm.snapshot().vaccines).toHaveLength(0);
   });
+
+  it("logs correction history on edit/delete with custom reason and manages transfers and CSV export", async () => {
+    const { buildFarmCsv } = await import("./csv");
+    farm.switchFarm("default");
+    farm.addTransfer({
+      date: "2026-12-21",
+      direction: "cash_to_bank",
+      amount: 1200,
+      note: "बँक भरणा",
+    });
+    const transfer = farm.snapshot().transfers?.[0];
+    if (!transfer) throw new Error("Missing transfer");
+    farm.updateTransfer(transfer.id, { amount: 1500 }, "रक्कम दुरुस्त केली");
+    expect(farm.snapshot().transfers?.[0]).toMatchObject({ amount: 1500 });
+
+    farm.deleteTransfer(transfer.id, "दुबार नोंद रद्द");
+    expect(farm.snapshot().transfers).toHaveLength(0);
+
+    const log = farm.snapshot().correctionLog ?? [];
+    expect(log.some((entry) => entry.action === "delete" && entry.reason === "दुबार नोंद रद्द")).toBe(
+      true,
+    );
+    expect(
+      log.some((entry) => entry.action === "edit" && entry.reason === "रक्कम दुरुस्त केली"),
+    ).toBe(true);
+
+    const csv = buildFarmCsv(farm.snapshot());
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("विभाग,तारीख,नोंद क्र.");
+    expect(csv).toContain("दुरुस्ती इतिहास");
+    expect(csv).toContain("दुबार नोंद रद्द");
+  });
 });
+

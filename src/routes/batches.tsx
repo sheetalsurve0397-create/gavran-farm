@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Batches } from "@/components/farm/batches";
-import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle } from "@/components/farm/ui-bits";
-
 import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/batches")({
@@ -21,7 +21,8 @@ function BatchesPage() {
   return (
     <div className="grid gap-5">
       <PageTitle title="बॅचेस" sub="प्रत्येक बॅचचे पक्षी, वय, वजन आणि लसीकरण" />
-      {unlocked ? <Batches /> : <ProLockCard feature="batches" />}
+      {!unlocked ? <ProViewOnlyBanner feature="batches" /> : null}
+      <Batches />
     </div>
   );
 }

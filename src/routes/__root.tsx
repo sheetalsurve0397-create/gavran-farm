@@ -24,6 +24,7 @@ import { UpgradePromptProvider } from "@/components/farm/upgrade-prompt";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { startDomTranslation, useLang } from "@/lib/i18n";
+import { applyTheme, THEME_INIT_SCRIPT, useTheme } from "@/lib/theme";
 import { startCloudSync } from "@/lib/farm/cloud-sync";
 import { ROOT_JSON_LD, SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -97,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "मातीचा सुगंध, तंत्रज्ञानाची साथ · गावरान पिल्ली व उत्पादने, मराठी कुक्कुटपालन ई-बुक (₹99) आणि स्मार्ट पोल्ट्री फार्म ट्रॅकर ॲप (मोफत बेसिक ₹0 व PRO प्लॅन्स). GavRan Farm Smart Tracker for poultry farmers.",
       },
       { name: "author", content: SITE_NAME },
-      { name: "theme-color", content: "#133B2E" },
+      { name: "theme-color", content: "#0A2F2B" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
@@ -150,9 +151,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="mr">
+    <html lang="mr" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ROOT_JSON_LD) }}
@@ -170,9 +172,13 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const lang = useLang();
+  const theme = useTheme();
   useEffect(() => {
     setupServiceWorker();
   }, []);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
   useLayoutEffect(() => {
     let stopTranslation: (() => void) | undefined;
     const onReady = () => {

@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  ArrowLeftRight,
   Bird,
   CheckSquare,
   Egg,
   FlaskConical,
   HandCoins,
+  History,
   Lock,
   Receipt,
   Scale,
@@ -30,9 +32,8 @@ import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
 import { SALE_ITEM_LABELS } from "@/lib/farm/types";
 import { isFormProOnly } from "@/lib/plans";
-import { cn } from "@/lib/utils";
-
 import { buildPageHead } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/entry")({
   head: () =>
@@ -45,54 +46,108 @@ export const Route = createFileRoute("/entry")({
   component: EntryPage,
 });
 
-const TILES: { kind: FormKind; label: string; sub: string; icon: typeof Egg; tint: Tint }[] = [
+type ActionCard = {
+  kind: FormKind;
+  label: string;
+  sub: string;
+  icon: typeof Egg;
+  tint: Tint;
+};
+
+const DAILY_CARDS: ActionCard[] = [
   {
     kind: "daily",
     label: "रोजची नोंद",
-    sub: "रोजची अंडी, खाद्य वापर, मृत पक्षी",
+    sub: "अंडी, खाद्य वापर व मृत पक्षी",
     icon: Egg,
     tint: "amber",
   },
-  { kind: "feed", label: "खाद्य खरेदी", sub: "खाद्य साठ्यात जमा", icon: Wheat, tint: "sky" },
+  {
+    kind: "batch",
+    label: "नवीन पक्षी आले",
+    sub: "नवीन बॅच किंवा पक्षी आवक नोंद",
+    icon: Bird,
+    tint: "green",
+  },
   {
     kind: "sale",
-    label: "विक्री",
+    label: "विक्री नोंदवा",
     sub: "अंडी, पक्षी, खत विक्री व उधारी",
     icon: ShoppingCart,
     tint: "green",
   },
-  { kind: "expense", label: "खर्च", sub: "औषध, वीज, मजुरी व इतर खर्च", icon: Receipt, tint: "rose" },
   {
-    kind: "payment",
-    label: "जमा रक्कम",
-    sub: "ग्राहकाकडून उधारी वसुली",
-    icon: HandCoins,
-    tint: "lilac",
-  },
-  { kind: "batch", label: "नवीन बॅच", sub: "नवीन पक्षी आणले", icon: Bird, tint: "green" },
-  { kind: "customer", label: "नवीन ग्राहक", sub: "नाव, मोबाईल, गाव", icon: UserPlus, tint: "sky" },
-  { kind: "vaccine", label: "लसीकरण आठवण", sub: "लस / औषधाची तारीख", icon: Syringe, tint: "rose" },
-  { kind: "task", label: "काम जोडा", sub: "आजचे काम किंवा आठवण", icon: CheckSquare, tint: "amber" },
-  {
-    kind: "supplierPayment",
-    label: "पुरवठादार पेमेंट",
-    sub: "बाकी देणी जमा करा",
-    icon: Wallet,
-    tint: "lilac",
+    kind: "expense",
+    label: "खरेदी / खर्च",
+    sub: "खाद्य खरेदी, औषध, वीज व मजुरी",
+    icon: Receipt,
+    tint: "rose",
   },
   {
     kind: "weight",
-    label: "वजन नोंद",
+    label: "बॅच, वय व वजन",
     sub: "बॅचचे सरासरी वजन (ग्रॅम)",
     icon: Scale,
     tint: "sky",
   },
   {
+    kind: "vaccine",
+    label: "आरोग्य / लसीकरण",
+    sub: "लस व औषधाची तारीख / आठवण",
+    icon: Syringe,
+    tint: "rose",
+  },
+  {
     kind: "hatch",
-    label: "हॅचरी नोंद",
-    sub: "इनक्युबेटर अंडी व पिल्ले",
+    label: "उबवणी व हॅचरी",
+    sub: "इनक्युबेटर अंडी व निघालेली पिल्ले",
     icon: FlaskConical,
     tint: "green",
+  },
+  {
+    kind: "feed",
+    label: "खाद्य साठा खरेदी",
+    sub: "थेट खाद्य साठ्यात जमा करा",
+    icon: Wheat,
+    tint: "sky",
+  },
+  {
+    kind: "customer",
+    label: "नवीन ग्राहक",
+    sub: "नाव, मोबाईल व गाव खाते",
+    icon: UserPlus,
+    tint: "sky",
+  },
+  {
+    kind: "task",
+    label: "काम जोडा",
+    sub: "आजचे फार्म काम किंवा आठवण",
+    icon: CheckSquare,
+    tint: "amber",
+  },
+];
+
+const MONEY_PENDING_CARDS: ActionCard[] = [
+  {
+    kind: "payment",
+    label: "ग्राहकाकडून उधारी मिळाली",
+    sub: "ग्राहक खात्यातून येणे बाकी जमा",
+    icon: HandCoins,
+    tint: "lilac",
+  },
+  {
+    kind: "supplierPayment",
+    label: "पुरवठादाराचे बाकी पैसे दिले",
+    sub: "खाद्य / खर्चाची देणी जमा करा",
+    icon: Wallet,
+    tint: "amber",
+  },
+  {
+    kind: "transfer",
+    label: "स्वतःचे पैसे हस्तांतरण",
+    sub: "रोख ↔ बँक / UPI (नफा बदलत नाही)",
+    icon: ArrowLeftRight,
+    tint: "sky",
   },
 ];
 
@@ -102,10 +157,45 @@ type Item = {
   title: string;
   detail: string;
   edit: () => void;
-  remove: () => void;
+  remove: (reason?: string) => void;
   tint: Tint;
   icon: typeof Egg;
 };
+
+function EntryTile({ card, unlocked, onOpen }: { card: ActionCard; unlocked: boolean; onOpen: () => void }) {
+  const c = tintClasses(card.tint);
+  const locked = !unlocked && isFormProOnly(card.kind);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "relative overflow-hidden rounded-2xl border p-4 text-left shadow-card transition-transform active:scale-[0.98]",
+        locked ? "border-gold/55 bg-tint-amber/15" : "bg-card",
+      )}
+    >
+      <div className={cn("corner-blob opacity-60", c.bg)} />
+      {locked ? (
+        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-pine px-1.5 py-0.5 text-[10px] font-extrabold text-gold">
+          <Lock className="size-2.5" />
+          <span data-no-translate>PRO</span>
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          "relative grid size-10 place-items-center rounded-xl",
+          c.bg,
+          c.ink,
+          locked && "opacity-80",
+        )}
+      >
+        <card.icon className="size-5" />
+      </span>
+      <div className="relative mt-3 font-display text-base font-bold">{card.label}</div>
+      <div className="relative text-xs text-muted-foreground">{card.sub}</div>
+    </button>
+  );
+}
 
 function EntryPage() {
   const d = useFarm();
@@ -126,7 +216,7 @@ function EntryPage() {
           .filter(Boolean)
           .join(" · ") || "रोजची नोंद",
       edit: () => open("daily", { editId: e.id }),
-      remove: () => farm.deleteDaily(e.id),
+      remove: (reason?: string) => farm.deleteDaily(e.id, reason),
       tint: "amber" as Tint,
       icon: Egg,
     })),
@@ -136,7 +226,7 @@ function EntryPage() {
       title: `${SALE_ITEM_LABELS[s.item]} विक्री · ${fmtRupee(s.total)}`,
       detail: `${customerName(s.customerId)}${s.total - s.paid > 0 ? ` · उधारी ${fmtRupee(s.total - s.paid)}` : ""}`,
       edit: () => open("sale", { editId: s.id }),
-      remove: () => farm.deleteSale(s.id),
+      remove: (reason?: string) => farm.deleteSale(s.id, reason),
       tint: "green" as Tint,
       icon: ShoppingCart,
     })),
@@ -146,7 +236,7 @@ function EntryPage() {
       title: `खाद्य खरेदी · ${fmtKg(p.qtyKg)}`,
       detail: `${p.feedType} · ${fmtRupee(p.total)}`,
       edit: () => open("feed", { editId: p.id }),
-      remove: () => farm.deleteFeedPurchase(p.id),
+      remove: (reason?: string) => farm.deleteFeedPurchase(p.id, reason),
       tint: "sky" as Tint,
       icon: Wheat,
     })),
@@ -156,17 +246,17 @@ function EntryPage() {
       title: `खर्च · ${ex.title} · ${fmtRupee(ex.amount)}`,
       detail: `${ex.category}${ex.supplier ? ` · ${ex.supplier}` : ""}`,
       edit: () => open("expense", { editId: ex.id }),
-      remove: () => farm.deleteExpense(ex.id),
+      remove: (reason?: string) => farm.deleteExpense(ex.id, reason),
       tint: "rose" as Tint,
       icon: Receipt,
     })),
     ...d.payments.map((p) => ({
       id: p.id,
       date: p.date,
-      title: `जमा · ${fmtRupee(p.amount)}`,
+      title: `उधारी जमा · ${fmtRupee(p.amount)}`,
       detail: customerName(p.customerId),
       edit: () => open("payment", { editId: p.id }),
-      remove: () => farm.deletePayment(p.id),
+      remove: (reason?: string) => farm.deletePayment(p.id, reason),
       tint: "lilac" as Tint,
       icon: HandCoins,
     })),
@@ -176,9 +266,19 @@ function EntryPage() {
       title: `पुरवठादार पेमेंट · ${fmtRupee(sp.amount)}`,
       detail: sp.supplier,
       edit: () => open("supplierPayment", { editId: sp.id }),
-      remove: () => farm.deleteSupplierPayment(sp.id),
+      remove: (reason?: string) => farm.deleteSupplierPayment(sp.id, reason),
       tint: "lilac" as Tint,
       icon: Wallet,
+    })),
+    ...(d.transfers ?? []).map((tr) => ({
+      id: tr.id,
+      date: tr.date,
+      title: `स्वतःचे पैसे हस्तांतरण · ${fmtRupee(tr.amount)}`,
+      detail: tr.direction === "cash_to_bank" ? "रोख → बँक / UPI" : "बँक / UPI → रोख",
+      edit: () => open("transfer", { editId: tr.id }),
+      remove: (reason?: string) => farm.deleteTransfer(tr.id, reason),
+      tint: "sky" as Tint,
+      icon: ArrowLeftRight,
     })),
     ...d.hatches.map((h) => ({
       id: h.id,
@@ -186,7 +286,7 @@ function EntryPage() {
       title: `हॅचरी · ${fmtNum(h.hatched)}/${fmtNum(h.eggsSet)} पिल्ले`,
       detail: h.note || "इनक्युबेटर नोंद",
       edit: () => open("hatch", { editId: h.id }),
-      remove: () => farm.deleteHatch(h.id),
+      remove: (reason?: string) => farm.deleteHatch(h.id, reason),
       tint: "green" as Tint,
       icon: FlaskConical,
     })),
@@ -194,56 +294,55 @@ function EntryPage() {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 25);
 
+  const correctionLog = d.correctionLog ?? [];
+
   return (
     <div className="grid gap-5">
       <PageTitle
         title="नोंद भरा"
         sub={
           unlocked
-            ? "कोणती नोंद भरायची ते निवडा"
-            : "साध्या नोंदी मोफत आहेत · कुलूप असलेल्या नोंदी PRO प्लॅनमध्ये उपलब्ध आहेत"
+            ? "वर्गवारीनुसार योग्य कार्ड निवडा आणि झटपट नोंद करा"
+            : "साध्या दैनंदिन नोंदी मोफत आहेत · कुलूप असलेल्या प्रगत नोंदी PRO मध्ये आहेत"
         }
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {TILES.map((t) => {
-          const c = tintClasses(t.tint);
-          const locked = !unlocked && isFormProOnly(t.kind);
-          return (
-            <button
-              key={t.kind}
-              type="button"
-              onClick={() => open(t.kind)}
-              className={cn(
-                "relative overflow-hidden rounded-2xl border p-4 text-left shadow-card transition-transform active:scale-[0.98]",
-                locked ? "border-gold/55 bg-tint-amber/15" : "bg-card",
-              )}
-            >
-              <div className={cn("corner-blob opacity-60", c.bg)} />
-              {locked ? (
-                <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-pine px-1.5 py-0.5 text-[10px] font-extrabold text-gold">
-                  <Lock className="size-2.5" />
-                  <span data-no-translate>PRO</span>
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  "relative grid size-10 place-items-center rounded-xl",
-                  c.bg,
-                  c.ink,
-                  locked && "opacity-80",
-                )}
-              >
-                <t.icon className="size-5" />
-              </span>
-              <div className="relative mt-3 font-display text-base font-bold">{t.label}</div>
-              <div className="relative text-xs text-muted-foreground">{t.sub}</div>
-            </button>
-          );
-        })}
-      </div>
+
+      <section className="grid gap-3">
+        <SectionHeader
+          title="फार्मच्या प्रमुख नोंदी"
+          sub="रोजची नोंद, पक्षी आवक, विक्री, खर्च, बॅच, लसीकरण आणि हॅचरी"
+        />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {DAILY_CARDS.map((card) => (
+            <EntryTile
+              key={card.kind}
+              card={card}
+              unlocked={unlocked}
+              onOpen={() => open(card.kind)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-3">
+        <SectionHeader
+          title="पैशांचे बाकी व्यवहार"
+          sub="ग्राहक उधारी वसुली, पुरवठादार देणी आणि रोख ↔ बँक/UPI हस्तांतरण"
+        />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {MONEY_PENDING_CARDS.map((card) => (
+            <EntryTile
+              key={card.kind}
+              card={card}
+              unlocked={unlocked}
+              onOpen={() => open(card.kind)}
+            />
+          ))}
+        </div>
+      </section>
 
       <Panel>
-        <SectionHeader title="अलीकडील नोंदी" sub="चुकीची नोंद असल्यास संपादित करा" />
+        <SectionHeader title="अलीकडील नोंदी" sub="चुकीची नोंद असल्यास संपादित करा किंवा काढून टाका" />
         {items.length === 0 ? (
           <EmptyNote>अजून कोणतीही नोंद नाही. वरून पहिली नोंद भरा.</EmptyNote>
         ) : (
@@ -271,6 +370,62 @@ function EntryPage() {
               );
             })}
           </ul>
+        )}
+      </Panel>
+
+      <Panel>
+        <SectionHeader
+          title="दुरुस्ती इतिहास"
+          sub="संपादित केलेल्या किंवा रद्द केलेल्या नोंदींची नोंद (Edit / Cancellation Log)"
+          right={
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <History className="size-3.5" />
+              {fmtNum(correctionLog.length)}
+            </span>
+          }
+        />
+        {correctionLog.length === 0 ? (
+          <EmptyNote>अजून कोणतीही दुरुस्ती किंवा रद्द केलेली नोंद नाही.</EmptyNote>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border">
+            <table className="w-full min-w-[440px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b bg-muted/60 text-xs font-bold text-primary">
+                  <th className="px-3 py-2.5">तारीख</th>
+                  <th className="px-3 py-2.5">मूळ नोंद क्र.</th>
+                  <th className="px-3 py-2.5">बदल / कारण</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {correctionLog.slice(0, 50).map((log) => (
+                  <tr key={log.id} className="bg-card">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
+                      {formatDate(log.date)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-semibold text-foreground">
+                      {log.originalEntryId.slice(0, 12)}
+                      <span className="ml-1.5 font-sans font-normal text-muted-foreground">
+                        ({log.entryType})
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={cn(
+                          "mr-1.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold",
+                          log.action === "delete"
+                            ? "bg-tint-rose text-tint-rose-ink"
+                            : "bg-tint-amber text-tint-amber-ink",
+                        )}
+                      >
+                        {log.action === "delete" ? "रद्द" : "संपादन"}
+                      </span>
+                      <span className="text-foreground">{log.reason}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
     </div>

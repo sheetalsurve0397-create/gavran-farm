@@ -1,5 +1,19 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { translations } from "./translations";
+import { translationsExtra } from "./translations-extra";
+
+const DICT: Record<string, readonly [string, string]> = (() => {
+  const out: Record<string, readonly [string, string]> = { ...translations };
+  for (const [k, v] of Object.entries(translationsExtra)) {
+    const existing = out[k];
+    if (!existing) {
+      out[k] = v;
+    } else if (!existing[1]?.trim() && v[1]?.trim()) {
+      out[k] = [existing[0] || v[0], v[1]];
+    }
+  }
+  return out;
+})();
 
 /** Marathi by default, or Hindi / English. Saved on this device. */
 export type Lang = "mr" | "hi" | "en";
@@ -55,7 +69,7 @@ export function useLang(): Lang {
 /** Translate a Marathi interface string through the dictionary. */
 export function tr(mr: string, lang: Lang, en?: string, hi?: string): string {
   if (lang === "mr") return mr;
-  const row = translations[mr.trim()];
+  const row = DICT[mr.trim()];
   if (lang === "hi") return hi ?? (row?.[1] || undefined) ?? mr;
   return en ?? row?.[0] ?? mr;
 }
@@ -81,14 +95,135 @@ const lastText = new WeakMap<Node, string>();
 const attrOriginals = new WeakMap<Element, Record<string, string>>();
 const ATTRS = ["placeholder", "aria-label", "title"];
 
+const DYNAMIC_PATTERNS: Array<{
+  re: RegExp;
+  en: (...m: string[]) => string;
+  hi: (...m: string[]) => string;
+}> = [
+  {
+    re: /^Free बेसिक प्लॅन\s*\(₹(\d[\d,]*)\)$/,
+    en: (_, p) => `Free Basic Plan (₹${p})`,
+    hi: (_, p) => `Free बेसिक प्लान (₹${p})`,
+  },
+  {
+    re: /^मासिक PRO\s*\(₹(\d[\d,]*)\/महिना\)$/,
+    en: (_, p) => `Monthly PRO (₹${p}/month)`,
+    hi: (_, p) => `मासिक PRO (₹${p}/महीना)`,
+  },
+  {
+    re: /^वार्षिक PRO\s*\(₹(\d[\d,]*)\/वर्ष\)$/,
+    en: (_, p) => `Annual PRO (₹${p}/year)`,
+    hi: (_, p) => `वार्षिक PRO (₹${p}/वर्ष)`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*दिवस बाकी$/,
+    en: (_, n) => `${n} days left`,
+    hi: (_, n) => `${n} दिन शेष`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*दिवस$/,
+    en: (_, n) => `${n} days`,
+    hi: (_, n) => `${n} दिन`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*पक्षी$/,
+    en: (_, n) => `${n} birds`,
+    hi: (_, n) => `${n} पक्षी`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*अंडी$/,
+    en: (_, n) => `${n} eggs`,
+    hi: (_, n) => `${n} अंडे`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*ग्रॅम$/,
+    en: (_, n) => `${n} g`,
+    hi: (_, n) => `${n} ग्राम`,
+  },
+  {
+    re: /^बॅच:\s*(.+)$/,
+    en: (_, v) => `Batches: ${v}`,
+    hi: (_, v) => `बैच: ${v}`,
+  },
+  {
+    re: /^बॅचेस:\s*(.+)$/,
+    en: (_, v) => `Batches: ${v}`,
+    hi: (_, v) => `बैच: ${v}`,
+  },
+  {
+    re: /^सध्या उबवणीत:\s*(.+)$/,
+    en: (_, v) => `Incubating: ${v}`,
+    hi: (_, v) => `इनक्यूबेटर में: ${v}`,
+  },
+  {
+    re: /^निव्वळ नफा:\s*(.+)$/,
+    en: (_, v) => `Net profit: ${v}`,
+    hi: (_, v) => `शुद्ध लाभ: ${v}`,
+  },
+  {
+    re: /^खाद्य फक्त\s+(.+)\s+शिल्लक आहे\.?$/,
+    en: (_, v) => `Only ${v} feed remaining.`,
+    hi: (_, v) => `केवल ${v} चारा शेष है।`,
+  },
+  {
+    re: /^सरासरी\s+(\d+(?:\.\d+)?)%\s+उत्पादन$/,
+    en: (_, p) => `avg ${p}% lay rate`,
+    hi: (_, p) => `औसत ${p}% उत्पादन`,
+  },
+  {
+    re: /^(\d[\d,]*)\s*अंडी\s*·\s*सरासरी\s*(\d+(?:\.\d+)?)%\s*उत्पादन$/,
+    en: (_, n, p) => `${n} eggs · avg ${p}% lay rate`,
+    hi: (_, n, p) => `${n} अंडे · औसत ${p}% उत्पादन`,
+  },
+  {
+    re: /^मार्गदर्शक डेमो — 6 पायऱ्यांत ॲप वापरायला शिका$/,
+    en: () => "Guided Demo — learn the app in 6 steps",
+    hi: () => "गाइडेड डेमो — 6 चरणों में ऐप सीखें",
+  },
+];
+
+function lookupExact(key: string, lang: Lang): string | null {
+  const row = DICT[key];
+  if (row) {
+    const out = lang === "hi" ? row[1] || row[0] : row[0];
+    if (out) return out;
+  }
+  for (const pat of DYNAMIC_PATTERNS) {
+    const m = key.match(pat.re);
+    if (m) return lang === "hi" ? pat.hi(...m) : pat.en(...m);
+  }
+  return null;
+}
+
 function lookup(text: string, lang: Lang): string | null {
   const key = text.trim();
   if (!key) return null;
-  const row = translations[key];
-  if (!row) return null;
-  const out = lang === "hi" ? row[1] || row[0] : row[0];
-  if (!out) return null;
-  return text.replace(key, out);
+  const direct = lookupExact(key, lang);
+  if (direct) return text.replace(key, direct);
+
+  // Handle leading/trailing bullet separator (e.g. "· बदला", "· उशीर")
+  const leadBullet = key.match(/^(·\s*)(.+)$/);
+  if (leadBullet) {
+    const inner = lookupExact(leadBullet[2], lang);
+    if (inner) return text.replace(key, `${leadBullet[1]}${inner}`);
+  }
+
+  // Handle compound "A · B" phrases when each known part translates cleanly
+  if (key.includes(" · ")) {
+    const parts = key.split(" · ");
+    let changed = false;
+    const mapped = parts.map((p) => {
+      const trPart = lookupExact(p.trim(), lang);
+      if (trPart) {
+        changed = true;
+        return trPart;
+      }
+      return p;
+    });
+    if (changed) return text.replace(key, mapped.join(" · "));
+  }
+
+  return null;
 }
 
 function isUserField(n: Node): boolean {

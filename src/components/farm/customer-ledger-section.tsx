@@ -1,8 +1,9 @@
-import { ChevronDown, FileDown, MessageCircle, Pencil, Phone, Trash2 } from "lucide-react";
+import { ChevronDown, FileDown, Lock, MessageCircle, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, Panel, SectionHeader } from "@/components/farm/ui-bits";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,8 +26,16 @@ import { cn } from "@/lib/utils";
 export function CustomerLedgerSection() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [customerToDelete, setCustomerToDelete] = useState<{ id: string; name: string } | null>(null);
+  const guardCredit = (fn: () => void) => {
+    if (!unlocked) {
+      openUpgradePrompt("credits");
+      return;
+    }
+    fn();
+  };
   const customers = [...d.customers].sort(
     (a, b) => customerBalance(d, b.id) - customerBalance(d, a.id),
   );
@@ -50,8 +59,8 @@ export function CustomerLedgerSection() {
                   text: `${SALE_ITEM_LABELS[s.item]} ${fmtNum(s.qty)} ${SALE_ITEM_UNITS[s.item]} × ₹${fmtNum(s.rate)}`,
                   amount: s.total - s.paid,
                   sub: `एकूण ${fmtRupee(s.total)} · दिले ${fmtRupee(s.paid)}`,
-                  edit: () => open("sale", { editId: s.id }),
-                  remove: () => farm.deleteSale(s.id),
+                  edit: () => guardCredit(() => open("sale", { editId: s.id })),
+                  remove: (reason?: string) => guardCredit(() => farm.deleteSale(s.id, reason)),
                 })),
               ...d.payments
                 .filter((p) => p.customerId === c.id)
@@ -61,8 +70,8 @@ export function CustomerLedgerSection() {
                   text: "जमा रक्कम",
                   amount: -p.amount,
                   sub: p.note,
-                  edit: () => open("payment", { editId: p.id }),
-                  remove: () => farm.deletePayment(p.id),
+                  edit: () => guardCredit(() => open("payment", { editId: p.id })),
+                  remove: (reason?: string) => guardCredit(() => farm.deletePayment(p.id, reason)),
                 })),
             ].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -120,15 +129,25 @@ export function CustomerLedgerSection() {
                       </div>
                     </div>
                     <div className="mb-2 flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => open("payment", { customerId: c.id })}>
+                      <Button
+                        size="sm"
+                        onClick={() => guardCredit(() => open("payment", { customerId: c.id }))}
+                      >
+                        {!unlocked ? <Lock className="size-3.5" /> : null}
                         रक्कम जमा करा
                       </Button>
                       <Button
                         size="sm"
                         variant="soft"
-                        onClick={() => void customerBillPdf(d, c.id)}
+                        onClick={() => {
+                          if (!unlocked) {
+                            openUpgradePrompt("pdfExport");
+                            return;
+                          }
+                          void customerBillPdf(d, c.id);
+                        }}
                       >
-                        <FileDown />
+                        {unlocked ? <FileDown /> : <Lock className="size-3.5" />}
                         PDF डाउनलोड करा
                       </Button>
                       <Button
@@ -170,16 +189,18 @@ export function CustomerLedgerSection() {
                       <Button
                         size="sm"
                         variant="soft"
-                        onClick={() => open("customer", { editId: c.id })}
+                        onClick={() => guardCredit(() => open("customer", { editId: c.id }))}
                       >
-                        <Pencil />
+                        {unlocked ? <Pencil /> : <Lock className="size-3.5" />}
                         संपादित करा
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         className="text-destructive hover:bg-tint-rose hover:text-destructive"
-                        onClick={() => setCustomerToDelete({ id: c.id, name: c.name })}
+                        onClick={() =>
+                          guardCredit(() => setCustomerToDelete({ id: c.id, name: c.name }))
+                        }
                       >
                         <Trash2 />
                         काढा

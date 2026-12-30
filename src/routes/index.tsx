@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  Bird,
   Building2,
   CalendarClock,
   Check,
@@ -16,6 +18,7 @@ import {
   Receipt,
   ShoppingCart,
   Sparkles,
+  Stethoscope,
   Trash2,
   TrendingUp,
   Wallet,
@@ -25,6 +28,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
 import { EggChart } from "@/components/farm/egg-chart";
+import { FarmProfileCard } from "@/components/farm/farm-profile-card";
 import { useForms } from "@/components/farm/forms-context";
 import { PwaInstallButton } from "@/components/farm/pwa-install";
 import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
@@ -48,6 +52,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  accountingSummary,
+  availableBalance,
   eggPeriodSummary,
   eggStock,
   feedStock,
@@ -62,7 +68,7 @@ import {
 import { addDays, formatDate } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, setDemoMode, useDemoMode, useFarm, useFarms } from "@/lib/farm/store";
-import type { FarmType } from "@/lib/farm/types";
+import { displayFarmType, FARM_TYPE_OPTIONS } from "@/lib/farm/types";
 import { useToday } from "@/lib/farm/use-today";
 import { useLang } from "@/lib/i18n";
 import { FREE_PLAN } from "@/lib/plans";
@@ -89,8 +95,6 @@ const SPAN_OPTIONS: { id: PeriodSpan; label: string }[] = [
 
 const HOME_TABS = ["अंडी", "मांस", "हॅचरी"] as const;
 type HomeTab = (typeof HOME_TABS)[number];
-
-const FARM_TYPES: FarmType[] = ["मिश्र फार्म", "अंडी फार्म", "मांस फार्म"];
 
 function Home() {
   const [tab, setTab] = useState<HomeTab>("अंडी");
@@ -135,23 +139,25 @@ function Home() {
 
   const receivable = pendingCredit(d);
   const payable = pendingPayable(d);
+  const bal = availableBalance(d);
+  const overallAcc = accountingSummary(d);
   const spanLabel = span === "today" ? "आज" : span === "7d" ? "7 दिवस" : "महिना";
-  const farmTypeLabel = d.settings.farmType ?? "मिश्र फार्म";
+  const farmTypeLabel = displayFarmType(d.settings.farmType);
   const farmDisplayName = d.settings.farmName?.trim() || "माझा पोल्ट्री फार्म";
 
   return (
     <div className="grid gap-5">
-      {/* Main Hero Green Dashboard Card */}
-      <section className="relative overflow-hidden rounded-3xl border border-primary-deep bg-pine p-4 text-pine-foreground shadow-card animate-rise sm:p-6">
+      {/* Main Hero Deep Teal-Forest Dashboard Card */}
+      <section className="relative overflow-hidden rounded-3xl border border-hero-deep bg-hero p-4 text-hero-foreground shadow-card animate-rise sm:p-6">
         <img
           src={hensBannerImg}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full scale-105 object-cover object-center opacity-35 blur-[2px]"
+          className="pointer-events-none absolute inset-0 size-full scale-105 object-cover object-center opacity-30 blur-[2px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0D2920]/94 via-[#133B2E]/88 to-[#133B2E]/96"
+          className="pointer-events-none absolute inset-0 bg-banner-fade"
         />
 
         <div className="relative z-10 grid gap-4">
@@ -168,10 +174,15 @@ function Home() {
             {!unlocked ? (
               <Link
                 to="/plans"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gold/50 bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold transition-colors hover:bg-gold/25"
+                className="inline-flex flex-col items-end rounded-xl border border-gold/50 bg-gold/15 px-2.5 py-1 text-right text-gold transition-colors hover:bg-gold/25"
               >
-                <span>{FREE_PLAN.name} (₹{FREE_PLAN.price})</span>
-                <Crown className="size-3.5" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold">
+                  <span>{FREE_PLAN.name} (₹{FREE_PLAN.price})</span>
+                  <Crown className="size-3.5" />
+                </span>
+                <span className="text-[10px] font-medium text-pine-foreground/85">
+                  {FREE_PLAN.subtitle}
+                </span>
               </Link>
             ) : null}
           </div>
@@ -190,7 +201,7 @@ function Home() {
             <div
               role="group"
               aria-label="कालावधी निवडा"
-              className="inline-flex rounded-full border border-white/15 bg-[#0D2920]/80 p-0.5 text-xs font-bold"
+              className="inline-flex rounded-full border border-white/15 bg-hero-deep/80 p-0.5 text-xs font-bold"
             >
               {SPAN_OPTIONS.map((opt) => {
                 const lockedSpan = !unlocked && opt.id === "month";
@@ -224,7 +235,7 @@ function Home() {
           <div
             role="tablist"
             aria-label="फार्म विभाग"
-            className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#0D2920]/80 p-1"
+            className="grid grid-cols-3 gap-1.5 rounded-2xl bg-hero-deep/80 p-1"
           >
             {HOME_TABS.map((item) => {
               const lockedTab = !unlocked && (item === "मांस" || item === "हॅचरी");
@@ -426,7 +437,10 @@ function Home() {
         </Link>
       </div>
 
-      {/* One-Click Entry: 4 Icon Cards */}
+      {/* Farm Profile & Opening Balance Card */}
+      <FarmProfileCard />
+
+      {/* One-Click Entry: 8 Quick Action Cards */}
       <Panel>
         <SectionHeader
           title="एका क्लिकमध्ये नोंद"
@@ -444,7 +458,7 @@ function Home() {
           <button
             type="button"
             onClick={() => open("daily")}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-amber/40 active:scale-[0.98]"
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-amber/40 active:scale-[0.98]"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-tint-amber text-tint-amber-ink">
               <Egg className="size-5" />
@@ -457,7 +471,7 @@ function Home() {
           <button
             type="button"
             onClick={() => open("eggsFeed")}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-sky/40 active:scale-[0.98]"
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-sky/40 active:scale-[0.98]"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-tint-sky text-tint-sky-ink">
               <Wheat className="size-5" />
@@ -470,7 +484,7 @@ function Home() {
           <button
             type="button"
             onClick={() => open("sale")}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-green/40 active:scale-[0.98]"
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-green/40 active:scale-[0.98]"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-tint-green text-tint-green-ink">
               <ShoppingCart className="size-5" />
@@ -483,13 +497,89 @@ function Home() {
           <button
             type="button"
             onClick={() => open("expense")}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-transform hover:bg-tint-rose/40 active:scale-[0.98]"
+            className="flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-rose/40 active:scale-[0.98]"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-tint-rose text-tint-rose-ink">
               <Receipt className="size-5" />
             </span>
             <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
               खर्च
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("batch")}
+            className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-green/40 active:scale-[0.98]"
+          >
+            {!unlocked ? (
+              <Lock
+                aria-label="PRO सुविधा"
+                className="absolute right-1.5 top-1.5 size-3 text-gold-deep"
+              />
+            ) : null}
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-green text-tint-green-ink">
+              <Bird className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              पक्षी
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("vaccine")}
+            className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-rose/40 active:scale-[0.98]"
+          >
+            {!unlocked ? (
+              <Lock
+                aria-label="PRO सुविधा"
+                className="absolute right-1.5 top-1.5 size-3 text-gold-deep"
+              />
+            ) : null}
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-rose text-tint-rose-ink">
+              <Stethoscope className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              आरोग्य / लस
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("payment")}
+            className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-lilac/40 active:scale-[0.98]"
+          >
+            {!unlocked ? (
+              <Lock
+                aria-label="PRO सुविधा"
+                className="absolute right-1.5 top-1.5 size-3 text-gold-deep"
+              />
+            ) : null}
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-lilac text-tint-lilac-ink">
+              <HandCoins className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              उधारी वसुली
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => open("transfer")}
+            className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-card-line bg-background px-1.5 py-3 text-center transition-colors hover:bg-tint-sky/40 active:scale-[0.98]"
+          >
+            {!unlocked ? (
+              <Lock
+                aria-label="PRO सुविधा"
+                className="absolute right-1.5 top-1.5 size-3 text-gold-deep"
+              />
+            ) : null}
+            <span className="grid size-10 place-items-center rounded-xl bg-tint-sky text-tint-sky-ink">
+              <ArrowLeftRight className="size-5" />
+            </span>
+            <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+              रोख / बँक
             </span>
           </button>
         </div>
@@ -661,10 +751,38 @@ function Home() {
           right={
             <span className="inline-flex items-center gap-1 font-display text-xs font-bold text-primary tabular-nums sm:text-sm">
               <TrendingUp className="size-4" />
-              नफा: {fmtRupee(stats.profit)}
+              निव्वळ नफा: {fmtRupee(overallAcc.profit)}
             </span>
           }
         />
+        <Link
+          to="/accounts"
+          className="grid gap-2 rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:grid-cols-2"
+        >
+          <div className="rounded-xl bg-tint-green/60 px-3 py-2">
+            <div className="text-[11px] font-bold text-primary">
+              उपलब्ध पैसे (Cash + Bank/UPI)
+            </div>
+            <div className="font-display text-xl font-extrabold tabular-nums text-primary">
+              {fmtRupee(bal.totalAvailable)}
+            </div>
+          </div>
+          <div className="rounded-xl bg-tint-amber/45 px-3 py-2">
+            <div className="text-[11px] font-bold text-tint-amber-ink">
+              निव्वळ नफा (Sales - Expenses)
+            </div>
+            <div
+              className={`font-display text-xl font-extrabold tabular-nums ${
+                overallAcc.profit < 0 ? "text-destructive" : "text-foreground"
+              }`}
+            >
+              {fmtRupee(overallAcc.profit)}
+            </div>
+          </div>
+          <p className="text-[11px] leading-snug text-muted-foreground sm:col-span-2">
+            सुरुवातीची शिल्लक व उधारी/हस्तांतरणामुळे उपलब्ध पैसे बदलतात; निव्वळ नफा फक्त विक्री वजा खर्चावरून मोजला जातो.
+          </p>
+        </Link>
         <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
           <Link
             to="/accounts"
@@ -816,8 +934,8 @@ function Home() {
           <div className="grid gap-4">
             <div className="grid gap-2">
               <span className="text-xs font-bold text-muted-foreground">फार्मचा प्रकार</span>
-              <div className="grid grid-cols-3 gap-2">
-                {FARM_TYPES.map((ft) => (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {FARM_TYPE_OPTIONS.map((ft) => (
                   <button
                     key={ft}
                     type="button"
@@ -825,7 +943,7 @@ function Home() {
                       farm.updateSettings({ farmType: ft });
                       toast.success(`${ft} निवडले`);
                     }}
-                    className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition-colors ${
+                    className={`rounded-xl border px-2.5 py-2.5 text-xs font-bold transition-colors ${
                       farmTypeLabel === ft
                         ? "border-pine bg-pine text-pine-foreground"
                         : "bg-background text-foreground hover:bg-muted"

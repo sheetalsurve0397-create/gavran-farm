@@ -511,3 +511,82 @@ describe("expenses, supplier payables and tasks", () => {
     expect(totalWorkerDue(d, "2026-11")).toBe(5500);
   });
 });
+
+describe("opening balances and availableBalance vs net profit", () => {
+  it("adds openingBirds, openingEggs, and openingFeedKg into live stock totals", () => {
+    const d = sample();
+    d.settings.openingBirds = 50;
+    d.settings.openingEggs = 30;
+    d.settings.openingFeedKg = 100;
+    expect(totalBirds(d)).toBe(800 - 3 - 10 + 50);
+    expect(eggStock(d)).toBe(250 - 10 - 100 + 30);
+    expect(feedStock(d)).toBe(500 - 82 + 100);
+  });
+
+  it("tracks cash vs bank separately and ensures self-transfers never alter net profit", async () => {
+    const { accountingSummary, availableBalance } = await import("./calc");
+    const d = emptyFarmData();
+    d.settings.openingCash = 2000;
+    d.settings.openingBank = 5000;
+    d.sales = [
+      {
+        id: "s1",
+        date: "2026-12-01",
+        customerId: "",
+        item: "eggs",
+        batchId: "",
+        qty: 100,
+        rate: 10,
+        total: 1000,
+        paid: 1000,
+        note: "रोख · विक्री",
+      },
+      {
+        id: "s2",
+        date: "2026-12-01",
+        customerId: "",
+        item: "birds",
+        batchId: "",
+        qty: 2,
+        rate: 500,
+        total: 1000,
+        paid: 1000,
+        note: "UPI · फोनपे",
+      },
+    ];
+    d.expenses = [
+      {
+        id: "e1",
+        date: "2026-12-01",
+        category: "औषध",
+        title: "टॉनिक",
+        amount: 300,
+        paid: 300,
+        supplier: "",
+        note: "रोख",
+      },
+    ];
+    const profitBefore = accountingSummary(d);
+    const balBefore = availableBalance(d);
+    expect(balBefore.cashBalance).toBe(2000 + 1000 - 300);
+    expect(balBefore.bankBalance).toBe(5000 + 1000);
+    expect(balBefore.totalAvailable).toBe(8700);
+
+    d.transfers = [
+      {
+        id: "t1",
+        date: "2026-12-02",
+        direction: "cash_to_bank",
+        amount: 700,
+        note: "बँकेत जमा",
+      },
+    ];
+    const profitAfter = accountingSummary(d);
+    const balAfter = availableBalance(d);
+    expect(profitAfter).toEqual(profitBefore);
+    expect(balAfter.cashBalance).toBe(2000);
+    expect(balAfter.bankBalance).toBe(6700);
+    expect(balAfter.totalAvailable).toBe(8700);
+  });
+});
+

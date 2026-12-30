@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InteractiveCoach } from "@/components/farm/interactive-coach";
+import { useTranslationReady } from "@/lib/i18n";
 
 import { buildPageHead } from "@/lib/seo";
 
@@ -15,5 +16,6 @@ export const Route = createFileRoute("/demo")({
 });
 
 function DemoCoachPage() {
+  useTranslationReady();
   return <InteractiveCoach />;
 }

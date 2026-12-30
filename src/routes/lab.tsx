@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
-import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { Button } from "@/components/ui/button";
 import { formatDate, todayStr } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
@@ -27,6 +28,7 @@ const input = "h-11 w-full rounded-xl border bg-background px-3 text-sm";
 function HatchLog() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const blank = {
     setDate: todayStr(),
     eggsSet: "",
@@ -38,6 +40,10 @@ function HatchLog() {
   const [f, setF] = useState(blank);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!unlocked) {
+      openUpgradePrompt("hatchery");
+      return;
+    }
     const eggsSet = Number(f.eggsSet) || 0;
     const hatched = Math.min(Number(f.hatched) || 0, eggsSet);
     const rec = {
@@ -150,9 +156,19 @@ function HatchLog() {
                 </div>
               </div>
               <RowActions
-                onEdit={() => open("hatch", { editId: h.id })}
-                onDelete={() => {
-                  farm.deleteHatch(h.id);
+                onEdit={() => {
+                  if (!unlocked) {
+                    openUpgradePrompt("hatchery");
+                    return;
+                  }
+                  open("hatch", { editId: h.id });
+                }}
+                onDelete={(reason) => {
+                  if (!unlocked) {
+                    openUpgradePrompt("hatchery");
+                    return;
+                  }
+                  farm.deleteHatch(h.id, reason);
                   toast.success("नोंद काढली");
                 }}
               />
@@ -169,8 +185,9 @@ function IncubatorLogPage() {
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="इनक्युबेटर नोंदी" sub="उबवणी बॅच आणि हॅचरी ट्रॅकर" />
-      {unlocked ? <HatchLog /> : <ProLockCard feature="hatchery" />}
+      <PageTitle title="उबवणी व हॅचरी" sub="इनक्युबेटर उबवणी बॅच आणि हॅचरी ट्रॅकर" />
+      {!unlocked ? <ProViewOnlyBanner feature="hatchery" /> : null}
+      <HatchLog />
     </div>
   );
 }

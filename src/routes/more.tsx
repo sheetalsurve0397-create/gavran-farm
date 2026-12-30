@@ -7,6 +7,10 @@ import {
   Crown,
   Download,
   ExternalLink,
+  FileSpreadsheet,
+  HelpCircle,
+  Lock,
+  Mail,
   MessageCircle,
   Plus,
   RotateCcw,
@@ -21,12 +25,21 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
 import { Batches } from "@/components/farm/batches";
+import { FarmProfileCard } from "@/components/farm/farm-profile-card";
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { PwaInstallCard } from "@/components/farm/pwa-install";
+import { ThemeSelectorCard } from "@/components/farm/theme-switcher";
 import { PlanComparisonTable, ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { WorkersSection } from "@/components/farm/workers-section";
 import { UserGuide } from "@/components/site/user-guide";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,9 +57,10 @@ import {
   useMobileSyncState,
   useSyncState,
 } from "@/lib/farm/cloud-sync";
+import { buildFarmCsv, downloadCsv } from "@/lib/farm/csv";
 import { todayStr } from "@/lib/farm/dates";
 import { farm, useFarm, useFarms } from "@/lib/farm/store";
-import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES } from "@/lib/plans";
+import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES, YEARLY_PLAN_META } from "@/lib/plans";
 import { hasEbookAccess, isAnnualProActive, isProActive, useProStatus, useUserPlan } from "@/lib/pro";
 
 import { buildPageHead } from "@/lib/seo";
@@ -208,7 +222,7 @@ function PlansAndSupport() {
               </span>
             </span>
             <span className="text-[11px] font-semibold text-muted-foreground">
-              {activePlan === "free" ? "कायम मोफत" : ""}
+              {activePlan === "free" ? FREE_PLAN.subtitle : ""}
             </span>
           </div>
         )}
@@ -228,21 +242,26 @@ function PlansAndSupport() {
               मासिक PRO घ्या
             </Button>
           </div>
-          <div className="rounded-2xl border border-gold bg-pine p-4 text-pine-foreground">
-            <div className="text-sm font-bold text-gold">वार्षिक PRO</div>
+          <div className="rounded-2xl border-2 border-gold bg-pine p-4 text-pine-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="text-sm font-bold text-gold">वार्षिक PRO</div>
+              <span className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-extrabold text-gold-foreground">
+                {YEARLY_PLAN_META.badge}
+              </span>
+            </div>
             <div className="mt-1 font-display text-2xl font-extrabold">
               ₹{PURCHASES.yearly.price}/वर्ष
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-gold">
-              <Check className="size-3.5" />
-              मोफत ई-बुक
+              <Check className="size-3.5 shrink-0" />
+              <span>{YEARLY_PLAN_META.bonus}</span>
             </div>
             <Button
               type="button"
               size="sm"
               variant="gold"
               onClick={() => openCheckout("annual")}
-              className="mt-3 w-full"
+              className="mt-3 w-full font-extrabold"
             >
               <Smartphone />
               वार्षिक PRO घ्या
@@ -269,17 +288,81 @@ function PlansAndSupport() {
       </Panel>
 
       <Panel>
-        <SectionHeader title="WhatsApp मदत" sub="कोणत्याही मदतीसाठी थेट संपर्क साधा" />
-        <Button asChild size="xl" className="w-full bg-[#1f5a2e] text-white hover:bg-[#184724]">
-          <a
-            href="https://wa.me/919185266472?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%BE%E0%A4%B0%2C%20GavRan%20Farm%20%E0%A4%B8%E0%A4%BE%E0%A4%A0%E0%A5%80%20%E0%A4%AE%E0%A4%A6%E0%A4%A4%20%E0%A4%B9%E0%A4%B5%E0%A5%80%20%E0%A4%86%E0%A4%B9%E0%A5%87."
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle />
-            WhatsApp मदत · +91 9185266472
-          </a>
-        </Button>
+        <SectionHeader
+          title="मदत व संपर्क"
+          sub="कोणत्याही मदतीसाठी WhatsApp किंवा ईमेलद्वारे थेट संपर्क साधा"
+        />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <Button asChild size="xl" className="w-full bg-[#1f5a2e] text-white hover:bg-[#184724]">
+            <a
+              href="https://wa.me/919185266472?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%BE%E0%A4%B0%2C%20GavRan%20Farm%20%E0%A4%B8%E0%A4%BE%E0%A4%A0%E0%A5%80%20%E0%A4%AE%E0%A4%A6%E0%A4%A4%20%E0%A4%B9%E0%A4%B5%E0%A5%80%20%E0%A4%86%E0%A4%B9%E0%A5%87."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle />
+              WhatsApp मदत · +91 9185266472
+            </a>
+          </Button>
+          <Button asChild size="xl" variant="outline" className="w-full">
+            <a href="mailto:support@gavranfarm.in?subject=GavRan%20Farm%20Support">
+              <Mail />
+              ईमेल मदत · support@gavranfarm.in
+            </a>
+          </Button>
+        </div>
+      </Panel>
+
+      <Panel>
+        <SectionHeader
+          title="मदत व मार्गदर्शन (FAQ)"
+          sub="ॲप वापरण्याच्या पायऱ्या आणि नेहमीचे प्रश्न"
+        />
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="step-1">
+            <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
+              <span className="flex items-center gap-2">
+                <HelpCircle className="size-4 shrink-0 text-primary" />
+                01 सुरुवात कशी करावी
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+              प्रथम “माझ्या फार्मची माहिती” कार्डवरील “माहिती संपादित करा / दुरुस्ती करा” बटणाने तुमच्या फार्मचा प्रकार (मिश्रित कुक्कुटपालन, अंडी उत्पादन किंवा ब्रॉयलर), फार्मचे नाव आणि सुरुवातीची शिल्लक (पक्षी, अंडी, खाद्य, रोख व बँक/UPI) भरा. यावरून सर्व डॅशबोर्ड व पैशांचा हिशोब आपोआप अचूक मोजला जातो.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="step-2">
+            <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
+              <span className="flex items-center gap-2">
+                <HelpCircle className="size-4 shrink-0 text-primary" />
+                02 दररोजची नोंद
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+              दररोज “नोंद” टॅबमध्ये जाऊन “रोजची नोंद” मधून अंडी, खाद्य वापर आणि मृत्यूदर भरा. विक्री, खरेदी / खर्च आणि नवीन पक्षी आले याची नोंद वेगवेगळ्या कार्डमधून करा. एखादी नोंद चूक झाल्यास ती संपादित किंवा रद्द करता येते आणि त्याचा तपशील “दुरुस्ती इतिहास” मध्ये जतन राहतो.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="step-3">
+            <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
+              <span className="flex items-center gap-2">
+                <HelpCircle className="size-4 shrink-0 text-primary" />
+                03 डेटाची प्रत कशी घ्यावी
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+              PRO प्लॅनमध्ये खालील “डेटा बॅकअप (JSON Backup & Restore)” विभागातून पूर्ण JSON बॅकअप डाउनलोड करता येतो आणि Excel किंवा शेअरिंगसाठी “नोंदी CSV डाउनलोड” उपलब्ध राहते. फोन बदलताना JSON फाईल “बॅकअप भरा (Restore)” ने परत आणता येते व क्लाउड बॅकअपही सुरू राहतो.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="step-4">
+            <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
+              <span className="flex items-center gap-2">
+                <HelpCircle className="size-4 shrink-0 text-primary" />
+                04 PRO पेमेंट व नूतनीकरण
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+              Free बेसिक प्लॅन (₹0) कायम चालू राहतो. पैशांचा हिशोब, बॅच/वय/वजन ट्रॅकिंग, आरोग्य व लसीकरण, हॅचरी नोंद, PDF अहवाल आणि CSV/JSON/क्लाउड बॅकअपसाठी मासिक PRO (₹99/महिना) किंवा वार्षिक PRO (₹799/वर्ष · Save ₹389 + मोफत पोल्ट्री गाईड ई-बुक) घ्या. आधीच पेमेंट केले असल्यास “आधीच पेमेंट केले? मोबाईल नंबरने सुरू करा” या बटणावरून तुमचा प्लॅन लगेच सुरू करा.
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </Panel>
     </div>
   );
@@ -373,6 +456,7 @@ function SettingsForm() {
 
 function Backup() {
   const pro = useProStatus();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const mobileSync = useMobileSyncState();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pendingBackupText, setPendingBackupText] = useState<string | null>(null);
@@ -396,11 +480,11 @@ function Backup() {
   return (
     <Panel>
       <SectionHeader
-        title="डेटा बॅकअप"
+        title="डेटा बॅकअप (JSON Backup & Restore)"
         sub={
           hasMobileCloud
             ? "सर्व शेती हिशोब व नोंदी या फोनमध्ये आणि तुमच्या मोबाईल नंबरवर आपोआप क्लाउडवर सेव्ह होतात."
-            : "तुमचा डेटा या फोनमध्ये सुरक्षित राहतो. हवे तेव्हा बॅकअप फाईल डाऊनलोड करा."
+            : "तुमचा डेटा या फोनमध्ये सुरक्षित राहतो. हवे तेव्हा JSON बॅकअप किंवा CSV फाईल डाउनलोड करा."
         }
       />
       {hasMobileCloud ? (
@@ -453,7 +537,7 @@ function Backup() {
         </div>
       ) : (
         <div className="mb-3">
-          <ProLockCard feature="cloudBackup" compact />
+          <ProViewOnlyBanner feature="csvExport" />
         </div>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -461,6 +545,10 @@ function Backup() {
           variant="soft"
           size="xl"
           onClick={() => {
+            if (!unlocked) {
+              openUpgradePrompt("jsonBackup");
+              return;
+            }
             const blob = new Blob([JSON.stringify(farm.snapshotAll(), null, 2)], {
               type: "application/json",
             });
@@ -473,14 +561,41 @@ function Backup() {
             toast.success("बॅकअप फाईल डाऊनलोड झाली!");
           }}
         >
-          <Download />
-          बॅकअप डाउनलोड करा
+          {unlocked ? <Download /> : <Lock className="size-4 text-primary" />}
+          JSON बॅकअप डाउनलोड
         </Button>
-        <Button variant="soft" size="xl" onClick={() => fileRef.current?.click()}>
-          <Upload />
-          बॅकअप भरा
+        <Button
+          variant="soft"
+          size="xl"
+          onClick={() => {
+            if (!unlocked) {
+              openUpgradePrompt("jsonBackup");
+              return;
+            }
+            fileRef.current?.click();
+          }}
+        >
+          {unlocked ? <Upload /> : <Lock className="size-4 text-primary" />}
+          बॅकअप भरा (Restore)
         </Button>
       </div>
+      <Button
+        variant="outline"
+        size="xl"
+        className="mt-3 w-full"
+        onClick={() => {
+          if (!unlocked) {
+            openUpgradePrompt("csvExport");
+            return;
+          }
+          const csv = buildFarmCsv(farm.snapshot());
+          downloadCsv(`gavranfarm-records-${todayStr()}.csv`, csv);
+          toast.success("नोंदी CSV फाईल डाऊनलोड झाली!");
+        }}
+      >
+        {unlocked ? <FileSpreadsheet /> : <Lock className="size-4 text-primary" />}
+        नोंदी CSV डाउनलोड
+      </Button>
       <input
         ref={fileRef}
         type="file"
@@ -571,7 +686,9 @@ function More() {
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="अधिक" sub="मोफत बेसिक प्लॅन, PRO तुलना, मदत आणि सेटिंग्ज" />
+      <PageTitle title="अधिक / मदत व मार्गदर्शन" sub="फार्म माहिती, Free vs PRO प्लॅन, बॅकअप, CSV डाउनलोड आणि FAQ" />
+      <FarmProfileCard />
+      <ThemeSelectorCard />
       {unlocked ? <FarmSwitcher /> : <ProLockCard feature="multiFarm" compact />}
       <PlansAndSupport />
       {!unlocked ? (
@@ -597,14 +714,12 @@ function More() {
         </Button>
         <UserGuide className="col-span-2 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-secondary px-3 text-sm font-semibold text-primary" />
       </div>
+      {!unlocked ? <ProViewOnlyBanner feature="batches" /> : null}
+      <Batches />
       {unlocked ? (
-        <>
-          <Batches />
-          <WorkersSection />
-        </>
+        <WorkersSection />
       ) : (
         <div className="grid gap-3">
-          <ProLockCard feature="batches" compact />
           <ProLockCard feature="workers" compact />
           <ProLockCard feature="hatchery" compact />
         </div>

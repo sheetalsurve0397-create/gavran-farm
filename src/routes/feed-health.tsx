@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Leaf, Plus, Syringe, Wheat } from "lucide-react";
+import { Leaf, Lock, Plus, Syringe, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { RowActions } from "@/components/farm/row-actions";
-import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import {
   EmptyNote,
   PageTitle,
@@ -38,7 +39,14 @@ function FeedHealthPage() {
   const today = useToday();
   const lang = useLang();
   const { open } = useForms();
-  const { unlocked } = useUpgradePrompt();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
+  const guardHealth = (fn: () => void) => {
+    if (!unlocked) {
+      openUpgradePrompt("feedHealth");
+      return;
+    }
+    fn();
+  };
 
   const stock = feedStock(d);
   const byType = feedStocks(d).filter((f) => f.bought > 0 || f.used > 0);
@@ -50,18 +58,10 @@ function FeedHealthPage() {
     .filter((ex) => HEALTH_CATEGORIES.has(ex.category))
     .sort((a, b) => b.date.localeCompare(a.date));
 
-  if (!unlocked) {
-    return (
-      <div className="grid gap-5">
-        <PageTitle title="खाद्य व आरोग्य" sub="उपलब्ध खाद्य साठा, खरेदी, हर्बल व लसीकरण" />
-        <ProLockCard feature="feedHealth" />
-      </div>
-    );
-  }
-
   return (
     <div className="grid gap-5">
       <PageTitle title="खाद्य व आरोग्य" sub="उपलब्ध खाद्य साठा, खरेदी, हर्बल व लसीकरण" />
+      {!unlocked ? <ProViewOnlyBanner feature="feedHealth" /> : null}
 
       <div className="grid grid-cols-2 gap-3">
         <StatCard
@@ -83,8 +83,8 @@ function FeedHealthPage() {
         <SectionHeader
           title="खाद्य साठा प्रकारानुसार"
           right={
-            <Button size="sm" onClick={() => open("feed")}>
-              <Plus />
+            <Button size="sm" onClick={() => guardHealth(() => open("feed"))}>
+              {unlocked ? <Plus /> : <Lock className="size-3.5" />}
               खाद्य खरेदी
             </Button>
           }
@@ -121,8 +121,8 @@ function FeedHealthPage() {
         <SectionHeader
           title="लसीकरण व आरोग्य"
           right={
-            <Button size="sm" variant="soft" onClick={() => open("vaccine")}>
-              <Plus />
+            <Button size="sm" variant="soft" onClick={() => guardHealth(() => open("vaccine"))}>
+              {unlocked ? <Plus /> : <Lock className="size-3.5" />}
               लस आठवण जोडा
             </Button>
           }
@@ -132,7 +132,7 @@ function FeedHealthPage() {
         ) : (
           <ul className="divide-y">
             {allVaccines.map((v) => (
-              <VaccineRow key={v.id} v={v} today={today} showBatch allowDelete />
+              <VaccineRow key={v.id} v={v} today={today} showBatch allowDelete guardPro />
             ))}
           </ul>
         )}
@@ -144,8 +144,8 @@ function FeedHealthPage() {
           title="हर्बल व औषध नोंदी"
           sub="हर्बल टॉनिक, आयुर्वेदिक व औषधी खर्च नोंदी"
           right={
-            <Button size="sm" variant="soft" onClick={() => open("expense")}>
-              <Leaf />
+            <Button size="sm" variant="soft" onClick={() => guardHealth(() => open("expense"))}>
+              {unlocked ? <Leaf /> : <Lock className="size-3.5" />}
               हर्बल / औषध नोंद
             </Button>
           }
@@ -169,8 +169,8 @@ function FeedHealthPage() {
                   </div>
                 </div>
                 <RowActions
-                  onEdit={() => open("expense", { editId: ex.id })}
-                  onDelete={() => farm.deleteExpense(ex.id)}
+                  onEdit={() => guardHealth(() => open("expense", { editId: ex.id }))}
+                  onDelete={(reason) => guardHealth(() => farm.deleteExpense(ex.id, reason))}
                 />
               </li>
             ))}
@@ -200,8 +200,8 @@ function FeedHealthPage() {
                   </div>
                 </div>
                 <RowActions
-                  onEdit={() => open("feed", { editId: p.id })}
-                  onDelete={() => farm.deleteFeedPurchase(p.id)}
+                  onEdit={() => guardHealth(() => open("feed", { editId: p.id }))}
+                  onDelete={(reason) => guardHealth(() => farm.deleteFeedPurchase(p.id, reason))}
                 />
               </li>
             ))}

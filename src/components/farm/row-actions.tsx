@@ -18,10 +18,11 @@ export function RowActions({
   confirmText = "ही नोंद नक्की काढायची का?",
 }: {
   onEdit: () => void;
-  onDelete?: () => void;
+  onDelete?: (reason?: string) => void;
   confirmText?: string;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reason, setReason] = useState("");
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
@@ -41,7 +42,10 @@ export function RowActions({
             type="button"
             aria-label="काढा"
             title="काढा"
-            onClick={() => setConfirmOpen(true)}
+            onClick={() => {
+              setReason("");
+              setConfirmOpen(true);
+            }}
             className="grid size-9 place-items-center rounded-xl border border-transparent text-destructive/80 transition-colors hover:border-destructive/20 hover:bg-tint-rose hover:text-destructive"
           >
             <Trash2 className="size-4" />
@@ -50,15 +54,30 @@ export function RowActions({
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{confirmText}</AlertDialogTitle>
-                <AlertDialogDescription>ही क्रिया परत आणता येणार नाही.</AlertDialogDescription>
+                <AlertDialogDescription>
+                  ही नोंद काढल्याची माहिती दुरुस्ती इतिहासात नोंदवली जाईल.
+                </AlertDialogDescription>
               </AlertDialogHeader>
+              <label className="grid gap-1 text-left">
+                <span className="text-xs font-semibold text-foreground">
+                  रद्द / दुरुस्तीचे कारण (ऐच्छिक)
+                </span>
+                <input
+                  className="field"
+                  placeholder="उदा. चुकीची तारीख / दुबार नोंद"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
               <AlertDialogFooter>
                 <AlertDialogCancel>रद्द</AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   onClick={() => {
+                    const cleanReason = reason.trim() || undefined;
                     setConfirmOpen(false);
-                    onDelete();
+                    setReason("");
+                    onDelete(cleanReason);
                   }}
                 >
                   काढा

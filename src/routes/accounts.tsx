@@ -14,10 +14,12 @@ import { CustomerLedgerSection } from "@/components/farm/customer-ledger-section
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
 import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import {
   accountingSummary,
+  availableBalance,
   monthlyFcr,
   pendingCredit,
   pendingPayable,
@@ -62,6 +64,8 @@ function Accounts() {
   }, [today, ym]);
 
   const acc = accountingSummary(d, ym || undefined);
+  const overallAcc = accountingSummary(d);
+  const bal = availableBalance(d);
   const fcr = monthlyFcr(d, ym || undefined);
   const cashSales = d.sales
     .filter((s) => !s.customerId)
@@ -72,58 +76,87 @@ function Accounts() {
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="पैसा व हिशोब" sub="ग्राहक उधारी, पुरवठादार देणी, मासिक नफा-तोटा व FCR अहवाल" />
+      <PageTitle title="पैशांचा हिशोब" sub="उपलब्ध पैसे, निव्वळ नफा, ग्राहक उधारी, पुरवठादार देणी व FCR अहवाल" />
+
+      {!unlocked ? <ProViewOnlyBanner feature="credits" /> : null}
+
+      <Panel>
+        <SectionHeader
+          title="उपलब्ध पैसे विरुद्ध निव्वळ नफा"
+          sub="रोख व बँक शिल्लक आणि एकूण नफा यांची स्वतंत्र मांडणी"
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-primary/25 bg-tint-green/60 p-4">
+            <div className="text-xs font-bold text-primary">
+              उपलब्ध पैसे (Cash + Bank/UPI)
+            </div>
+            <div className="mt-1 font-display text-2xl font-extrabold tabular-nums text-primary">
+              {fmtRupee(bal.totalAvailable)}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-foreground">
+              <div className="rounded-xl bg-card px-2.5 py-1.5">
+                <div className="text-[11px] text-muted-foreground">रोख शिल्लक</div>
+                <div className="font-bold tabular-nums">{fmtRupee(bal.cashBalance)}</div>
+              </div>
+              <div className="rounded-xl bg-card px-2.5 py-1.5">
+                <div className="text-[11px] text-muted-foreground">बँक / UPI</div>
+                <div className="font-bold tabular-nums">{fmtRupee(bal.bankBalance)}</div>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-gold/50 bg-tint-amber/40 p-4">
+            <div className="text-xs font-bold text-tint-amber-ink">
+              निव्वळ नफा (Sales - Expenses)
+            </div>
+            <div
+              className={cn(
+                "mt-1 font-display text-2xl font-extrabold tabular-nums",
+                overallAcc.profit < 0 ? "text-destructive" : "text-foreground",
+              )}
+            >
+              {fmtRupee(overallAcc.profit)}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-foreground">
+              <div className="rounded-xl bg-card px-2.5 py-1.5">
+                <div className="text-[11px] text-muted-foreground">एकूण विक्री</div>
+                <div className="font-bold tabular-nums">{fmtRupee(overallAcc.revenue)}</div>
+              </div>
+              <div className="rounded-xl bg-card px-2.5 py-1.5">
+                <div className="text-[11px] text-muted-foreground">एकूण खर्च</div>
+                <div className="font-bold tabular-nums">{fmtRupee(overallAcc.expenses)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 rounded-xl border border-dashed bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          <strong>महत्त्वाची टीप:</strong> सुरुवातीची रोख/बँक शिल्लक, ग्राहकाकडून आलेली जुनी उधारी, पुरवठादारांना दिलेले बाकी पैसे आणि स्वतःचे पैसे हस्तांतरण (रोख ↔ बँक/UPI) यामुळे फक्त <strong>उपलब्ध पैसे</strong> बदलतात. <strong>निव्वळ नफा</strong> हा केवळ एकूण विक्री वजा एकूण खर्च यावरून मोजला जातो.
+        </p>
+      </Panel>
 
       <section className="relative overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-card">
         <div className="corner-blob bg-primary-foreground/10" />
         <div className="relative grid grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-primary-foreground/80">ग्राहक उधारी (येणे बाकी)</p>
-            {unlocked ? (
-              <>
-                <p className="mt-1 font-display text-3xl font-bold tabular-nums">
-                  {fmtRupee(pendingCredit(d))}
-                </p>
-                <Link
-                  to="/credits"
-                  className="mt-1 inline-block text-xs font-semibold text-gold hover:underline"
-                >
-                  {d.customers.length} ग्राहक · उधारी पहा →
-                </Link>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openUpgradePrompt("credits")}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-gold hover:bg-white/25"
-              >
-                <Lock className="size-3.5" />
-                <span>PRO मध्ये पहा</span>
-              </button>
-            )}
+            <p className="mt-1 font-display text-3xl font-bold tabular-nums">
+              {fmtRupee(pendingCredit(d))}
+            </p>
+            <Link
+              to="/credits"
+              className="mt-1 inline-block text-xs font-semibold text-gold hover:underline"
+            >
+              {d.customers.length} ग्राहक · उधारी पहा →
+            </Link>
           </div>
           <div>
             <p className="text-sm text-primary-foreground/80">पुरवठादार देणी (देणे बाकी)</p>
-            {unlocked ? (
-              <>
-                <p className="mt-1 font-display text-3xl font-bold tabular-nums">{fmtRupee(payable)}</p>
-                <Link
-                  to="/suppliers"
-                  className="mt-1 inline-block text-xs font-semibold text-gold hover:underline"
-                >
-                  पुरवठादार देणी पहा →
-                </Link>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openUpgradePrompt("suppliers")}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-gold hover:bg-white/25"
-              >
-                <Lock className="size-3.5" />
-                <span>PRO मध्ये पहा</span>
-              </button>
-            )}
+            <p className="mt-1 font-display text-3xl font-bold tabular-nums">{fmtRupee(payable)}</p>
+            <Link
+              to="/suppliers"
+              className="mt-1 inline-block text-xs font-semibold text-gold hover:underline"
+            >
+              पुरवठादार देणी पहा →
+            </Link>
           </div>
         </div>
         <div className="relative mt-4 grid grid-cols-4 gap-2">
@@ -288,54 +321,68 @@ function Accounts() {
         </Button>
       </Panel>
 
-      {unlocked ? (
-        <Panel>
-          <SectionHeader
-            title="पुरवठादार देणी (देणे बाकी)"
-            sub="खाद्य व खर्चाची बाकी देणी"
-            right={
-              <Button size="sm" variant="soft" onClick={() => open("supplierPayment")}>
-                देणे जमा
-              </Button>
-            }
-          />
-          {suppliers.length === 0 ? (
-            <EmptyNote>कोणत्याही पुरवठादाराचे देणे बाकी नाही.</EmptyNote>
-          ) : (
-            <ul className="divide-y">
-              {suppliers.map((s) => (
-                <li
-                  key={s.supplier}
-                  className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold">{s.supplier}</div>
-                    <div className="text-xs text-muted-foreground tabular-nums">
-                      एकूण: {fmtRupee(s.total)} · दिले: {fmtRupee(s.paid)}
-                    </div>
+      <Panel>
+        <SectionHeader
+          title="पुरवठादार देणी (देणे बाकी)"
+          sub="खाद्य व खर्चाची बाकी देणी"
+          right={
+            <Button
+              size="sm"
+              variant="soft"
+              onClick={() => {
+                if (!unlocked) {
+                  openUpgradePrompt("suppliers");
+                  return;
+                }
+                open("supplierPayment");
+              }}
+            >
+              {!unlocked ? <Lock className="size-3.5" /> : null}
+              देणे जमा
+            </Button>
+          }
+        />
+        {suppliers.length === 0 ? (
+          <EmptyNote>कोणत्याही पुरवठादाराचे देणे बाकी नाही.</EmptyNote>
+        ) : (
+          <ul className="divide-y">
+            {suppliers.map((s) => (
+              <li
+                key={s.supplier}
+                className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{s.supplier}</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">
+                    एकूण: {fmtRupee(s.total)} · दिले: {fmtRupee(s.paid)}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-display font-bold tabular-nums text-destructive">
-                      {fmtRupee(s.due)}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      onClick={() => open("supplierPayment", { supplier: s.supplier })}
-                    >
-                      रक्कम द्या
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      ) : (
-        <ProLockCard feature="suppliers" compact />
-      )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-display font-bold tabular-nums text-destructive">
+                    {fmtRupee(s.due)}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    onClick={() => {
+                      if (!unlocked) {
+                        openUpgradePrompt("suppliers");
+                        return;
+                      }
+                      open("supplierPayment", { supplier: s.supplier });
+                    }}
+                  >
+                    {!unlocked ? <Lock className="size-3.5" /> : null}
+                    रक्कम द्या
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
-      {unlocked ? <CustomerLedgerSection /> : <ProLockCard feature="credits" compact />}
+      <CustomerLedgerSection />
 
       <Panel>
         <SectionHeader title="रोख विक्री" sub="ग्राहकाचे नाव न घेतलेली विक्री" />
@@ -358,7 +405,7 @@ function Accounts() {
                 <div className="col-span-2 flex justify-end">
                   <RowActions
                     onEdit={() => open("sale", { editId: s.id })}
-                    onDelete={() => farm.deleteSale(s.id)}
+                    onDelete={(reason) => farm.deleteSale(s.id, reason)}
                   />
                 </div>
               </li>
