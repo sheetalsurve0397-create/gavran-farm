@@ -24,18 +24,18 @@ import { approveReview, deleteReview, fetchAllReviews, pendingCount, reviewKeys,
 import { useVisitorCount } from "@/lib/site/visitors";
 import { cn } from "@/lib/utils";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/_authenticated/owner")({
-  head: () => ({
-    meta: [
-      { title: "फार्म डॅशबोर्ड | GavRan Farm" },
-      { name: "description", content: "ग्राहकांचे अभिप्राय मंजूर करा किंवा काढा आणि वेबसाइट भेटींची संख्या पहा." },
-      { property: "og:title", content: "फार्म डॅशबोर्ड | GavRan Farm" },
-      { property: "og:description", content: "ग्राहकांचे अभिप्राय मंजूर करा किंवा काढा आणि वेबसाइट भेटींची संख्या पहा." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "फार्म डॅशबोर्ड | Owner Dashboard · GavRan Farm",
+      description:
+        "ग्राहकांचे अभिप्राय मंजूर करा किंवा काढा आणि वेबसाइट भेटींची संख्या पहा. Owner moderation dashboard.",
+      path: "/owner",
+      robots: "noindex, nofollow",
+      twitterCard: "summary",
+    }),
   component: OwnerDashboard,
 });
 

@@ -11,10 +11,13 @@ import {
   ClipboardList,
   Clock,
   Crown,
+  Feather,
   FileSpreadsheet,
   HandCoins,
   Home,
+  Info,
   Layers,
+  Lock,
   Menu,
   MessageCircle,
   PackageCheck,
@@ -24,6 +27,7 @@ import {
   Settings,
   ShoppingBag,
   ShoppingCart,
+  Smartphone,
   Sparkles,
   Wallet,
   Wheat,
@@ -31,6 +35,7 @@ import {
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useForms } from "@/components/farm/forms-context";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,8 +58,8 @@ import { fmtKg, fmtNum } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 import { LANGS, setLang, useLang } from "@/lib/i18n";
-import { PURCHASES } from "@/lib/plans";
-import { isAnnualProActive, useProStatus } from "@/lib/pro";
+import { FREE_PLAN, PURCHASES, type ProFeatureKey } from "@/lib/plans";
+import { isAnnualProActive, isProActive, useProStatus } from "@/lib/pro";
 import { cn } from "@/lib/utils";
 
 function LangPicker() {
@@ -92,6 +97,7 @@ type NavEntry = {
   label: string;
   icon: typeof Home;
   exact?: boolean;
+  proFeature?: ProFeatureKey;
 };
 
 type NavGroup = {
@@ -113,8 +119,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "फार्म",
     items: [
-      { to: "/batches", label: "बॅचेस", icon: Layers, exact: true },
-      { to: "/feed-health", label: "खाद्य व आरोग्य", icon: Wheat, exact: true },
+      { to: "/batches", label: "बॅचेस", icon: Layers, exact: true, proFeature: "batches" },
+      { to: "/feed-health", label: "खाद्य व आरोग्य", icon: Wheat, exact: true, proFeature: "feedHealth" },
       { to: "/demo", label: "सराव डेमो", icon: Sparkles, exact: true },
     ],
   },
@@ -122,9 +128,9 @@ const NAV_GROUPS: NavGroup[] = [
     title: "पैसे",
     items: [
       { to: "/accounts", label: "हिशोब", icon: Wallet },
-      { to: "/credits", label: "ग्राहक / उधारी", icon: HandCoins },
-      { to: "/suppliers", label: "पुरवठादार / देणी", icon: Receipt, exact: true },
-      { to: "/monthly", label: "मासिक अहवाल", icon: FileSpreadsheet },
+      { to: "/credits", label: "ग्राहक / उधारी", icon: HandCoins, proFeature: "credits" },
+      { to: "/suppliers", label: "पुरवठादार / देणी", icon: Receipt, exact: true, proFeature: "suppliers" },
+      { to: "/monthly", label: "मासिक अहवाल", icon: FileSpreadsheet, proFeature: "monthlyReport" },
     ],
   },
   {
@@ -134,29 +140,45 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/plans", label: "खाते व प्लॅन", icon: Crown },
     ],
   },
+  {
+    title: "GavRan Farm",
+    items: [
+      { to: "/products", label: "पिल्ली व उत्पादने", icon: Feather, exact: true },
+      { to: "/app", label: "स्मार्ट ट्रॅकर ॲप", icon: Smartphone, exact: true },
+      { to: "/plans", label: "PRO प्लॅन्स", icon: Crown, exact: true },
+      { to: "/ebook", label: "ई-बुक (₹99)", icon: BookOpen, exact: true },
+      { to: "/about", label: "आमच्याबद्दल", icon: Info, exact: true },
+    ],
+  },
 ];
 
-const SEARCH_PAGES = [
+const SEARCH_PAGES: { to: string; label: string; proFeature?: ProFeatureKey }[] = [
   { to: "/", label: "मुख्य" },
+  { to: "/products", label: "पिल्ली व उत्पादने" },
+  { to: "/app", label: "स्मार्ट ट्रॅकर ॲप" },
+  { to: "/plans", label: "PRO प्लॅन्स" },
+  { to: "/ebook", label: "ई-बुक (₹99)" },
+  { to: "/about", label: "आमच्याबद्दल" },
   { to: "/reports", label: "आढावा" },
   { to: "/entry", label: "नोंद भरा" },
   { to: "/tasks", label: "आठवणी" },
-  { to: "/batches", label: "बॅचेस" },
-  { to: "/feed-health", label: "खाद्य व आरोग्य" },
+  { to: "/batches", label: "बॅचेस", proFeature: "batches" },
+  { to: "/feed-health", label: "खाद्य व आरोग्य", proFeature: "feedHealth" },
   { to: "/accounts", label: "हिशोब" },
-  { to: "/credits", label: "ग्राहक / उधारी" },
-  { to: "/suppliers", label: "पुरवठादार / देणी" },
-  { to: "/monthly", label: "मासिक अहवाल" },
+  { to: "/credits", label: "ग्राहक / उधारी", proFeature: "credits" },
+  { to: "/suppliers", label: "पुरवठादार / देणी", proFeature: "suppliers" },
+  { to: "/monthly", label: "मासिक अहवाल", proFeature: "monthlyReport" },
   { to: "/more", label: "फार्म सेटिंग्ज" },
-  { to: "/plans", label: "खाते व प्लॅन" },
   { to: "/demo", label: "मोफत सराव डेमो" },
-] as const;
+];
 
 const WHATSAPP_HELP_URL =
   "https://wa.me/919185266472?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%BE%E0%A4%B0%2C%20GavRan%20Farm%20%E0%A4%AE%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A5%87%20%E0%A4%AE%E0%A4%A6%E0%A4%A4%20%E0%A4%B9%E0%A4%B5%E0%A5%80%20%E0%A4%86%E0%A4%B9%E0%A5%87";
 
 function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
   const pro = useProStatus();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
+  const proActive = isProActive(pro);
   return (
     <div className="flex flex-col gap-4">
       {NAV_GROUPS.map((group) => (
@@ -172,19 +194,43 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
               </span>
             ) : null}
           </div>
-          {group.items.map(({ to, hash, label, icon: Icon, exact }) => (
-            <Link
-              key={`${to}-${hash ?? ""}-${label}`}
-              to={to}
-              {...(hash ? { hash } : {})}
-              activeOptions={{ exact: !!exact || !!hash, includeHash: true }}
-              onClick={onNavigate}
-              className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-pine-foreground/90 transition-colors hover:bg-primary-deep hover:text-pine-foreground data-[status=active]:bg-gold data-[status=active]:font-extrabold data-[status=active]:text-gold-foreground"
-            >
-              <Icon className="size-[17px] shrink-0" strokeWidth={2} />
-              <span className="truncate">{label}</span>
-            </Link>
-          ))}
+          <ul className="grid gap-1">
+            {group.items.map(({ to, hash, label, icon: Icon, exact, proFeature }) => {
+              const isLockedItem = !unlocked && Boolean(proFeature);
+              if (isLockedItem && proFeature) {
+                return (
+                  <li key={`${to}-${hash ?? ""}-${label}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigate?.();
+                        openUpgradePrompt(proFeature);
+                      }}
+                      className="flex w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-semibold text-pine-foreground/75 transition-colors hover:bg-primary-deep hover:text-pine-foreground"
+                    >
+                      <Icon className="size-[17px] shrink-0 opacity-80" strokeWidth={2} />
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      <Lock className="size-3.5 shrink-0 text-gold" aria-label="PRO सुविधा" />
+                    </button>
+                  </li>
+                );
+              }
+              return (
+                <li key={`${to}-${hash ?? ""}-${label}`}>
+                  <Link
+                    to={to}
+                    {...(hash ? { hash } : {})}
+                    activeOptions={{ exact: !!exact || !!hash, includeHash: true }}
+                    onClick={onNavigate}
+                    className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-pine-foreground/90 transition-colors hover:bg-primary-deep hover:text-pine-foreground data-[status=active]:bg-gold data-[status=active]:font-extrabold data-[status=active]:text-gold-foreground"
+                  >
+                    <Icon className="size-[17px] shrink-0" strokeWidth={2} />
+                    <span className="truncate">{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       ))}
 
@@ -207,23 +253,36 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <div className="mx-1 mt-1 rounded-2xl border border-gold/30 bg-primary-deep p-3 text-xs">
           <div className="font-bold text-gold">
-            {pro.isPro && !pro.isExpired
+            {proActive
               ? isAnnualProActive(pro)
                 ? "वार्षिक PRO सक्रिय"
                 : "मासिक PRO सक्रिय"
               : pro.isExpired
                 ? "PRO प्लॅन संपला"
-                : "GavRan Farm PRO"}
+                : `${FREE_PLAN.name} (₹${FREE_PLAN.price})`}
           </div>
           <div className="mt-0.5 text-[11px] leading-snug text-pine-foreground/85">
-            {pro.isPro && !pro.isExpired
+            {proActive
               ? pro.daysRemaining != null
                 ? `${pro.daysRemaining} दिवस बाकी`
                 : "सर्व PRO सुविधा सुरू आहेत"
               : pro.isExpired
-                ? "पुन्हा सुरू करा"
-                : "₹99/महिना व ₹799/वर्ष + मोफत ई-बुक"}
+                ? "पुन्हा सुरू करा — सध्या बेसिक मोफत सुरू आहे"
+                : "PRO: ₹99/महिना · ₹799/वर्ष + मोफत ई-बुक"}
           </div>
+          {!proActive ? (
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                openUpgradePrompt();
+              }}
+              className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gold px-2.5 py-1.5 text-[11px] font-extrabold text-gold-foreground transition-transform active:scale-95"
+            >
+              <Crown className="size-3.5" />
+              <span>PRO मध्ये अपग्रेड करा</span>
+            </button>
+          ) : null}
           <a
             href={
               isAnnualProActive(pro)
@@ -252,6 +311,8 @@ export function AppHeader() {
   const today = useToday();
   const navigate = useNavigate();
   const { open, openAllEntries } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
+  const proActive = isProActive(pro);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -267,7 +328,14 @@ export function AppHeader() {
     const q = query.trim().toLowerCase();
     const pages = SEARCH_PAGES.filter(
       (p) => !q || p.label.toLowerCase().includes(q) || p.to.toLowerCase().includes(q),
-    ).map((p) => ({ kind: "पान" as const, id: p.to, title: p.label, sub: p.to, to: p.to }));
+    ).map((p) => ({
+      kind: "पान" as const,
+      id: p.to,
+      title: p.label,
+      sub: p.to,
+      to: p.to,
+      proFeature: p.proFeature,
+    }));
 
     if (!q) return pages.slice(0, 6);
 
@@ -279,6 +347,7 @@ export function AppHeader() {
         title: b.name,
         sub: `${b.breed} · ${fmtNum(b.birdCount)} पक्षी`,
         to: "/batches" as const,
+        proFeature: "batches" as ProFeatureKey,
       }));
 
     const customers = d.customers
@@ -294,6 +363,7 @@ export function AppHeader() {
         title: c.name,
         sub: [c.village, c.phone].filter(Boolean).join(" · ") || "ग्राहक उधारी",
         to: "/credits" as const,
+        proFeature: "credits" as ProFeatureKey,
       }));
 
     const matchingTasks = tasks
@@ -304,6 +374,7 @@ export function AppHeader() {
         title: t.title,
         sub: formatDate(t.dueDate),
         to: "/tasks" as const,
+        proFeature: undefined as ProFeatureKey | undefined,
       }));
 
     return [...pages, ...batches, ...customers, ...matchingTasks].slice(0, 10);
@@ -388,7 +459,7 @@ export function AppHeader() {
           >
             <Crown className="hidden size-3.5 sm:block" />
             <span>
-              {pro.isPro && !pro.isExpired ? "PRO सक्रिय" : pro.isExpired ? "रिन्यू करा" : "PRO घ्या"}
+              {proActive ? "PRO सक्रिय" : pro.isExpired ? "रिन्यू करा" : "मोफत · अपग्रेड"}
             </span>
           </Link>
 
@@ -452,28 +523,43 @@ export function AppHeader() {
             {searchResults.length === 0 ? (
               <li className="py-4 text-center text-sm text-muted-foreground">काहीही सापडले नाही.</li>
             ) : (
-              searchResults.map((item) => (
-                <li key={`${item.kind}-${item.id}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate({ to: item.to });
-                    }}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border bg-background px-3 py-2 text-left transition-colors hover:bg-muted"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-foreground">
-                        {item.title}
+              searchResults.map((item) => {
+                const lockedItem = !unlocked && Boolean(item.proFeature);
+                return (
+                  <li key={`${item.kind}-${item.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchOpen(false);
+                        if (lockedItem && item.proFeature) {
+                          openUpgradePrompt(item.proFeature);
+                          return;
+                        }
+                        navigate({ to: item.to });
+                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border bg-background px-3 py-2 text-left transition-colors hover:bg-muted"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-foreground">
+                          {item.title}
+                        </div>
+                        <div className="truncate text-xs text-muted-foreground">{item.sub}</div>
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">{item.sub}</div>
-                    </div>
-                    <span className="shrink-0 rounded-md bg-tint-green px-2 py-0.5 text-[11px] font-bold text-tint-green-ink">
-                      {item.kind}
-                    </span>
-                  </button>
-                </li>
-              ))
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold",
+                          lockedItem
+                            ? "bg-tint-amber text-tint-amber-ink"
+                            : "bg-tint-green text-tint-green-ink",
+                        )}
+                      >
+                        {lockedItem ? <Lock className="size-3" /> : null}
+                        {lockedItem ? "PRO" : item.kind}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
             )}
           </ul>
         </DialogContent>

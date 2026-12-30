@@ -16,12 +16,13 @@ import {
   RESTORE_ERROR_MSG,
   useMobileCheckout,
 } from "@/components/farm/mobile-checkout-dialog";
+import { PlanComparisonTable } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { UserGuide } from "@/components/site/user-guide";
 import { formatDate } from "@/lib/farm/dates";
 import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
-import { FREE_EBOOK_BUTTON_LABEL, PURCHASES, type PurchaseKind } from "@/lib/plans";
+import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES, type PurchaseKind } from "@/lib/plans";
 import {
   applyEbookAccess,
   applyVerifiedProStatus,
@@ -30,29 +31,32 @@ import {
   getStoredMobileNumber,
   hasEbookAccess,
   isAnnualProActive,
+  isProActive,
   normalizeIndianMobile,
   useProStatus,
+  useUserPlan,
 } from "@/lib/pro";
 import { restorePurchaseByMobileFn } from "@/lib/pro.functions";
+import { buildPageHead } from "@/lib/seo";
 
 const DESCRIPTION =
-  "GavRan Farm PRO: ₹99/महिना, ₹799/वर्ष आणि मोफत ई-बुक. ई-बुक स्वतंत्रपणे ₹99; एक-क्लिक मोबाईल नंबरने पेमेंट आणि अनलॉक.";
+  "GavRan Farm प्लॅन्स: मोफत बेसिक (₹0), मासिक PRO (₹99/महिना) आणि वार्षिक PRO (₹799/वर्ष + मोफत ई-बुक). स्वतंत्र मराठी ई-बुक ₹99. Compare Free Basic & PRO poultry tracker plans.";
 export const Route = createFileRoute("/plans")({
-  head: () => ({
-    meta: [
-      { title: "PRO प्लॅन्स आणि ई-बुक | GavRan Farm" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "PRO प्लॅन्स आणि ई-बुक | GavRan Farm" },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "PRO प्लॅन्स | Free Basic & PRO Plans, ई-बुक (₹99) · GavRan Farm",
+      description: DESCRIPTION,
+      path: "/plans",
+      keywords:
+        "GavRan Farm PRO प्लॅन्स, Free Basic Plan, poultry tracker pricing, ₹99 monthly ₹799 yearly, Marathi e-book free",
+    }),
   component: Plans,
 });
 
 function Plans() {
   const pro = useProStatus();
+  const activePlan = useUserPlan();
+  const proActive = isProActive(pro);
   const { openCheckout } = useMobileCheckout();
   const isAnnualPro = isAnnualProActive(pro);
   const canReadEbook = hasEbookAccess(pro);
@@ -227,38 +231,111 @@ function Plans() {
         </div>
       )}
 
-      <div className="grid gap-3">
-        {proPlans.map((p) => (
-          <article
-            key={p.name}
-            className={`rounded-lg border p-5 shadow-card ${p.annual ? "border-gold bg-pine text-pine-foreground" : "border-card-line bg-card"}`}
-          >
-            <h2 className={`text-lg font-bold ${p.annual ? "text-gold" : "text-primary"}`}>
-              {p.name}
-            </h2>
-            <p className="mt-2 text-3xl font-extrabold">{p.price}</p>
-            <p
-              className={`mt-1 text-xs ${p.annual ? "text-pine-foreground/80" : "text-muted-foreground"}`}
-            >
-              {p.duration}
-            </p>
-            {p.annual ? (
-              <p className="mt-2 flex items-center gap-2 text-sm text-gold">
-                <Check className="size-4" />
-                मोफत मराठी ई-बुक समाविष्ट
-              </p>
+      <div className="grid gap-3 md:grid-cols-3">
+        <article
+          className={`flex flex-col rounded-2xl border p-5 shadow-card ${activePlan === "free" ? "border-primary bg-tint-green/35" : "border-card-line bg-card"}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-primary">{FREE_PLAN.name}</h2>
+            {activePlan === "free" ? (
+              <span className="rounded-md bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                {FREE_PLAN.badge}
+              </span>
             ) : null}
-            <Button
-              type="button"
-              variant={p.annual ? "gold" : "default"}
-              onClick={() => openCheckout(p.kind)}
-              className="mt-4 w-full font-bold"
+          </div>
+          <p className="mt-2 text-3xl font-extrabold text-foreground">₹{FREE_PLAN.price}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{FREE_PLAN.subtitle}</p>
+          <ul className="mt-3 grid flex-1 gap-1.5 text-xs text-foreground">
+            <li className="flex items-center gap-1.5">
+              <Check className="size-3.5 shrink-0 text-success" />
+              <span>रोजची अंडी, खाद्य व खर्च नोंद</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="size-3.5 shrink-0 text-success" />
+              <span>7 दिवसांचा अंडी चार्ट व साधी कामे</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="size-3.5 shrink-0 text-success" />
+              <span>ऑफलाइन लोकल डेटा व JSON बॅकअप</span>
+            </li>
+          </ul>
+          <Button type="button" variant="outline" disabled className="mt-4 w-full font-bold">
+            {activePlan === "free" ? "सध्या सुरू आहे" : "बेसिक प्लॅन (₹0)"}
+          </Button>
+        </article>
+
+        {proPlans.map((p) => {
+          const isCurrent = proActive && activePlan === p.kind;
+          return (
+            <article
+              key={p.name}
+              className={`flex flex-col rounded-2xl border p-5 shadow-card ${p.annual ? "border-2 border-gold bg-pine text-pine-foreground" : "border-card-line bg-card"}`}
             >
-              <Smartphone />
-              {p.annual ? "वार्षिक PRO घ्या" : "मासिक PRO घ्या"}
-            </Button>
-          </article>
-        ))}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={`text-lg font-bold ${p.annual ? "text-gold" : "text-primary"}`}>
+                  {p.name}
+                </h2>
+                {isCurrent ? (
+                  <span className="rounded-md bg-gold px-2 py-0.5 text-[10px] font-bold text-gold-foreground">
+                    सध्याचा प्लॅन
+                  </span>
+                ) : p.annual ? (
+                  <span className="rounded-md bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
+                    सर्वोत्तम बचत
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-2 text-3xl font-extrabold">{p.price}</p>
+              <p
+                className={`mt-1 text-xs ${p.annual ? "text-pine-foreground/80" : "text-muted-foreground"}`}
+              >
+                {p.duration}
+              </p>
+              <ul
+                className={`mt-3 grid flex-1 gap-1.5 text-xs ${p.annual ? "text-pine-foreground/90" : "text-foreground"}`}
+              >
+                <li className="flex items-center gap-1.5">
+                  <Check className={`size-3.5 shrink-0 ${p.annual ? "text-gold" : "text-success"}`} />
+                  <span>सर्व उधारी, देणी, FCR व बॅचेस अनलॉक</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Check className={`size-3.5 shrink-0 ${p.annual ? "text-gold" : "text-success"}`} />
+                  <span>PDF / CSV रिपोर्ट व ऑटो क्लाउड बॅकअप</span>
+                </li>
+                {p.annual ? (
+                  <li className="flex items-center gap-1.5 font-bold text-gold">
+                    <Check className="size-3.5 shrink-0" />
+                    <span>मोफत मराठी ई-बुक समाविष्ट</span>
+                  </li>
+                ) : null}
+              </ul>
+              <Button
+                type="button"
+                variant={p.annual ? "gold" : "default"}
+                onClick={() => openCheckout(p.kind)}
+                className="mt-4 w-full font-bold"
+              >
+                <Smartphone />
+                {isCurrent
+                  ? "मुदत वाढवा"
+                  : p.annual
+                    ? "वार्षिक PRO घ्या"
+                    : "मासिक PRO घ्या"}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+
+      <section className="grid gap-2.5">
+        <SectionHeader
+          title="मोफत vs PRO तुलना"
+          sub="तुमच्या फार्मसाठी योग्य प्लॅन निवडा"
+        />
+        <PlanComparisonTable />
+      </section>
+
+      <div className="grid gap-3">
 
         <article className="rounded-lg border border-card-line bg-card p-5 shadow-card">
           <h2 className="flex items-center gap-2 text-lg font-bold text-primary">

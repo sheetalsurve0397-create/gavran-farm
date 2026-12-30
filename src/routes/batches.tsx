@@ -1,32 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Batches } from "@/components/farm/batches";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle } from "@/components/farm/ui-bits";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/batches")({
-  head: () => ({
-    meta: [
-      { title: "बॅचेस | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "पोल्ट्री बॅच व्यवस्थापन, पक्ष्यांची संख्या, वय, वजन आणि लसीकरण वेळापत्रक.",
-      },
-      { property: "og:title", content: "बॅचेस | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "पोल्ट्री बॅच व्यवस्थापन, पक्ष्यांची संख्या, वय, वजन आणि लसीकरण वेळापत्रक.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "बॅच व्यवस्थापन | Poultry Batch Management · GavRan Farm",
+      description:
+        "पोल्ट्री बॅच व्यवस्थापन, पक्ष्यांची संख्या, वय, वजन, मृत्यूदर आणि लसीकरण वेळापत्रक. Track desi poultry batches, growth, mortality & vaccines.",
+      path: "/batches",
+    }),
   component: BatchesPage,
 });
 
 function BatchesPage() {
+  const { unlocked } = useUpgradePrompt();
   return (
     <div className="grid gap-5">
       <PageTitle title="बॅचेस" sub="प्रत्येक बॅचचे पक्षी, वय, वजन आणि लसीकरण" />
-      <Batches />
+      {unlocked ? <Batches /> : <ProLockCard feature="batches" />}
     </div>
   );
 }

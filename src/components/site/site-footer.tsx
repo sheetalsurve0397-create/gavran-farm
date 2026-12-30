@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Globe, LogIn, Mail, MapPin, Tag } from "lucide-react";
+import { Globe, LogIn, Mail, MapPin } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { SITELINK_NAV } from "@/lib/seo";
 import { UserGuide } from "./user-guide";
 
 export function SiteFooter() {
@@ -16,25 +17,45 @@ export function SiteFooter() {
           <a href="mailto:support@gavranfarm.in" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Mail className="size-3.5" />support@gavranfarm.in</a>
           <a href="https://gavranfarm.in" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 font-semibold text-primary"><Globe className="size-3.5" />gavranfarm.in</a>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t pt-3 text-xs">
-          <UserGuide className="inline-flex items-center gap-1 font-semibold text-primary" />
-          <Link to="/plans" className="inline-flex items-center gap-1 font-semibold text-primary"><Tag className="size-3.5" />प्लॅन्स आणि ई-बुक</Link>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <Link to="/privacy" className="hover:text-primary hover:underline">गोपनीयता धोरण</Link>
-          <span>·</span>
-          <Link to="/terms" className="hover:text-primary hover:underline">अटी व शर्ती</Link>
-          <span>·</span>
-          <Link to="/refund" className="hover:text-primary hover:underline">परतावा धोरण</Link>
-          <span>·</span>
-          <Link
-            to="/auth"
-            onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/owner")}
-            className="inline-flex items-center gap-1 opacity-60 hover:text-primary hover:opacity-100"
-          >
-            <LogIn className="size-3" />{t("Admin", "Admin")}
-          </Link>
-        </div>
+        <nav aria-label="मुख्य विभाग" className="border-t pt-3">
+          <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-semibold text-primary">
+            {SITELINK_NAV.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="hover:underline">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <UserGuide className="inline-flex items-center gap-1 font-semibold text-primary hover:underline" />
+            </li>
+          </ul>
+        </nav>
+        <nav aria-label="धोरणे">
+          <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            <li>
+              <Link to="/privacy" className="hover:text-primary hover:underline">गोपनीयता धोरण</Link>
+            </li>
+            <li aria-hidden="true">·</li>
+            <li>
+              <Link to="/terms" className="hover:text-primary hover:underline">अटी व शर्ती</Link>
+            </li>
+            <li aria-hidden="true">·</li>
+            <li>
+              <Link to="/refund" className="hover:text-primary hover:underline">परतावा धोरण</Link>
+            </li>
+            <li aria-hidden="true">·</li>
+            <li>
+              <Link
+                to="/auth"
+                onClick={() => sessionStorage.setItem("gavranfarm:after-login", "/owner")}
+                className="inline-flex items-center gap-1 opacity-60 hover:text-primary hover:opacity-100"
+              >
+                <LogIn className="size-3" />{t("Admin", "Admin")}
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

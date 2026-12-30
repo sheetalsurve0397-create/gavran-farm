@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { PURCHASES, type ProPlanType, type PurchaseKind } from "./plans";
+import { PURCHASES, type ProPlanType, type PurchaseKind, type UserPlanTier } from "./plans";
 
 export const PRO_STORAGE_KEY = "gavranfarm:pro-status";
+export const USER_PLAN_STORAGE_KEY = "gavranfarm:user-plan";
+export const DEFAULT_USER_PLAN: UserPlanTier = "free";
 export const DEVICE_ID_STORAGE_KEY = "gavranfarm:device-id";
 export const MOBILE_STORAGE_KEY = "gavranfarm:mobile-number";
 export const PENDING_PAYMENT_STORAGE_KEY = "gavranfarm:pending-payment";
@@ -366,6 +368,34 @@ export function markDeviceLocked(mobileNumber?: string | null): ProStatus {
   return status;
 }
 
+export function isProActive(status: ProStatus): boolean {
+  return status.isPro && !status.isExpired && !status.deviceLocked;
+}
+
+export function getEffectivePlan(status: ProStatus): UserPlanTier {
+  if (isProActive(status) && status.planType) {
+    return status.planType;
+  }
+  return DEFAULT_USER_PLAN;
+}
+
+export function ensureDefaultFreePlan(): UserPlanTier {
+  const effective = getEffectivePlan(getProStatusSnapshot());
+  if (typeof window !== "undefined") {
+    try {
+      const existing = window.localStorage.getItem(USER_PLAN_STORAGE_KEY);
+      if (effective !== "free") {
+        window.localStorage.setItem(USER_PLAN_STORAGE_KEY, effective);
+      } else if (existing !== "free") {
+        window.localStorage.setItem(USER_PLAN_STORAGE_KEY, DEFAULT_USER_PLAN);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return effective;
+}
+
 export function isAnnualProActive(status: ProStatus): boolean {
   return status.isPro && !status.isExpired && !status.deviceLocked && status.planType === "annual";
 }
@@ -380,6 +410,7 @@ export function clearProStatusForTests() {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(PRO_STORAGE_KEY);
+      window.localStorage.removeItem(USER_PLAN_STORAGE_KEY);
       window.localStorage.removeItem(DEVICE_ID_STORAGE_KEY);
       window.localStorage.removeItem(MOBILE_STORAGE_KEY);
       window.localStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
@@ -415,6 +446,11 @@ function subscribe(listener: () => void) {
 
 export function useProStatus(): ProStatus {
   return useSyncExternalStore(subscribe, getProStatusSnapshot, () => DEFAULT_PRO_STATUS);
+}
+
+export function useUserPlan(): UserPlanTier {
+  const status = useProStatus();
+  return getEffectivePlan(status);
 }
 
 export function useProHydrated(): boolean {

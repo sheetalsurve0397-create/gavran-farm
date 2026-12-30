@@ -3,12 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRazorpayUrl } from "./plans";
 import {
   PRO_STORAGE_KEY,
+  USER_PLAN_STORAGE_KEY,
   applyVerifiedProStatus,
   clearProStatusForTests,
   computeProExpiry,
+  ensureDefaultFreePlan,
+  getEffectivePlan,
   getProStatusSnapshot,
   hydrateProStatus,
   isAnnualProActive,
+  isProActive,
   markDeviceLocked,
   normalizeIndianMobile,
   readStoredProStatus,
@@ -51,6 +55,37 @@ describe("PRO status & expiry", () => {
       hasEbook: false,
       deviceLocked: false,
     });
+  });
+
+  it("defaults new users to the free plan and updates cleanly on PRO activation or lock", () => {
+    expect(getEffectivePlan(getProStatusSnapshot())).toBe("free");
+    expect(isProActive(getProStatusSnapshot())).toBe(false);
+    expect(ensureDefaultFreePlan()).toBe("free");
+    expect(window.localStorage.getItem(USER_PLAN_STORAGE_KEY)).toBe("free");
+
+    // Stale value without active PRO resets to free.
+    window.localStorage.setItem(USER_PLAN_STORAGE_KEY, "annual");
+    expect(ensureDefaultFreePlan()).toBe("free");
+    expect(window.localStorage.getItem(USER_PLAN_STORAGE_KEY)).toBe("free");
+
+    const unlockedAt = new Date().toISOString();
+    const expiresAt = computeProExpiry("monthly", unlockedAt)!;
+    const status = applyVerifiedProStatus({
+      planType: "monthly",
+      unlockedAt,
+      expiresAt,
+      mobileNumber: "9876543210",
+    });
+    expect(isProActive(status)).toBe(true);
+    expect(getEffectivePlan(status)).toBe("monthly");
+    expect(ensureDefaultFreePlan()).toBe("monthly");
+    expect(window.localStorage.getItem(USER_PLAN_STORAGE_KEY)).toBe("monthly");
+
+    const locked = markDeviceLocked("9876543210");
+    expect(isProActive(locked)).toBe(false);
+    expect(getEffectivePlan(locked)).toBe("free");
+    expect(ensureDefaultFreePlan()).toBe("free");
+    expect(window.localStorage.getItem(USER_PLAN_STORAGE_KEY)).toBe("free");
   });
 
   it("persists verified monthly PRO status and marks it expired after 30 days", () => {

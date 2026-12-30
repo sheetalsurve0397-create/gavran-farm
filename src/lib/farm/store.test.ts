@@ -146,4 +146,49 @@ describe("batch lifecycle preserves records", () => {
     farm.replaceAllFromCloud(legacy);
     expect(farm.snapshot().settings.farmName).toBe("जुना फार्म");
   });
+
+  it("updates and deletes worker entries and workers, hatches, and batches cleanly", () => {
+    const wid = farm.addWorker({
+      name: "राजू",
+      phone: "9876543210",
+      salaryMode: "daily",
+      rate: 400,
+      note: "",
+    });
+    farm.updateWorker(wid, { rate: 450, note: "सकाळची पाळी" });
+    expect(farm.snapshot().workers?.[0]).toMatchObject({ rate: 450, note: "सकाळची पाळी" });
+
+    farm.addWorkerEntry({
+      workerId: wid,
+      date: "2026-12-20",
+      kind: "advance",
+      amount: 500,
+      note: "उचल",
+    });
+    const entry = farm.snapshot().workerEntries?.[0];
+    if (!entry) throw new Error("Missing worker entry");
+    farm.updateWorkerEntry(entry.id, { amount: 650, note: "अपडेट उचल" });
+    expect(farm.snapshot().workerEntries?.[0]).toMatchObject({ amount: 650, note: "अपडेट उचल" });
+    farm.deleteWorkerEntry(entry.id);
+    expect(farm.snapshot().workerEntries).toHaveLength(0);
+    farm.deleteWorker(wid);
+    expect(farm.snapshot().workers).toHaveLength(0);
+
+    farm.addHatch({
+      setDate: "2026-12-01",
+      eggsSet: 50,
+      hatched: 0,
+      note: "बॅच 1",
+    });
+    const hatch = farm.snapshot().hatches[0];
+    if (!hatch) throw new Error("Missing hatch");
+    farm.updateHatch(hatch.id, { hatched: 42, status: "completed" });
+    expect(farm.snapshot().hatches[0]).toMatchObject({ hatched: 42, status: "completed" });
+    farm.deleteHatch(hatch.id);
+    expect(farm.snapshot().hatches).toHaveLength(0);
+
+    farm.deleteBatch("b");
+    expect(farm.snapshot().batches).toHaveLength(0);
+    expect(farm.snapshot().vaccines).toHaveLength(0);
+  });
 });

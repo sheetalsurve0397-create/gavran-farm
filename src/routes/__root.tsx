@@ -4,7 +4,6 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
-  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -19,27 +18,14 @@ import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chro
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
 import { MobileCheckoutProvider } from "@/components/farm/mobile-checkout-dialog";
-import { ProPaywall } from "@/components/farm/pro-paywall";
 import { ProUnlockManager } from "@/components/farm/pro-unlock-modal";
 import { OfflineBanner, PwaInstallBanner, PwaInstallProvider } from "@/components/farm/pwa-install";
+import { UpgradePromptProvider } from "@/components/farm/upgrade-prompt";
 import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
-import { useDemoMode } from "@/lib/farm/store";
 import { startDomTranslation, useLang } from "@/lib/i18n";
 import { startCloudSync } from "@/lib/farm/cloud-sync";
-import { useProHydrated, useProStatus } from "@/lib/pro";
-
-const PUBLIC_PATHS = new Set([
-  "/plans",
-  "/auth",
-  "/demo",
-  "/more",
-  "/lab",
-  "/owner",
-  "/privacy",
-  "/terms",
-  "/refund",
-]);
+import { ROOT_JSON_LD, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -104,26 +90,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "GavRan Farm · Smart Tracker" },
+      { title: "GavRan Farm · गावरान फार्म | Smart Tracker, पिल्ली, ई-बुक व PRO प्लॅन्स" },
       {
         name: "description",
         content:
-          "मातीचा सुगंध, तंत्रज्ञानाची साथ · अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये.",
+          "मातीचा सुगंध, तंत्रज्ञानाची साथ · गावरान पिल्ली व उत्पादने, मराठी कुक्कुटपालन ई-बुक (₹99) आणि स्मार्ट पोल्ट्री फार्म ट्रॅकर ॲप (मोफत बेसिक ₹0 व PRO प्लॅन्स). GavRan Farm Smart Tracker for poultry farmers.",
       },
-      { name: "author", content: "GavRan Farm" },
+      { name: "author", content: SITE_NAME },
       { name: "theme-color", content: "#133B2E" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "apple-mobile-web-app-title", content: "GavRan Farm" },
-      { property: "og:title", content: "GavRan Farm · Smart Tracker" },
+      { name: "apple-mobile-web-app-title", content: SITE_NAME },
+      {
+        property: "og:title",
+        content: "GavRan Farm · गावरान फार्म | Smart Tracker, पिल्ली, ई-बुक व PRO प्लॅन्स",
+      },
       {
         property: "og:description",
         content:
-          "मातीचा सुगंध, तंत्रज्ञानाची साथ · अंडी, खाद्य, बॅच, विक्री आणि उधारीचा रोजचा हिशोब एका ॲपमध्ये.",
+          "मातीचा सुगंध, तंत्रज्ञानाची साथ · गावरान पिल्ली व उत्पादने, मराठी कुक्कुटपालन ई-बुक (₹99) आणि स्मार्ट पोल्ट्री फार्म ट्रॅकर ॲप. GavRan Farm Smart Tracker for poultry farmers.",
       },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "mr_IN" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:title",
+        content: "GavRan Farm · गावरान फार्म | Smart Tracker, पिल्ली, ई-बुक व PRO प्लॅन्स",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "मातीचा सुगंध, तंत्रज्ञानाची साथ · गावरान पिल्ली व उत्पादने, मराठी कुक्कुटपालन ई-बुक (₹99) आणि स्मार्ट पोल्ट्री फार्म ट्रॅकर ॲप.",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -152,6 +153,10 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="mr">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ROOT_JSON_LD) }}
+        />
       </head>
       <body>
         {children}
@@ -164,13 +169,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const lang = useLang();
-  const pro = useProStatus();
-  const proHydrated = useProHydrated();
-  const demo = useDemoMode();
-  const isPublicRoute = PUBLIC_PATHS.has(pathname) || pathname.startsWith("/owner/");
-  const isLocked = !isPublicRoute && !demo && !(pro.isPro && !pro.isExpired);
   useEffect(() => {
     setupServiceWorker();
   }, []);
@@ -202,36 +201,30 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PwaInstallProvider>
         <MobileCheckoutProvider>
-          <FormsProvider>
-            <div className="min-h-dvh bg-background">
-              <AppHeader />
-              <div className="mx-auto flex max-w-7xl">
-                <DesktopSidebar />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-6 pt-4 sm:px-5 md:max-w-5xl md:px-6 md:py-6 lg:px-8">
-                    <OfflineBanner />
-                    {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                    {isLocked ? (
-                      proHydrated ? (
-                        <ProPaywall />
-                      ) : (
-                        <div className="min-h-[50vh]" aria-hidden="true" />
-                      )
-                    ) : (
+          <UpgradePromptProvider>
+            <FormsProvider>
+              <div className="min-h-dvh bg-background">
+                <AppHeader />
+                <div className="mx-auto flex max-w-7xl">
+                  <DesktopSidebar />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-6 pt-4 sm:px-5 md:max-w-5xl md:px-6 md:py-6 lg:px-8">
+                      <OfflineBanner />
+                      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                       <Outlet />
-                    )}
-                  </main>
-                  <SiteFooter />
+                    </main>
+                    <SiteFooter />
+                  </div>
                 </div>
+                <PwaInstallBanner />
+                <WhatsAppButton />
+                <BottomNav />
               </div>
-              <PwaInstallBanner />
-              <WhatsAppButton />
-              <BottomNav />
-            </div>
-            <FarmDialogs />
-            <ProUnlockManager />
-            <Toaster position="top-center" richColors />
-          </FormsProvider>
+              <FarmDialogs />
+              <ProUnlockManager />
+              <Toaster position="top-center" richColors />
+            </FormsProvider>
+          </UpgradePromptProvider>
         </MobileCheckoutProvider>
       </PwaInstallProvider>
     </QueryClientProvider>

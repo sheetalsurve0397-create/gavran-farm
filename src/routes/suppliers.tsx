@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HandCoins, Plus, Receipt, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { pendingPayable, supplierLedgers } from "@/lib/farm/calc";
@@ -10,28 +11,37 @@ import { fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
 import { cn } from "@/lib/utils";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/suppliers")({
-  head: () => ({
-    meta: [
-      { title: "पुरवठादार देणी | GavRan Farm · Smart Tracker" },
-      { name: "description", content: "खाद्य पुरवठादार आणि खर्चाचे देणे बाकी व दिलेली रक्कम." },
-      { property: "og:title", content: "पुरवठादार देणी | GavRan Farm · Smart Tracker" },
-      { property: "og:description", content: "खाद्य पुरवठादार आणि खर्चाचे देणे बाकी व दिलेली रक्कम." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "पुरवठादार देणी | Supplier Dues & Payments · GavRan Farm",
+      description:
+        "खाद्य पुरवठादार व इतर खर्चाचे देणे बाकी आणि दिलेली रक्कम नोंद. Track feed supplier dues, expenses & outgoing payments.",
+      path: "/suppliers",
+    }),
   component: SuppliersPage,
 });
 
 function SuppliersPage() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked } = useUpgradePrompt();
 
   const payable = pendingPayable(d);
   const suppliers = supplierLedgers(d);
   const expenses = [...(d.expenses ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   const payments = [...(d.supplierPayments ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+
+  if (!unlocked) {
+    return (
+      <div className="grid gap-5">
+        <PageTitle title="पुरवठादार देणी" sub="खाद्य, औषध व इतर खर्चाचे देणे बाकी" />
+        <ProLockCard feature="suppliers" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-5">
@@ -181,7 +191,6 @@ function SuppliersPage() {
                 <RowActions
                   onEdit={() => open("supplierPayment", { editId: sp.id })}
                   onDelete={() => farm.deleteSupplierPayment(sp.id)}
-                  confirmText="ही पेमेंट नोंद काढायची?"
                 />
               </li>
             ))}

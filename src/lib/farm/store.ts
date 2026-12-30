@@ -464,6 +464,10 @@ export const farm = {
     const d = read();
     commit({ ...d, workerEntries: [...(d.workerEntries ?? []), { ...e, id: uid() }] });
   },
+  updateWorkerEntry(id: string, p: Patch<WorkerEntry>) {
+    const d = read();
+    commit({ ...d, workerEntries: patchList(d.workerEntries ?? [], id, p) });
+  },
   deleteWorkerEntry(id: string) {
     const d = read();
     commit({ ...d, workerEntries: (d.workerEntries ?? []).filter((e) => e.id !== id) });

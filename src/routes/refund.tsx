@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageTitle, Panel } from "@/components/farm/ui-bits";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/refund")({
-  head: () => ({
-    meta: [
-      { title: "परतावा धोरण | GavRan Farm" },
-      { name: "description", content: "GavRan Farm PRO प्लॅन्स व ई-बुक परतावा आणि रद्दीकरण धोरण." },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "परतावा व रद्दीकरण धोरण | Refund Policy · GavRan Farm",
+      description:
+        "GavRan Farm PRO प्लॅन्स व मराठी ई-बुक (₹99) परतावा आणि रद्दीकरण धोरण. Refund & cancellation policy for digital purchases.",
+      path: "/refund",
+      twitterCard: "summary",
+    }),
   component: RefundPage,
 });
 

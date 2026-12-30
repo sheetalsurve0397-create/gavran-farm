@@ -15,6 +15,7 @@ import {
   applyEbookAccess,
   applyVerifiedProStatus,
   clearPendingPayment,
+  ensureDefaultFreePlan,
   getOrCreateDeviceId,
   getPendingPayment,
   getProStatusSnapshot,
@@ -44,6 +45,7 @@ export function ProUnlockManager() {
 
   useEffect(() => {
     hydrateProStatus();
+    ensureDefaultFreePlan();
 
     let cancelled = false;
     let pollTimer: number | undefined;

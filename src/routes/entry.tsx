@@ -5,6 +5,7 @@ import {
   Egg,
   FlaskConical,
   HandCoins,
+  Lock,
   Receipt,
   Scale,
   ShoppingCart,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { RowActions } from "@/components/farm/row-actions";
 import { useForms, type FormKind } from "@/components/farm/forms-context";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import {
   EmptyNote,
   PageTitle,
@@ -27,25 +29,19 @@ import { formatDate } from "@/lib/farm/dates";
 import { fmtKg, fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
 import { SALE_ITEM_LABELS } from "@/lib/farm/types";
+import { isFormProOnly } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/entry")({
-  head: () => ({
-    meta: [
-      { title: "नोंद भरा | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "अंडी, खाद्य, विक्री, खर्च, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा.",
-      },
-      { property: "og:title", content: "नोंद भरा | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "अंडी, खाद्य, विक्री, खर्च, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद भरा.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "दैनंदिन नोंद भरा | Daily Farm Entry · GavRan Farm",
+      description:
+        "अंडी, खाद्य, विक्री, खर्च, खाद्य खरेदी, बॅच आणि लसीकरणाची नवीन नोंद झटपट भरा. Record daily eggs, feed, sales, expenses & vaccinations.",
+      path: "/entry",
+    }),
   component: EntryPage,
 });
 
@@ -114,6 +110,7 @@ type Item = {
 function EntryPage() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked } = useUpgradePrompt();
   const customerName = (id: string) => d.customers.find((c) => c.id === id)?.name ?? "रोख ग्राहक";
 
   const items: Item[] = [
@@ -173,26 +170,68 @@ function EntryPage() {
       tint: "lilac" as Tint,
       icon: HandCoins,
     })),
+    ...(d.supplierPayments ?? []).map((sp) => ({
+      id: sp.id,
+      date: sp.date,
+      title: `पुरवठादार पेमेंट · ${fmtRupee(sp.amount)}`,
+      detail: sp.supplier,
+      edit: () => open("supplierPayment", { editId: sp.id }),
+      remove: () => farm.deleteSupplierPayment(sp.id),
+      tint: "lilac" as Tint,
+      icon: Wallet,
+    })),
+    ...d.hatches.map((h) => ({
+      id: h.id,
+      date: h.setDate,
+      title: `हॅचरी · ${fmtNum(h.hatched)}/${fmtNum(h.eggsSet)} पिल्ले`,
+      detail: h.note || "इनक्युबेटर नोंद",
+      edit: () => open("hatch", { editId: h.id }),
+      remove: () => farm.deleteHatch(h.id),
+      tint: "green" as Tint,
+      icon: FlaskConical,
+    })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 20);
+    .slice(0, 25);
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="नोंद भरा" sub="कोणती नोंद भरायची ते निवडा" />
+      <PageTitle
+        title="नोंद भरा"
+        sub={
+          unlocked
+            ? "कोणती नोंद भरायची ते निवडा"
+            : "साध्या नोंदी मोफत आहेत · कुलूप असलेल्या नोंदी PRO प्लॅनमध्ये उपलब्ध आहेत"
+        }
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {TILES.map((t) => {
           const c = tintClasses(t.tint);
+          const locked = !unlocked && isFormProOnly(t.kind);
           return (
             <button
               key={t.kind}
               type="button"
               onClick={() => open(t.kind)}
-              className="relative overflow-hidden rounded-2xl border bg-card p-4 text-left shadow-card transition-transform active:scale-[0.98]"
+              className={cn(
+                "relative overflow-hidden rounded-2xl border p-4 text-left shadow-card transition-transform active:scale-[0.98]",
+                locked ? "border-gold/55 bg-tint-amber/15" : "bg-card",
+              )}
             >
               <div className={cn("corner-blob opacity-60", c.bg)} />
+              {locked ? (
+                <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-pine px-1.5 py-0.5 text-[10px] font-extrabold text-gold">
+                  <Lock className="size-2.5" />
+                  <span data-no-translate>PRO</span>
+                </span>
+              ) : null}
               <span
-                className={cn("relative grid size-10 place-items-center rounded-xl", c.bg, c.ink)}
+                className={cn(
+                  "relative grid size-10 place-items-center rounded-xl",
+                  c.bg,
+                  c.ink,
+                  locked && "opacity-80",
+                )}
               >
                 <t.icon className="size-5" />
               </span>

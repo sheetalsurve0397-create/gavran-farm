@@ -1,9 +1,10 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Download, Egg, EggOff, Skull, Wheat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Egg, EggOff, Lock, Skull, Wheat } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EggChart } from "@/components/farm/egg-chart";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { eggLayingBirds, lastNDaysEggs, monthSummary, mortalityByCause } from "@/lib/farm/calc";
@@ -13,20 +14,16 @@ import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 import { useLang } from "@/lib/i18n";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/reports")({
-  head: () => ({
-    meta: [
-      { title: "आढावा | GavRan Farm · Smart Tracker" },
-      { name: "description", content: "महिन्याचा अंडी उत्पादन, खाद्य वापर, विक्री आणि खर्चाचा आढावा." },
-      { property: "og:title", content: "आढावा | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "महिन्याचा अंडी उत्पादन, खाद्य वापर, विक्री आणि खर्चाचा आढावा.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "आढावा व आकडेवारी | Farm Reports & Analytics · GavRan Farm",
+      description:
+        "महिन्याचा अंडी उत्पादन, खाद्य वापर, विक्री आणि खर्चाचा सविस्तर आढावा. Visual poultry farm reports for eggs, feed, sales & expenses.",
+      path: "/reports",
+    }),
   component: Reports,
 });
 
@@ -52,6 +49,7 @@ function Reports() {
   const today = useToday();
   const lang = useLang();
   const { open } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
   const [ym, setYm] = useState("");
   useEffect(() => {
     if (today && !ym) setYm(monthKey(today));
@@ -99,18 +97,30 @@ function Reports() {
           type="button"
           aria-label="मागील महिना"
           className="grid size-10 place-items-center rounded-xl hover:bg-muted"
-          onClick={() => setYm(shiftMonth(ym, -1))}
+          onClick={() => {
+            if (!unlocked) {
+              openUpgradePrompt("monthSpan");
+              return;
+            }
+            setYm(shiftMonth(ym, -1));
+          }}
         >
-          <ChevronLeft className="size-5" />
+          {unlocked ? <ChevronLeft className="size-5" /> : <Lock className="size-4 text-primary" />}
         </button>
         <span className="font-display text-lg font-bold">{ym ? marathiMonth(ym, lang) : ""}</span>
         <button
           type="button"
           aria-label="पुढील महिना"
           className="grid size-10 place-items-center rounded-xl hover:bg-muted"
-          onClick={() => setYm(shiftMonth(ym, 1))}
+          onClick={() => {
+            if (!unlocked) {
+              openUpgradePrompt("monthSpan");
+              return;
+            }
+            setYm(shiftMonth(ym, 1));
+          }}
         >
-          <ChevronRight className="size-5" />
+          {unlocked ? <ChevronRight className="size-5" /> : <Lock className="size-4 text-primary" />}
         </button>
       </div>
 
@@ -120,8 +130,12 @@ function Reports() {
           right={
             <Button
               size="sm"
-              variant="soft"
+              variant={unlocked ? "soft" : "outline"}
               onClick={() => {
+                if (!unlocked) {
+                  openUpgradePrompt("csvExport");
+                  return;
+                }
                 const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
                 const rows = [
                   ["प्रकार", "तारीख", "तपशील", "प्रमाण", "रक्कम (₹)"],
@@ -165,8 +179,8 @@ function Reports() {
                 URL.revokeObjectURL(a.href);
               }}
             >
-              <Download />
-              CSV / Excel
+              {unlocked ? <Download /> : <Lock className="size-3.5 text-primary" />}
+              <span>CSV / Excel</span>
             </Button>
           }
         />
@@ -188,20 +202,39 @@ function Reports() {
           <Row label="रोख जमा − रोख खर्च" value={fmtRupee(s.netCashFlow)} strong />
         </div>
         {causes.length > 0 ? (
-          <div className="mt-3 rounded-xl bg-tint-rose/60 px-3 py-2.5 text-xs">
-            <div className="mb-1.5 font-bold text-tint-rose-ink">मृत्यू कारणांचा सारांश</div>
-            <div className="flex flex-wrap gap-1.5">
-              {causes.map((c) => (
-                <span
-                  key={c.cause}
-                  className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-1 font-semibold text-foreground shadow-card"
-                >
-                  <span>{c.cause}:</span>
-                  <span className="text-destructive">{fmtNum(c.count)}</span>
-                </span>
-              ))}
+          unlocked ? (
+            <div className="mt-3 rounded-xl bg-tint-rose/60 px-3 py-2.5 text-xs">
+              <div className="mb-1.5 font-bold text-tint-rose-ink">मृत्यू कारणांचा सारांश</div>
+              <div className="flex flex-wrap gap-1.5">
+                {causes.map((c) => (
+                  <span
+                    key={c.cause}
+                    className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-1 font-semibold text-foreground shadow-card"
+                  >
+                    <span>{c.cause}:</span>
+                    <span className="text-destructive">{fmtNum(c.count)}</span>
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openUpgradePrompt("batches")}
+              className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-gold/50 bg-tint-amber/35 px-3 py-2.5 text-left text-xs font-bold text-primary transition-colors hover:bg-tint-amber/60"
+            >
+              <span className="flex items-center gap-2">
+                <Lock className="size-3.5 shrink-0 text-gold-deep" />
+                <span>मृत्यू कारणांचा सारांश</span>
+              </span>
+              <span
+                data-no-translate
+                className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-gold-foreground"
+              >
+                PRO
+              </span>
+            </button>
+          )
         ) : null}
       </Panel>
 
@@ -283,7 +316,6 @@ function Reports() {
                 <RowActions
                   onEdit={() => open("feed", { editId: p.id })}
                   onDelete={() => farm.deleteFeedPurchase(p.id)}
-                  confirmText="ही खरेदी नोंद काढायची?"
                 />
               </li>
             ))}

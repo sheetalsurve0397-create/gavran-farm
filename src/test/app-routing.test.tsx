@@ -28,6 +28,11 @@ describe("App routing", () => {
       "/monthly",
       "/more",
       "/demo",
+      "/products",
+      "/app",
+      "/plans",
+      "/ebook",
+      "/about",
     ]) {
       expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
     }

@@ -10,8 +10,20 @@ import {
   RotateCcw,
   Scale,
   Syringe,
+  Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   batchAgeDays,
@@ -42,6 +54,9 @@ function BatchCard({ batch: b }: { batch: Batch }) {
   const t = (text: string) => tr(text, lang);
   const { open } = useForms();
   const [healthOpen, setHealthOpen] = useState(false);
+  const [confirmDeleteBatch, setConfirmDeleteBatch] = useState(false);
+  const [weightIndexToDelete, setWeightIndexToDelete] = useState<number | null>(null);
+  const [vaccineToDelete, setVaccineToDelete] = useState<{ id: string; name: string } | null>(null);
   const stats = batchSummary(d, b.id);
   const active = isBatchActive(b);
   const meat = batchKind(b) === "meat";
@@ -152,7 +167,7 @@ function BatchCard({ batch: b }: { batch: Batch }) {
             <p className="text-xs text-muted-foreground">
               {t("पुढील तारीख")}: {formatDate(next.dueDate)}
             </p>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="soft" onClick={() => open("vaccine", { editId: next.id })}>
                 <Pencil />
                 {t("बदला")}
@@ -164,6 +179,16 @@ function BatchCard({ batch: b }: { batch: Batch }) {
               >
                 <Check />
                 {t("पूर्ण")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t("काढा")}
+                className="text-destructive hover:bg-tint-rose hover:text-destructive"
+                onClick={() => setVaccineToDelete({ id: next.id, name: next.name })}
+              >
+                <Trash2 />
+                {t("काढा")}
               </Button>
             </div>
           </>
@@ -221,14 +246,25 @@ function BatchCard({ batch: b }: { batch: Batch }) {
                   <span>
                     {formatDate(w.date)} · {fmtNum(w.g)} {t("ग्रॅम")}
                   </span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => open("weight", { batchId: b.id, editId: String(index) })}
-                  >
-                    <Pencil />
-                    {t("संपादित करा")}
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => open("weight", { batchId: b.id, editId: String(index) })}
+                    >
+                      <Pencil />
+                      {t("संपादित करा")}
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t("काढा")}
+                      className="size-8 text-destructive/80 hover:bg-tint-rose hover:text-destructive"
+                      onClick={() => setWeightIndexToDelete(index)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -252,8 +288,103 @@ function BatchCard({ batch: b }: { batch: Batch }) {
             {active ? <CheckCheck /> : <RotateCcw />}
             {t(active ? "बॅच पूर्ण करा" : "बॅच पुन्हा सुरू करा")}
           </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:bg-tint-rose hover:text-destructive"
+            onClick={() => setConfirmDeleteBatch(true)}
+          >
+            <Trash2 />
+            {t("बॅच काढा")}
+          </Button>
         </div>
       </details>
+
+      <AlertDialog open={confirmDeleteBatch} onOpenChange={setConfirmDeleteBatch}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("ही नोंद नक्की काढायची का?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {b.name} · {t("बॅच काढायची? त्याची लसीकरण आठवणही जाईल.")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("रद्द")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                setConfirmDeleteBatch(false);
+                farm.deleteBatch(b.id);
+                toast.success(t("बॅच काढली"));
+              }}
+            >
+              {t("काढा")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={weightIndexToDelete !== null}
+        onOpenChange={(o) => !o && setWeightIndexToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("ही नोंद नक्की काढायची का?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {weightIndexToDelete !== null && b.weights?.[weightIndexToDelete]
+                ? `${formatDate(b.weights[weightIndexToDelete]!.date)} · ${fmtNum(b.weights[weightIndexToDelete]!.g)} ${t("ग्रॅम")}`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("रद्द")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const idx = weightIndexToDelete;
+                setWeightIndexToDelete(null);
+                if (idx === null) return;
+                const nextWeights = (b.weights ?? []).filter((_, i) => i !== idx);
+                const latest = nextWeights.at(-1);
+                farm.updateBatch(b.id, {
+                  weights: nextWeights,
+                  ...(latest ? { avgWeightG: latest.g } : {}),
+                });
+                toast.success(t("वजन नोंद काढली"));
+              }}
+            >
+              {t("काढा")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={vaccineToDelete !== null}
+        onOpenChange={(o) => !o && setVaccineToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("ही नोंद नक्की काढायची का?")}</AlertDialogTitle>
+            <AlertDialogDescription>{vaccineToDelete?.name ?? ""}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("रद्द")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const target = vaccineToDelete;
+                setVaccineToDelete(null);
+                if (!target) return;
+                farm.deleteVaccine(target.id);
+              }}
+            >
+              {t("काढा")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </article>
   );
 }

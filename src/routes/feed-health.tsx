@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Leaf, Plus, Syringe, Wheat } from "lucide-react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import {
   EmptyNote,
   PageTitle,
@@ -19,23 +20,16 @@ import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 import { tr, useLang } from "@/lib/i18n";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/feed-health")({
-  head: () => ({
-    meta: [
-      { title: "खाद्य व आरोग्य | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "खाद्य साठा, खाद्य खरेदी नोंदी, हर्बल नोंदी आणि पक्ष्यांचे लसीकरण वेळापत्रक.",
-      },
-      { property: "og:title", content: "खाद्य व आरोग्य | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "खाद्य साठा, खाद्य खरेदी नोंदी, हर्बल नोंदी आणि पक्ष्यांचे लसीकरण वेळापत्रक.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "खाद्य व आरोग्य ट्रॅकर | Feed Stock & Poultry Health · GavRan Farm",
+      description:
+        "खाद्य साठा, खाद्य खरेदी नोंदी, हर्बल काळजी आणि पक्ष्यांचे लसीकरण वेळापत्रक. Track poultry feed inventory, herbal care & vaccination schedule.",
+      path: "/feed-health",
+    }),
   component: FeedHealthPage,
 });
 
@@ -44,6 +38,7 @@ function FeedHealthPage() {
   const today = useToday();
   const lang = useLang();
   const { open } = useForms();
+  const { unlocked } = useUpgradePrompt();
 
   const stock = feedStock(d);
   const byType = feedStocks(d).filter((f) => f.bought > 0 || f.used > 0);
@@ -54,6 +49,15 @@ function FeedHealthPage() {
   const healthRecords = [...(d.expenses ?? [])]
     .filter((ex) => HEALTH_CATEGORIES.has(ex.category))
     .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (!unlocked) {
+    return (
+      <div className="grid gap-5">
+        <PageTitle title="खाद्य व आरोग्य" sub="उपलब्ध खाद्य साठा, खरेदी, हर्बल व लसीकरण" />
+        <ProLockCard feature="feedHealth" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-5">
@@ -198,7 +202,6 @@ function FeedHealthPage() {
                 <RowActions
                   onEdit={() => open("feed", { editId: p.id })}
                   onDelete={() => farm.deleteFeedPurchase(p.id)}
-                  confirmText="ही खरेदी नोंद काढायची?"
                 />
               </li>
             ))}

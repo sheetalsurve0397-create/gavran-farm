@@ -1,35 +1,24 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Egg, Lock, Pencil, Trash2 } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Egg } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { useForms } from "@/components/farm/forms-context";
+import { RowActions } from "@/components/farm/row-actions";
 import { EmptyNote, PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { Button } from "@/components/ui/button";
 import { formatDate, todayStr } from "@/lib/farm/dates";
-import { farm, useDemoMode, useFarm } from "@/lib/farm/store";
-import type { Hatch } from "@/lib/farm/types";
-import { useProStatus } from "@/lib/pro";
+import { farm, useFarm } from "@/lib/farm/store";
+import { buildPageHead } from "@/lib/seo";
 
-const DESC = "इनक्युबेटर उबवणी नोंदी आणि हॅचरी ट्रॅकर.";
 export const Route = createFileRoute("/lab")({
-  head: () => ({
-    meta: [
-      { title: "इनक्युबेटर नोंदी | GavRan Farm" },
-      { name: "description", content: DESC },
-      { property: "og:title", content: "इनक्युबेटर नोंदी | GavRan Farm" },
-      { property: "og:description", content: DESC },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "हॅचरी व इनक्युबेटर नोंदी | Hatchery & Incubator Log · GavRan Farm",
+      description:
+        "इनक्युबेटरमधील अंडी, उबवणी दर, 21 दिवसांच्या आठवणी आणि निघालेल्या पिल्लांच्या नोंदी. Track poultry hatching batches & incubator performance.",
+      path: "/lab",
+    }),
   component: IncubatorLogPage,
 });
 
@@ -37,6 +26,7 @@ const input = "h-11 w-full rounded-xl border bg-background px-3 text-sm";
 
 function HatchLog() {
   const d = useFarm();
+  const { open } = useForms();
   const blank = {
     setDate: todayStr(),
     eggsSet: "",
@@ -46,8 +36,6 @@ function HatchLog() {
     completed: false,
   };
   const [f, setF] = useState(blank);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [hatchToDelete, setHatchToDelete] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const eggsSet = Number(f.eggsSet) || 0;
@@ -60,22 +48,9 @@ function HatchLog() {
       externalEggs: f.externalEggs,
       status: (f.completed || hatched > 0 ? "completed" : "active") as "active" | "completed",
     };
-    if (editId) farm.updateHatch(editId, rec);
-    else farm.addHatch(rec);
+    farm.addHatch(rec);
     toast.success("नोंद जतन झाली");
     setF(blank);
-    setEditId(null);
-  };
-  const edit = (h: Hatch) => {
-    setEditId(h.id);
-    setF({
-      setDate: h.setDate,
-      eggsSet: String(h.eggsSet),
-      hatched: String(h.hatched),
-      note: h.note,
-      externalEggs: Boolean(h.externalEggs),
-      completed: h.status === "completed",
-    });
   };
   const list = [...d.hatches].sort((a, b) => b.setDate.localeCompare(a.setDate));
   return (
@@ -141,7 +116,7 @@ function HatchLog() {
         />
         <Button type="submit">
           <Egg />
-          {editId ? "बदल जतन करा" : "नोंद जोडा"}
+          नोंद जोडा
         </Button>
       </form>
       <div className="mt-3 grid gap-2">
@@ -174,81 +149,28 @@ function HatchLog() {
                   {h.note ? ` · ${h.note}` : ""}
                 </div>
               </div>
-              <div className="flex shrink-0 gap-1">
-                <Button size="sm" variant="ghost" aria-label="संपादित करा" onClick={() => edit(h)}>
-                  <Pencil />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label="काढा"
-                  className="text-destructive"
-                  onClick={() => setHatchToDelete(h.id)}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
+              <RowActions
+                onEdit={() => open("hatch", { editId: h.id })}
+                onDelete={() => {
+                  farm.deleteHatch(h.id);
+                  toast.success("नोंद काढली");
+                }}
+              />
             </div>
           ))
         )}
       </div>
-
-      <AlertDialog
-        open={hatchToDelete != null}
-        onOpenChange={(open) => !open && setHatchToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ही नोंद काढायची?</AlertDialogTitle>
-            <AlertDialogDescription>ही क्रिया परत आणता येणार नाही.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>रद्द</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                const id = hatchToDelete;
-                setHatchToDelete(null);
-                if (id) farm.deleteHatch(id);
-              }}
-            >
-              काढा
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Panel>
   );
 }
 
 function IncubatorLogPage() {
-  const pro = useProStatus();
-  const demo = useDemoMode();
-  const unlocked = demo || (pro.isPro && !pro.isExpired);
+  const { unlocked } = useUpgradePrompt();
 
   return (
     <div className="grid gap-5">
       <PageTitle title="इनक्युबेटर नोंदी" sub="उबवणी बॅच आणि हॅचरी ट्रॅकर" />
-      {unlocked ? (
-        <HatchLog />
-      ) : (
-        <Panel>
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-amber text-tint-amber-ink">
-              <Lock className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-primary">इनक्युबेटर नोंदी</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                वैयक्तिक इनक्युबेटर नोंदी व हॅचरी आठवणी वापरण्यासाठी PRO प्लॅन सक्रिय करा.
-              </p>
-              <Button asChild size="sm" variant="gold" className="mt-3 font-bold">
-                <Link to="/plans">प्लॅन्स पहा</Link>
-              </Button>
-            </div>
-          </div>
-        </Panel>
-      )}
+      {unlocked ? <HatchLog /> : <ProLockCard feature="hatchery" />}
     </div>
   );
 }

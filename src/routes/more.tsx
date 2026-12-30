@@ -7,7 +7,6 @@ import {
   Crown,
   Download,
   ExternalLink,
-  Lock,
   MessageCircle,
   Plus,
   RotateCcw,
@@ -24,6 +23,7 @@ import { AccountSync } from "@/components/farm/account-sync";
 import { Batches } from "@/components/farm/batches";
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
 import { PwaInstallCard } from "@/components/farm/pwa-install";
+import { PlanComparisonTable, ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { WorkersSection } from "@/components/farm/workers-section";
 import { UserGuide } from "@/components/site/user-guide";
@@ -45,27 +45,20 @@ import {
   useSyncState,
 } from "@/lib/farm/cloud-sync";
 import { todayStr } from "@/lib/farm/dates";
-import { farm, useDemoMode, useFarm, useFarms } from "@/lib/farm/store";
-import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
-import { hasEbookAccess, isAnnualProActive, useProStatus } from "@/lib/pro";
+import { farm, useFarm, useFarms } from "@/lib/farm/store";
+import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES } from "@/lib/plans";
+import { hasEbookAccess, isAnnualProActive, isProActive, useProStatus, useUserPlan } from "@/lib/pro";
+
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/more")({
-  head: () => ({
-    meta: [
-      { title: "अधिक आणि सेटिंग्ज | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "फार्म बदलणे, PRO प्लॅन्स, ई-बुक, WhatsApp मदत, पोल्ट्री बॅच आणि डेटा बॅकअप.",
-      },
-      { property: "og:title", content: "अधिक आणि सेटिंग्ज | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "फार्म बदलणे, PRO प्लॅन्स, ई-बुक, WhatsApp मदत, पोल्ट्री बॅच आणि डेटा बॅकअप.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "फार्म सेटिंग्ज व अधिक | Farm Settings, Backup & Support · GavRan Farm",
+      description:
+        "फार्म बदलणे, PRO प्लॅन्स, मोफत vs PRO तुलना, ई-बुक, WhatsApp मदत, पोल्ट्री बॅच आणि डेटा बॅकअप. Manage farm settings, backups & plans.",
+      path: "/more",
+    }),
   component: More,
 });
 
@@ -160,14 +153,16 @@ function FarmSwitcher() {
 
 function PlansAndSupport() {
   const pro = useProStatus();
+  const activePlan = useUserPlan();
+  const proActive = isProActive(pro);
   const { openCheckout, openRestore } = useMobileCheckout();
   const isAnnualPro = isAnnualProActive(pro);
   const canReadEbook = hasEbookAccess(pro);
   return (
     <div className="grid gap-5">
       <Panel>
-        <SectionHeader title="PRO प्लॅन्स आणि ई-बुक" sub="फक्त मोबाईल नंबरने एक-क्लिक पेमेंट आणि अनलॉक" />
-        {pro.isPro && !pro.isExpired ? (
+        <SectionHeader title="प्लॅन्स आणि ई-बुक" sub="मोफत बेसिक प्लॅन किंवा PRO — एक-क्लिक मोबाईल अनलॉक" />
+        {proActive ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold bg-pine px-3.5 py-2.5 text-xs font-bold text-pine-foreground">
             <span className="flex flex-wrap items-center gap-2 text-gold">
               <Crown className="size-4 shrink-0" />
@@ -202,12 +197,19 @@ function PlansAndSupport() {
           </div>
         ) : pro.isExpired ? (
           <div className="mb-3 rounded-2xl border border-destructive/40 bg-tint-rose px-3.5 py-2 text-xs font-bold text-tint-rose-ink">
-            तुमचा {pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लॅन संपला आहे. कृपया पुन्हा सुरू करा.
+            तुमचा {pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लॅन संपला आहे. सध्या मोफत बेसिक सुरू आहे.
           </div>
         ) : (
-          <div className="mb-3 flex items-center gap-2 rounded-2xl bg-tint-amber px-3.5 py-2 text-xs font-bold text-tint-amber-ink">
-            <Sparkles className="size-4 shrink-0" />
-            <span>ॲप वापरण्यासाठी PRO प्लॅन सक्रिय करा</span>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-tint-green px-3.5 py-2.5 text-xs font-bold text-primary">
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="size-4 shrink-0 text-success" />
+              <span>
+                {FREE_PLAN.name} (₹{FREE_PLAN.price}) सुरू आहे
+              </span>
+            </span>
+            <span className="text-[11px] font-semibold text-muted-foreground">
+              {activePlan === "free" ? "कायम मोफत" : ""}
+            </span>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -449,7 +451,11 @@ function Backup() {
             </Button>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="mb-3">
+          <ProLockCard feature="cloudBackup" compact />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Button
           variant="soft"
@@ -560,16 +566,20 @@ function Backup() {
 }
 
 function More() {
-  const pro = useProStatus();
-  const demo = useDemoMode();
+  const { unlocked } = useUpgradePrompt();
   const sync = useSyncState();
-  const unlocked = demo || (pro.isPro && !pro.isExpired);
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="अधिक" sub="फार्म बदला, PRO प्लॅन्स, मदत आणि सेटिंग्ज" />
-      {unlocked ? <FarmSwitcher /> : null}
+      <PageTitle title="अधिक" sub="मोफत बेसिक प्लॅन, PRO तुलना, मदत आणि सेटिंग्ज" />
+      {unlocked ? <FarmSwitcher /> : <ProLockCard feature="multiFarm" compact />}
       <PlansAndSupport />
+      {!unlocked ? (
+        <section className="grid gap-2.5">
+          <SectionHeader title="मोफत vs PRO तुलना" sub="तुमच्या फार्मसाठी योग्य प्लॅन निवडा" />
+          <PlanComparisonTable />
+        </section>
+      ) : null}
       <PwaInstallCard />
       {sync.status !== "signed-out" ? <AccountSync /> : null}
       <div className="grid grid-cols-2 gap-2">
@@ -591,29 +601,16 @@ function More() {
         <>
           <Batches />
           <WorkersSection />
-          <SettingsForm />
-          <Backup />
         </>
       ) : (
-        <Panel>
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-amber text-tint-amber-ink">
-              <Lock className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-primary">
-                बॅचेस, फार्म सेटिंग्ज आणि बॅकअप
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                हे विभाग वापरण्यासाठी PRO प्लॅन सक्रिय करा.
-              </p>
-              <Button asChild size="sm" variant="gold" className="mt-3 font-bold">
-                <Link to="/plans">प्लॅन्स पहा</Link>
-              </Button>
-            </div>
-          </div>
-        </Panel>
+        <div className="grid gap-3">
+          <ProLockCard feature="batches" compact />
+          <ProLockCard feature="workers" compact />
+          <ProLockCard feature="hatchery" compact />
+        </div>
       )}
+      <SettingsForm />
+      <Backup />
       <p className="text-center text-xs text-muted-foreground">GavRan Farm · इंटरनेट नसतानाही चालते</p>
     </div>
   );

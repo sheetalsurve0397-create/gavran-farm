@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageTitle, Panel } from "@/components/farm/ui-bits";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "अटी आणि शर्ती | GavRan Farm" },
-      { name: "description", content: "GavRan Farm Smart Tracker वापराच्या अटी आणि शर्ती." },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "अटी आणि शर्ती | Terms & Conditions · GavRan Farm",
+      description:
+        "GavRan Farm Smart Tracker व PRO प्लॅन वापराच्या अटी आणि शर्ती. Terms of use for GavRan Farm website and tracker app.",
+      path: "/terms",
+      twitterCard: "summary",
+    }),
   component: TermsPage,
 });
 

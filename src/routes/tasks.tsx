@@ -4,6 +4,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  Lock,
   Pencil,
   Plus,
   RotateCcw,
@@ -13,6 +14,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { useForms } from "@/components/farm/forms-context";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import {
   EmptyNote,
   PageTitle,
@@ -36,20 +38,16 @@ import { addDays, formatDate } from "@/lib/farm/dates";
 import { farm, useFarm } from "@/lib/farm/store";
 import { useToday } from "@/lib/farm/use-today";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/tasks")({
-  head: () => ({
-    meta: [
-      { title: "आजची कामे | GavRan Farm · Smart Tracker" },
-      { name: "description", content: "आजची फार्म कामे आणि लसीकरण वेळापत्रक पूर्ण करा किंवा पुढे ढकला." },
-      { property: "og:title", content: "आजची कामे | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "आजची फार्म कामे आणि लसीकरण वेळापत्रक पूर्ण करा किंवा पुढे ढकला.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "आजची कामे व आठवणी | Daily Tasks & Vaccine Reminders · GavRan Farm",
+      description:
+        "आजची फार्म कामे आणि लसीकरण वेळापत्रक पूर्ण करा किंवा पुढे ढकला. Manage daily poultry tasks and timely vaccination reminders.",
+      path: "/tasks",
+    }),
   component: TasksPage,
 });
 
@@ -57,10 +55,11 @@ function TasksPage() {
   const d = useFarm();
   const today = useToday();
   const { open } = useForms();
+  const { unlocked } = useUpgradePrompt();
 
   const [range, setRange] = useState<"7d" | "all">("7d");
   const [itemToDelete, setItemToDelete] = useState<{
-    kind: "vaccine" | "task";
+    kind: "vaccine" | "task" | "hatch";
     id: string;
     title: string;
   } | null>(null);
@@ -93,9 +92,9 @@ function TasksPage() {
             <Plus />
             काम जोडा
           </Button>
-          <Button variant="soft" onClick={() => open("vaccine")}>
-            <Syringe />
-            लस आठवण जोडा
+          <Button variant={unlocked ? "soft" : "outline"} onClick={() => open("vaccine")}>
+            {unlocked ? <Syringe /> : <Lock className="size-4 text-primary" />}
+            <span>लस आठवण जोडा</span>
           </Button>
         </div>
 
@@ -168,9 +167,34 @@ function TasksPage() {
                     </div>
                   </div>
                   {item.kind === "hatch" ? (
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button asChild size="sm" variant="soft">
                         <Link to="/lab">नोंद पहा</Link>
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="संपादित करा"
+                        title="संपादित करा"
+                        onClick={() => open("hatch", { editId: item.id })}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="text-destructive/80 hover:bg-tint-rose hover:text-destructive"
+                        aria-label="काढा"
+                        title="काढा"
+                        onClick={() =>
+                          setItemToDelete({
+                            kind: "hatch",
+                            id: item.id,
+                            title: item.title,
+                          })
+                        }
+                      >
+                        <Trash2 className="size-4" />
                       </Button>
                     </div>
                   ) : (
@@ -212,8 +236,9 @@ function TasksPage() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="text-muted-foreground hover:text-destructive"
+                        className="text-destructive/80 hover:bg-tint-rose hover:text-destructive"
                         aria-label="काढा"
+                        title="काढा"
                         onClick={() =>
                           setItemToDelete({
                             kind: item.kind === "vaccine" ? "vaccine" : "task",
@@ -260,8 +285,18 @@ function TasksPage() {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="संपादित करा"
+                    title="संपादित करा"
+                    onClick={() => open("task", { editId: t.id })}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-destructive/80 hover:bg-tint-rose hover:text-destructive"
                     aria-label="काढा"
+                    title="काढा"
                     onClick={() =>
                       setItemToDelete({ kind: "task", id: t.id, title: t.title })
                     }
@@ -278,10 +313,10 @@ function TasksPage() {
       <AlertDialog open={itemToDelete != null} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {itemToDelete?.kind === "vaccine" ? "ही नोंद काढायची?" : "हे काम काढायचे?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{itemToDelete?.title ?? ""}</AlertDialogDescription>
+            <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {itemToDelete?.title ? `${itemToDelete.title} · ` : ""}ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>रद्द</AlertDialogCancel>
@@ -292,6 +327,7 @@ function TasksPage() {
                 setItemToDelete(null);
                 if (!target) return;
                 if (target.kind === "vaccine") farm.deleteVaccine(target.id);
+                else if (target.kind === "hatch") farm.deleteHatch(target.id);
                 else farm.deleteTask(target.id);
               }}
             >

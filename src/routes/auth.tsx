@@ -6,19 +6,19 @@ import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
+import { ensureDefaultFreePlan } from "@/lib/pro";
+
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "Admin लॉगिन | GavRan Farm" },
-      { name: "description", content: "GavRan Farm Admin साठी सुरक्षित प्रवेश पान." },
-      { property: "og:title", content: "Admin लॉगिन | GavRan Farm" },
-      { property: "og:description", content: "GavRan Farm Admin साठी सुरक्षित प्रवेश पान." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Admin लॉगिन | Admin Sign In · GavRan Farm",
+      description: "GavRan Farm Admin साठी सुरक्षित प्रवेश पान. Secure admin sign-in page.",
+      path: "/auth",
+      robots: "noindex, nofollow",
+      twitterCard: "summary",
+    }),
   component: AuthPage,
 });
 
@@ -53,6 +53,7 @@ function AuthPage() {
 
   useEffect(() => {
     const go = () => {
+      ensureDefaultFreePlan();
       const next = sessionStorage.getItem("gavranfarm:after-login");
       sessionStorage.removeItem("gavranfarm:after-login");
       navigate({

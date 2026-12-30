@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageTitle, Panel } from "@/components/farm/ui-bits";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "गोपनीयता धोरण | GavRan Farm" },
-      { name: "description", content: "GavRan Farm Smart Tracker गोपनीयता धोरण व डेटा सुरक्षा माहिती." },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "गोपनीयता धोरण | Privacy Policy · GavRan Farm",
+      description:
+        "GavRan Farm Smart Tracker गोपनीयता धोरण व डेटा सुरक्षा माहिती. Privacy policy, mobile data storage & payment security.",
+      path: "/privacy",
+      twitterCard: "summary",
+    }),
   component: PrivacyPage,
 });
 

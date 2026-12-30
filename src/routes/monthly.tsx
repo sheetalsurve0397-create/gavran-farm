@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { accountingSummary, monthSummary, monthlyFcr } from "@/lib/farm/calc";
@@ -12,23 +13,16 @@ import { useToday } from "@/lib/farm/use-today";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/monthly")({
-  head: () => ({
-    meta: [
-      { title: "मासिक अहवाल | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "महिन्याचा अंडी उत्पादन, खाद्य वापर, एकूण विक्री, खर्च, नफा-तोटा आणि FCR अहवाल.",
-      },
-      { property: "og:title", content: "मासिक अहवाल | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "महिन्याचा अंडी उत्पादन, खाद्य वापर, एकूण विक्री, खर्च, नफा-तोटा आणि FCR अहवाल.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "मासिक अहवाल व FCR | Monthly Profit & FCR Report · GavRan Farm",
+      description:
+        "महिन्याचा अंडी उत्पादन, खाद्य वापर, विक्री, खर्च, नफा-तोटा आणि FCR अहवाल PDF/CSV सह. Monthly poultry farm P&L and feed conversion ratio reports.",
+      path: "/monthly",
+    }),
   component: MonthlyPage,
 });
 
@@ -58,6 +52,7 @@ function MonthlyPage() {
   const d = useFarm();
   const today = useToday();
   const lang = useLang();
+  const { unlocked } = useUpgradePrompt();
   const [ym, setYm] = useState("");
 
   useEffect(() => {
@@ -67,6 +62,15 @@ function MonthlyPage() {
   const s = monthSummary(d, ym);
   const acc = accountingSummary(d, ym || undefined);
   const fcr = monthlyFcr(d, ym || undefined);
+
+  if (!unlocked) {
+    return (
+      <div className="grid gap-5">
+        <PageTitle title="मासिक अहवाल" sub="महिन्याचा उत्पादन, नफा-तोटा आणि FCR अहवाल" />
+        <ProLockCard feature="monthlyReport" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-5">

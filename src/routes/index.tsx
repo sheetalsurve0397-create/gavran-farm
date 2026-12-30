@@ -6,13 +6,17 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Crown,
   Egg,
   FlaskConical,
   HandCoins,
+  Lock,
+  Pencil,
   Plus,
   Receipt,
   ShoppingCart,
   Sparkles,
+  Trash2,
   TrendingUp,
   Wallet,
   Wheat,
@@ -23,7 +27,18 @@ import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620
 import { EggChart } from "@/components/farm/egg-chart";
 import { useForms } from "@/components/farm/forms-context";
 import { PwaInstallButton } from "@/components/farm/pwa-install";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { EmptyNote, Panel, SectionHeader, VetDisclaimer } from "@/components/farm/ui-bits";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -50,24 +65,19 @@ import { farm, setDemoMode, useDemoMode, useFarm, useFarms } from "@/lib/farm/st
 import type { FarmType } from "@/lib/farm/types";
 import { useToday } from "@/lib/farm/use-today";
 import { useLang } from "@/lib/i18n";
+import { FREE_PLAN } from "@/lib/plans";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "मुख्य | GavRan Farm · Smart Tracker" },
-      {
-        name: "description",
-        content: "आजचा फार्म आढावा: अंडी, उत्पादन दर, खाद्य साठा, आजची कामे आणि आर्थिक हिशोब.",
-      },
-      { property: "og:title", content: "मुख्य | GavRan Farm · Smart Tracker" },
-      {
-        property: "og:description",
-        content: "आजचा फार्म आढावा: अंडी, उत्पादन दर, खाद्य साठा, आजची कामे आणि आर्थिक हिशोब.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "GavRan Farm | पिल्ली व उत्पादने, स्मार्ट ट्रॅकर ॲप, PRO प्लॅन्स व ई-बुक",
+      description:
+        "गावरान फार्म (gavranfarm.in) — अंडी, खाद्य, बॅच, विक्री व उधारी हिशोबासाठी स्मार्ट ट्रॅकर ॲप, निरोगी गावरान पिल्ली, मराठी ई-बुक (₹99) आणि मोफत/PRO प्लॅन्स. Poultry farm tracker app, chicks & Marathi e-book.",
+      path: "/",
+      keywords:
+        "GavRan Farm, गावरान फार्म, स्मार्ट ट्रॅकर ॲप, पिल्ली व उत्पादने, PRO प्लॅन्स, ई-बुक, poultry farm app Marathi",
+    }),
   component: Home,
 });
 
@@ -86,6 +96,11 @@ function Home() {
   const [tab, setTab] = useState<HomeTab>("अंडी");
   const [span, setSpan] = useState<PeriodSpan>("today");
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<{
+    kind: "task" | "vaccine" | "hatch";
+    id: string;
+    title: string;
+  } | null>(null);
 
   const d = useFarm();
   const farmsMeta = useFarms();
@@ -93,6 +108,7 @@ function Home() {
   const lang = useLang();
   const today = useToday();
   const { open, openAllEntries } = useForms();
+  const { unlocked, openUpgradePrompt } = useUpgradePrompt();
 
   const stats = today
     ? periodStats(d, today, span)
@@ -140,7 +156,7 @@ function Home() {
 
         <div className="relative z-10 grid gap-4">
           {/* Date & Farm Greeting */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="text-xs font-medium text-pine-foreground/80">
                 {today ? formatDate(today) : ""}
@@ -149,6 +165,15 @@ function Home() {
                 नमस्कार, <span data-no-translate>{farmDisplayName}</span>
               </h1>
             </div>
+            {!unlocked ? (
+              <Link
+                to="/plans"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gold/50 bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold transition-colors hover:bg-gold/25"
+              >
+                <span>{FREE_PLAN.name} (₹{FREE_PLAN.price})</span>
+                <Crown className="size-3.5" />
+              </Link>
+            ) : null}
           </div>
 
           {/* Farm Type Switcher + Timeframe Pill Tabs */}
@@ -167,21 +192,31 @@ function Home() {
               aria-label="कालावधी निवडा"
               className="inline-flex rounded-full border border-white/15 bg-[#0D2920]/80 p-0.5 text-xs font-bold"
             >
-              {SPAN_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={span === opt.id}
-                  onClick={() => setSpan(opt.id)}
-                  className={`whitespace-nowrap rounded-full px-3 py-1 transition-colors ${
-                    span === opt.id
-                      ? "bg-gold text-gold-foreground"
-                      : "text-pine-foreground/80 hover:text-pine-foreground"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {SPAN_OPTIONS.map((opt) => {
+                const lockedSpan = !unlocked && opt.id === "month";
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={span === opt.id}
+                    onClick={() => {
+                      if (lockedSpan) {
+                        openUpgradePrompt("monthSpan");
+                        return;
+                      }
+                      setSpan(opt.id);
+                    }}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 transition-colors ${
+                      span === opt.id
+                        ? "bg-gold text-gold-foreground"
+                        : "text-pine-foreground/80 hover:text-pine-foreground"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {lockedSpan ? <Lock className="size-3 text-gold" /> : null}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -191,22 +226,32 @@ function Home() {
             aria-label="फार्म विभाग"
             className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#0D2920]/80 p-1"
           >
-            {HOME_TABS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="tab"
-                aria-selected={tab === item}
-                onClick={() => setTab(item)}
-                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-extrabold transition-colors ${
-                  tab === item
-                    ? "bg-gold text-gold-foreground shadow-sm"
-                    : "text-pine-foreground/80 hover:text-pine-foreground"
-                }`}
-              >
-                {item}
-              </button>
-            ))}
+            {HOME_TABS.map((item) => {
+              const lockedTab = !unlocked && (item === "मांस" || item === "हॅचरी");
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item}
+                  onClick={() => {
+                    if (lockedTab) {
+                      openUpgradePrompt(item === "मांस" ? "meatTab" : "hatchTab");
+                      return;
+                    }
+                    setTab(item);
+                  }}
+                  className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-extrabold transition-colors ${
+                    tab === item
+                      ? "bg-gold text-gold-foreground shadow-sm"
+                      : "text-pine-foreground/80 hover:text-pine-foreground"
+                  }`}
+                >
+                  <span>{item}</span>
+                  {lockedTab ? <Lock className="size-3.5 text-gold" /> : null}
+                </button>
+              );
+            })}
           </div>
 
           {/* Hero Big Golden & White Metrics */}
@@ -520,13 +565,34 @@ function Home() {
                     </div>
                   </div>
                   {item.kind === "hatch" ? (
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button asChild size="sm" variant="soft">
                         <Link to="/lab">नोंद पहा</Link>
                       </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="संपादित करा"
+                        title="संपादित करा"
+                        onClick={() => open("hatch", { editId: item.id })}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="काढा"
+                        title="काढा"
+                        className="text-destructive/80 hover:bg-tint-rose hover:text-destructive"
+                        onClick={() =>
+                          setTaskToDelete({ kind: "hatch", id: item.id, title: item.title })
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
                     </div>
                   ) : (
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <Button
                         size="sm"
                         onClick={() => {
@@ -550,6 +616,33 @@ function Home() {
                       >
                         <Clock />
                         पुढे ढकला
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="संपादित करा"
+                        title="संपादित करा"
+                        onClick={() =>
+                          open(item.kind === "vaccine" ? "vaccine" : "task", { editId: item.id })
+                        }
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="काढा"
+                        title="काढा"
+                        className="text-destructive/80 hover:bg-tint-rose hover:text-destructive"
+                        onClick={() =>
+                          setTaskToDelete({
+                            kind: item.kind === "vaccine" ? "vaccine" : "task",
+                            id: item.id,
+                            title: item.title,
+                          })
+                        }
+                      >
+                        <Trash2 className="size-4" />
                       </Button>
                     </div>
                   )}
@@ -607,20 +700,38 @@ function Home() {
             </div>
           </Link>
 
-          <Link
-            to="/credits"
-            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">ग्राहकांकडून येणे</span>
-              <span className="grid size-7 place-items-center rounded-lg bg-tint-lilac text-tint-lilac-ink">
-                <HandCoins className="size-3.5" />
-              </span>
-            </div>
-            <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
-              {fmtRupee(receivable)}
-            </div>
-          </Link>
+          {unlocked ? (
+            <Link
+              to="/credits"
+              className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">ग्राहकांकडून येणे</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-tint-lilac text-tint-lilac-ink">
+                  <HandCoins className="size-3.5" />
+                </span>
+              </div>
+              <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
+                {fmtRupee(receivable)}
+              </div>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openUpgradePrompt("credits")}
+              className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-gold/55 bg-tint-amber/20 p-3.5 text-left shadow-card transition-colors hover:bg-tint-amber/35 sm:min-w-[185px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">ग्राहकांकडून येणे</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-pine text-gold">
+                  <Lock className="size-3.5" />
+                </span>
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1 font-display text-sm font-extrabold text-primary">
+                <span>PRO मध्ये पहा</span>
+              </div>
+            </button>
+          )}
 
           <Link
             to="/accounts"
@@ -637,20 +748,38 @@ function Home() {
             </div>
           </Link>
 
-          <Link
-            to="/suppliers"
-            className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">पुरवठादार देणे</span>
-              <span className="grid size-7 place-items-center rounded-lg bg-tint-amber text-tint-amber-ink">
-                <Receipt className="size-3.5" />
-              </span>
-            </div>
-            <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
-              {fmtRupee(payable)}
-            </div>
-          </Link>
+          {unlocked ? (
+            <Link
+              to="/suppliers"
+              className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-card-line bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:min-w-[185px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">पुरवठादार देणे</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-tint-amber text-tint-amber-ink">
+                  <Receipt className="size-3.5" />
+                </span>
+              </div>
+              <div className="mt-2 font-display text-2xl font-extrabold text-foreground tabular-nums">
+                {fmtRupee(payable)}
+              </div>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openUpgradePrompt("suppliers")}
+              className="min-w-[162px] shrink-0 snap-start rounded-2xl border border-gold/55 bg-tint-amber/20 p-3.5 text-left shadow-card transition-colors hover:bg-tint-amber/35 sm:min-w-[185px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">पुरवठादार देणे</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-pine text-gold">
+                  <Lock className="size-3.5" />
+                </span>
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1 font-display text-sm font-extrabold text-primary">
+                <span>PRO मध्ये पहा</span>
+              </div>
+            </button>
+          )}
         </div>
       </section>
 
@@ -709,41 +838,96 @@ function Home() {
             </div>
 
             <div className="grid gap-2 border-t pt-3">
-              <span className="text-xs font-bold text-muted-foreground">माझे फार्म्स</span>
-              <div className="grid gap-1.5">
-                {farmsMeta.farms.map((f) => {
-                  const active = f.id === farmsMeta.activeId;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => {
-                        if (!active) {
-                          farm.switchFarm(f.id);
-                          toast.success(`${f.name} सुरू केले`);
-                        }
-                        setSwitchOpen(false);
-                      }}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-sm font-semibold ${
-                        active ? "border-pine bg-tint-green text-primary" : "bg-background"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Building2 className="size-4" />
-                        {f.name}
-                      </span>
-                      {active ? <Check className="size-4" /> : null}
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-muted-foreground">माझे फार्म्स</span>
+                {!unlocked ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-tint-amber px-1.5 py-0.5 text-[10px] font-bold text-tint-amber-ink">
+                    <Lock className="size-2.5" />
+                    PRO
+                  </span>
+                ) : null}
               </div>
-              <Button variant="outline" size="sm" asChild onClick={() => setSwitchOpen(false)}>
-                <Link to="/more">नवीन फार्म जोडा किंवा सेटिंग्ज बदला</Link>
-              </Button>
+              {unlocked ? (
+                <>
+                  <div className="grid gap-1.5">
+                    {farmsMeta.farms.map((f) => {
+                      const active = f.id === farmsMeta.activeId;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            if (!active) {
+                              farm.switchFarm(f.id);
+                              toast.success(`${f.name} सुरू केले`);
+                            }
+                            setSwitchOpen(false);
+                          }}
+                          className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-sm font-semibold ${
+                            active ? "border-pine bg-tint-green text-primary" : "bg-background"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Building2 className="size-4" />
+                            {f.name}
+                          </span>
+                          {active ? <Check className="size-4" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Button variant="outline" size="sm" asChild onClick={() => setSwitchOpen(false)}>
+                    <Link to="/more">नवीन फार्म जोडा किंवा सेटिंग्ज बदला</Link>
+                  </Button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSwitchOpen(false);
+                    openUpgradePrompt("multiFarm");
+                  }}
+                  className="flex items-center justify-between rounded-xl border border-gold/60 bg-tint-amber/30 px-3 py-2.5 text-left text-xs font-bold text-primary hover:bg-tint-amber/50"
+                >
+                  <span>एकापेक्षा जास्त फार्म / शेड जोडा</span>
+                  <Lock className="size-4 text-primary" />
+                </button>
+              )}
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={taskToDelete !== null}
+        onOpenChange={(o) => !o && setTaskToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {taskToDelete?.title ? `${taskToDelete.title} · ` : ""}ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const target = taskToDelete;
+                setTaskToDelete(null);
+                if (!target) return;
+                if (target.kind === "vaccine") farm.deleteVaccine(target.id);
+                else if (target.kind === "hatch") farm.deleteHatch(target.id);
+                else farm.deleteTask(target.id);
+                toast.success("नोंद काढली");
+              }}
+            >
+              काढा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

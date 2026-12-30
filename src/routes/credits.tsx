@@ -2,32 +2,37 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HandCoins, ShoppingCart, UserPlus } from "lucide-react";
 import { CustomerLedgerSection } from "@/components/farm/customer-ledger-section";
 import { useForms } from "@/components/farm/forms-context";
+import { ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle } from "@/components/farm/ui-bits";
 import { pendingCredit } from "@/lib/farm/calc";
 import { fmtRupee } from "@/lib/farm/format";
 import { useFarm } from "@/lib/farm/store";
 
+import { buildPageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/credits")({
-  head: () => ({
-    meta: [
-      { title: "ग्राहक उधारी | GavRan Farm · Smart Tracker" },
-      { name: "description", content: "ग्राहकांकडून येणे बाकी उधारी, बिल आणि जमा रक्कम." },
-      { property: "og:title", content: "ग्राहक उधारी | GavRan Farm · Smart Tracker" },
-      { property: "og:description", content: "ग्राहकांकडून येणे बाकी उधारी, बिल आणि जमा रक्कम." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "ग्राहक उधारी खातेवही | Customer Credit Ledger · GavRan Farm",
+      description:
+        "ग्राहकांकडून येणे बाकी उधारी, बिल आणि जमा रकमेचा हिशोब व WhatsApp बिल. Manage customer credit, receivables & WhatsApp billing.",
+      path: "/credits",
+    }),
   component: CreditsPage,
 });
 
 function CreditsPage() {
   const d = useFarm();
   const { open } = useForms();
+  const { unlocked } = useUpgradePrompt();
 
   return (
     <div className="grid gap-5">
       <PageTitle title="ग्राहक उधारी" sub="ग्राहकांकडून येणे बाकी रक्कम आणि खातेवही" />
+      {!unlocked ? (
+        <ProLockCard feature="credits" />
+      ) : (
+        <>
 
       <section className="relative overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-card">
         <div className="corner-blob bg-primary-foreground/10" />
@@ -67,6 +72,8 @@ function CreditsPage() {
       </section>
 
       <CustomerLedgerSection />
+        </>
+      )}
     </div>
   );
 }

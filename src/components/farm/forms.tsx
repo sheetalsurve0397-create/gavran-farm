@@ -9,6 +9,7 @@ import {
   FlaskConical,
   HandCoins,
   Layers,
+  Lock,
   Receipt,
   Scale,
   ShoppingCart,
@@ -19,7 +20,9 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { Button } from "@/components/ui/button";
+import { isFormProOnly } from "@/lib/plans";
 import {
   Dialog,
   DialogContent,
@@ -547,8 +550,17 @@ function SaleForm() {
   );
   const [rateEdited, setRateEdited] = useState(Boolean(ex));
   const [paid, setPaid] = useState(str(ex?.paid));
-  const [payMode, setPayMode] = useState<"रोख" | "ऑनलाइन-UPI" | "बँक">("रोख");
-  const [note, setNote] = useState(ex?.note ?? "");
+  const rawSaleNote = ex?.note ?? "";
+  const matchedSaleMode = (["रोख", "ऑनलाइन-UPI", "बँक"] as const).find(
+    (m) => rawSaleNote === m || rawSaleNote.startsWith(`${m} · `),
+  );
+  const initialSaleNote = matchedSaleMode
+    ? rawSaleNote === matchedSaleMode
+      ? ""
+      : rawSaleNote.slice(`${matchedSaleMode} · `.length)
+    : rawSaleNote;
+  const [payMode, setPayMode] = useState<"रोख" | "ऑनलाइन-UPI" | "बँक">(matchedSaleMode ?? "रोख");
+  const [note, setNote] = useState(initialSaleNote);
 
   const effectiveQty =
     item === "eggs" && countInTrays ? Math.max(0, n(trays) * 30 + n(looseEggs)) : n(qty);
@@ -938,8 +950,17 @@ function ExpenseForm() {
   const [amount, setAmount] = useState(str(ex?.amount));
   const [paid, setPaid] = useState(ex ? String(ex.paid) : "");
   const [feedQtyKg, setFeedQtyKg] = useState("");
-  const [paySource, setPaySource] = useState<"रोख" | "बँक">("रोख");
-  const [note, setNote] = useState(ex?.note ?? "");
+  const rawExpNote = ex?.note ?? "";
+  const matchedExpSource = (["रोख", "बँक"] as const).find(
+    (m) => rawExpNote === m || rawExpNote.startsWith(`${m} · `),
+  );
+  const initialExpNote = matchedExpSource
+    ? rawExpNote === matchedExpSource
+      ? ""
+      : rawExpNote.slice(`${matchedExpSource} · `.length)
+    : rawExpNote;
+  const [paySource, setPaySource] = useState<"रोख" | "बँक">(matchedExpSource ?? "रोख");
+  const [note, setNote] = useState(initialExpNote);
 
   const totalAmt = n(amount);
   const paidVal = paid === "" ? totalAmt : Math.min(totalAmt, n(paid));
@@ -1927,17 +1948,21 @@ function CashBankForm() {
 }
 
 function HatchForm() {
-  const [setDate, setSetDate] = useState(todayStr());
-  const [eggsSet, setEggsSet] = useState("");
-  const [hatched, setHatched] = useState("");
-  const [externalEggs, setExternalEggs] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [note, setNote] = useState("");
+  const d = useFarm();
+  const { preset } = useForms();
+  const ex = preset.editId ? d.hatches.find((x) => x.id === preset.editId) : undefined;
+  const [setDate, setSetDate] = useState(ex?.setDate ?? todayStr());
+  const [eggsSet, setEggsSet] = useState(str(ex?.eggsSet));
+  const [hatched, setHatched] = useState(ex ? String(ex.hatched) : "");
+  const [externalEggs, setExternalEggs] = useState(Boolean(ex?.externalEggs));
+  const [completed, setCompleted] = useState(ex?.status === "completed");
+  const [note, setNote] = useState(ex?.note ?? "");
 
   return (
     <Shell
-      title="हॅचरी नोंद"
+      title={ex ? "हॅचरी नोंद संपादित करा" : "हॅचरी नोंद"}
       desc="इनक्युबेटरमध्ये ठेवलेली अंडी आणि उबवलेली पिल्ले नोंदवा."
+      {...(ex ? { submitLabel: UPDATE_LABEL } : {})}
       onSubmit={() => {
         const eggs = Math.round(n(eggsSet));
         if (eggs <= 0) {
@@ -1945,15 +1970,21 @@ function HatchForm() {
           return false;
         }
         const chicks = Math.min(Math.round(n(hatched)), eggs);
-        farm.addHatch({
+        const rec = {
           setDate,
           eggsSet: eggs,
           hatched: chicks,
           note: note.trim(),
           externalEggs,
-          status: completed || chicks > 0 ? "completed" : "active",
-        });
-        toast.success("हॅचरी नोंद जतन झाली");
+          status: (completed || chicks > 0 ? "completed" : "active") as "active" | "completed",
+        };
+        if (ex) {
+          farm.updateHatch(ex.id, rec);
+          toast.success("हॅचरी नोंद अपडेट झाली");
+        } else {
+          farm.addHatch(rec);
+          toast.success("हॅचरी नोंद जतन झाली");
+        }
         return true;
       }}
     >
@@ -2076,6 +2107,7 @@ const ALL_ENTRY_CARDS: EntryCardItem[] = [
 /** All entry popups, mounted once in the root layout. Closed dialogs unmount, so fields start empty. */
 export function FarmDialogs() {
   const { kind, preset, close, allEntriesOpen, closeAllEntries, open } = useForms();
+  const { unlocked } = useUpgradePrompt();
   const Form = kind ? FORMS[kind] : null;
   return (
     <>
@@ -2085,19 +2117,43 @@ export function FarmDialogs() {
             <DialogTitle className="font-display text-xl font-extrabold text-primary">
               सर्व नोंदी
             </DialogTitle>
-            <DialogDescription>नोंद भरण्यासाठी खालीलपैकी पर्याय निवडा.</DialogDescription>
+            <DialogDescription>
+              {unlocked
+                ? "नोंद भरण्यासाठी खालीलपैकी पर्याय निवडा."
+                : "साध्या नोंदी मोफत आहेत. कुलूप असलेल्या नोंदी PRO प्लॅनमध्ये उपलब्ध आहेत."}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-2.5">
             {ALL_ENTRY_CARDS.map((card) => {
               const Icon = card.icon;
+              const locked = !unlocked && isFormProOnly(card.kind);
               return (
                 <button
                   key={`${card.kind}-${card.label}`}
                   type="button"
                   onClick={() => open(card.kind)}
-                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-card-line bg-background px-2 py-3 text-center transition-transform hover:border-primary/40 hover:bg-muted/50 active:scale-[0.97]"
+                  className={cn(
+                    "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition-transform active:scale-[0.97]",
+                    locked
+                      ? "border-gold/50 bg-tint-amber/20 hover:bg-tint-amber/35"
+                      : "border-card-line bg-background hover:border-primary/40 hover:bg-muted/50",
+                  )}
                 >
-                  <span className={cn("grid size-10 place-items-center rounded-xl", card.tone)}>
+                  {locked ? (
+                    <span
+                      aria-label="PRO सुविधा"
+                      className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-pine text-gold"
+                    >
+                      <Lock className="size-3" />
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      "grid size-10 place-items-center rounded-xl",
+                      locked ? "opacity-75" : "",
+                      card.tone,
+                    )}
+                  >
                     <Icon className="size-5" />
                   </span>
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">

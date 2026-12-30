@@ -1,4 +1,4 @@
-import { ChevronDown, FileDown, MessageCircle, Pencil, Phone } from "lucide-react";
+import { ChevronDown, FileDown, MessageCircle, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { RowActions } from "@/components/farm/row-actions";
@@ -178,9 +178,10 @@ export function CustomerLedgerSection() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-destructive"
+                        className="text-destructive hover:bg-tint-rose hover:text-destructive"
                         onClick={() => setCustomerToDelete({ id: c.id, name: c.name })}
                       >
+                        <Trash2 />
                         काढा
                       </Button>
                     </div>
@@ -213,7 +214,6 @@ export function CustomerLedgerSection() {
                               <RowActions
                                 onEdit={l.edit}
                                 onDelete={l.remove}
-                                confirmText="हा व्यवहार काढायचा?"
                               />
                             </div>
                           </li>
@@ -234,11 +234,11 @@ export function CustomerLedgerSection() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {customerToDelete ? `${customerToDelete.name} आणि त्यांचे सर्व व्यवहार काढायचे?` : ""}
-            </AlertDialogTitle>
+            <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
             <AlertDialogDescription>
-              ही क्रिया परत आणता येणार नाही.
+              {customerToDelete
+                ? `${customerToDelete.name} आणि त्यांचे सर्व व्यवहार काढले जातील. ही क्रिया परत आणता येणार नाही.`
+                : "ही क्रिया परत आणता येणार नाही."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

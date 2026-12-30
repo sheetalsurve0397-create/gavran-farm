@@ -98,16 +98,19 @@ export function VaccineRow({
             <button
               type="button"
               aria-label="आठवण काढा"
+              title="काढा"
               onClick={() => setConfirmOpen(true)}
-              className="grid size-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive"
+              className="grid size-9 place-items-center rounded-xl text-destructive/80 hover:bg-tint-rose hover:text-destructive"
             >
               <Trash2 className="size-4" />
             </button>
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>ही आठवण काढायची?</AlertDialogTitle>
-                  <AlertDialogDescription>{v.name}</AlertDialogDescription>
+                  <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {v.name} · ही क्रिया परत आणता येणार नाही.
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>रद्द</AlertDialogCancel>

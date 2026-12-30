@@ -15,7 +15,7 @@ import {
 export function RowActions({
   onEdit,
   onDelete,
-  confirmText = "ही नोंद काढायची?",
+  confirmText = "ही नोंद नक्की काढायची का?",
 }: {
   onEdit: () => void;
   onDelete?: () => void;
@@ -24,11 +24,12 @@ export function RowActions({
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
         onClick={onEdit}
         aria-label="संपादित करा"
+        title="संपादित करा"
         className="inline-flex h-9 items-center gap-1 rounded-xl bg-secondary px-2.5 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-accent"
       >
         <Pencil className="size-3.5" />
@@ -39,8 +40,9 @@ export function RowActions({
           <button
             type="button"
             aria-label="काढा"
+            title="काढा"
             onClick={() => setConfirmOpen(true)}
-            className="grid size-9 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+            className="grid size-9 place-items-center rounded-xl border border-transparent text-destructive/80 transition-colors hover:border-destructive/20 hover:bg-tint-rose hover:text-destructive"
           >
             <Trash2 className="size-4" />
           </button>

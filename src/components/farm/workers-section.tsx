@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronUp,
   IndianRupee,
+  Pencil,
   Plus,
   Trash2,
   UserCheck,
@@ -25,11 +26,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { totalWorkerDue, workerSummaries } from "@/lib/farm/calc";
 import { formatDate, marathiMonth, monthKey } from "@/lib/farm/dates";
 import { fmtNum, fmtRupee } from "@/lib/farm/format";
 import { farm, useFarm } from "@/lib/farm/store";
-import type { WorkerEntryKind, WorkerSalaryMode } from "@/lib/farm/types";
+import type { Worker, WorkerEntry, WorkerEntryKind, WorkerSalaryMode } from "@/lib/farm/types";
 import { useToday } from "@/lib/farm/use-today";
 import { useLang } from "@/lib/i18n";
 
@@ -69,6 +77,35 @@ export function WorkersSection() {
 
   const [deleteWorkerId, setDeleteWorkerId] = useState<string | null>(null);
   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
+  const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
+  const [editWName, setEditWName] = useState("");
+  const [editWPhone, setEditWPhone] = useState("");
+  const [editWMode, setEditWMode] = useState<WorkerSalaryMode>("monthly");
+  const [editWRate, setEditWRate] = useState("");
+  const [editWNote, setEditWNote] = useState("");
+
+  const [editingEntry, setEditingEntry] = useState<WorkerEntry | null>(null);
+  const [editEDate, setEditEDate] = useState("");
+  const [editEKind, setEditEKind] = useState<WorkerEntryKind>("present");
+  const [editEAmount, setEditEAmount] = useState("");
+  const [editENote, setEditENote] = useState("");
+
+  const startEditWorker = (w: Worker) => {
+    setEditingWorker(w);
+    setEditWName(w.name);
+    setEditWPhone(w.phone);
+    setEditWMode(w.salaryMode);
+    setEditWRate(String(w.rate));
+    setEditWNote(w.note);
+  };
+
+  const startEditEntry = (entry: WorkerEntry) => {
+    setEditingEntry(entry);
+    setEditEDate(entry.date);
+    setEditEKind(entry.kind);
+    setEditEAmount(entry.amount > 0 ? String(entry.amount) : "");
+    setEditENote(entry.note);
+  };
 
   const list = workerSummaries(d, ym || undefined);
   const totalDue = totalWorkerDue(d, ym || undefined);
@@ -308,16 +345,29 @@ export function WorkersSection() {
                     {expanded ? <ChevronUp /> : <ChevronDown />}
                     नोंदी ({fmtNum(row.entries.length)})
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-label="कामगार काढा"
-                    className="ml-auto text-destructive"
-                    onClick={() => setDeleteWorkerId(w.id)}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <div className="ml-auto flex items-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label="संपादित करा"
+                      title="संपादित करा"
+                      onClick={() => startEditWorker(w)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label="कामगार काढा"
+                      title="काढा"
+                      className="text-destructive hover:bg-tint-rose hover:text-destructive"
+                      onClick={() => setDeleteWorkerId(w.id)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
                 </div>
 
                 {paying ? (
@@ -406,14 +456,26 @@ export function WorkersSection() {
                                 {entry.note ? ` · ${entry.note}` : ""}
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              aria-label="नोंद काढा"
-                              className="rounded-lg p-1 text-destructive hover:bg-tint-rose"
-                              onClick={() => setDeleteEntryId(entry.id)}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label="संपादित करा"
+                                title="संपादित करा"
+                                className="rounded-lg p-1.5 text-secondary-foreground hover:bg-secondary"
+                                onClick={() => startEditEntry(entry)}
+                              >
+                                <Pencil className="size-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="नोंद काढा"
+                                title="काढा"
+                                className="rounded-lg p-1.5 text-destructive hover:bg-tint-rose"
+                                onClick={() => setDeleteEntryId(entry.id)}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -426,14 +488,182 @@ export function WorkersSection() {
         </ul>
       )}
 
+      <Dialog
+        open={editingWorker !== null}
+        onOpenChange={(open) => !open && setEditingWorker(null)}
+      >
+        <DialogContent>
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-xl font-extrabold text-primary">
+              कामगार संपादित करा
+            </DialogTitle>
+            <DialogDescription>कामगाराची माहिती अद्ययावत करा.</DialogDescription>
+          </DialogHeader>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editingWorker) return;
+              const r = Number(editWRate);
+              if (!editWName.trim() || !Number.isFinite(r) || r <= 0) {
+                toast.error("कामगाराचे नाव आणि पगार/रोजंदारी भरा");
+                return;
+              }
+              farm.updateWorker(editingWorker.id, {
+                name: editWName.trim(),
+                phone: editWPhone.trim(),
+                salaryMode: editWMode,
+                rate: r,
+                note: editWNote.trim(),
+              });
+              setEditingWorker(null);
+              toast.success("कामगार माहिती अपडेट झाली");
+            }}
+          >
+            <input
+              className="field"
+              placeholder="कामगाराचे नाव"
+              value={editWName}
+              onChange={(e) => setEditWName(e.target.value)}
+              autoFocus
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                className="field"
+                value={editWMode}
+                onChange={(e) => setEditWMode(e.target.value as WorkerSalaryMode)}
+              >
+                <option value="monthly">मासिक पगार</option>
+                <option value="daily">रोजंदारी (प्रति दिवस)</option>
+              </select>
+              <input
+                className="field"
+                type="number"
+                inputMode="decimal"
+                min="1"
+                placeholder={editWMode === "monthly" ? "पगार (₹)" : "रोजंदारी (₹)"}
+                value={editWRate}
+                onChange={(e) => setEditWRate(e.target.value)}
+              />
+            </div>
+            <input
+              className="field"
+              type="tel"
+              placeholder="मोबाईल नंबर (ऐच्छिक)"
+              value={editWPhone}
+              onChange={(e) => setEditWPhone(e.target.value)}
+            />
+            <input
+              className="field"
+              placeholder="टीप (ऐच्छिक)"
+              value={editWNote}
+              onChange={(e) => setEditWNote(e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button type="button" variant="soft" onClick={() => setEditingWorker(null)}>
+                रद्द करा
+              </Button>
+              <Button type="submit">
+                <Check />
+                बदल जतन करा
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editingEntry !== null} onOpenChange={(open) => !open && setEditingEntry(null)}>
+        <DialogContent>
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-xl font-extrabold text-primary">
+              हजेरी / उचल नोंद संपादित करा
+            </DialogTitle>
+            <DialogDescription>निवडलेली नोंद बदला व जतन करा.</DialogDescription>
+          </DialogHeader>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editingEntry) return;
+              const isMoney = editEKind === "advance" || editEKind === "salary";
+              const amt = isMoney ? Number(editEAmount) : 0;
+              if (isMoney && (!Number.isFinite(amt) || amt <= 0)) {
+                toast.error("रक्कम भरा");
+                return;
+              }
+              farm.updateWorkerEntry(editingEntry.id, {
+                date: editEDate,
+                kind: editEKind,
+                amount: amt,
+                note: editENote.trim(),
+              });
+              setEditingEntry(null);
+              toast.success("नोंद अपडेट झाली");
+            }}
+          >
+            <input
+              className="field"
+              type="date"
+              required
+              value={editEDate}
+              onChange={(e) => setEditEDate(e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              {(["present", "absent", "advance", "salary"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setEditEKind(k)}
+                  className={`rounded-lg border px-2 py-2 text-xs font-bold ${
+                    editEKind === k
+                      ? "border-pine bg-pine text-pine-foreground"
+                      : "bg-background text-foreground"
+                  }`}
+                >
+                  {ENTRY_LABELS[k]}
+                </button>
+              ))}
+            </div>
+            {editEKind === "advance" || editEKind === "salary" ? (
+              <input
+                className="field"
+                type="number"
+                inputMode="decimal"
+                min="1"
+                placeholder="रक्कम (₹)"
+                value={editEAmount}
+                onChange={(e) => setEditEAmount(e.target.value)}
+              />
+            ) : null}
+            <input
+              className="field"
+              placeholder="टीप (ऐच्छिक)"
+              value={editENote}
+              onChange={(e) => setEditENote(e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button type="button" variant="soft" onClick={() => setEditingEntry(null)}>
+                रद्द करा
+              </Button>
+              <Button type="submit">
+                <Check />
+                बदल जतन करा
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog
         open={deleteWorkerId !== null}
         onOpenChange={(open) => !open && setDeleteWorkerId(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>कामगार आणि त्याच्या सर्व नोंदी काढायच्या?</AlertDialogTitle>
-            <AlertDialogDescription>हे परत आणता येणार नाही.</AlertDialogDescription>
+            <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
+            <AlertDialogDescription>
+              कामगार आणि त्याच्या सर्व नोंदी हटवल्या जातील. ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>रद्द</AlertDialogCancel>
@@ -459,8 +689,10 @@ export function WorkersSection() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ही नोंद काढायची?</AlertDialogTitle>
-            <AlertDialogDescription>हजेरी किंवा उचल नोंद हटवली जाईल.</AlertDialogDescription>
+            <AlertDialogTitle>ही नोंद नक्की काढायची का?</AlertDialogTitle>
+            <AlertDialogDescription>
+              हजेरी किंवा उचल नोंद हटवली जाईल. ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>रद्द</AlertDialogCancel>
