@@ -94,9 +94,15 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
             </ol>
           )}
 
-          <p className="rounded-xl bg-tint-amber px-3 py-2 text-xs font-semibold text-tint-amber-ink">
-            टीप: तुम्ही WhatsApp मध्ये लिंक उघडली असल्यास, वरच्या मेन्यूमधून &ldquo;Open in Chrome&rdquo; निवडा.
-          </p>
+          {pwa.inIframe ? (
+            <p className="rounded-xl bg-tint-amber px-3 py-2 text-xs font-semibold text-tint-amber-ink">
+              नोंद: सध्या हे ॲप preview विंडोमध्ये उघडलेले आहे, त्यामुळे ब्राउझर थेट इन्स्टॉल करू देत नाही. थेट इन्स्टॉलसाठी तुमची live वेबसाइट थेट Chrome किंवा Safari मध्ये उघडा.
+            </p>
+          ) : (
+            <p className="rounded-xl bg-tint-amber px-3 py-2 text-xs font-semibold text-tint-amber-ink">
+              टीप: तुम्ही WhatsApp मध्ये लिंक उघडली असल्यास, वरच्या मेन्यूमधून &ldquo;Open in Chrome&rdquo; निवडा.
+            </p>
+          )}
 
           <Button type="button" onClick={() => setGuideOpen(false)} className="w-full">
             समजले

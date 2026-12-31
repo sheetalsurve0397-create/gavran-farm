@@ -65,13 +65,19 @@ const copySwToVercelPlugin: Plugin = {
   name: "copy-sw-to-vercel-static",
   apply: "build",
   closeBundle() {
-    if (!process.env["VERCEL"]) return;
     const clientDir = resolve(process.cwd(), "dist/client");
-    const vercelStaticDir = resolve(process.cwd(), ".vercel/output/static");
-    if (!existsSync(clientDir) || !existsSync(vercelStaticDir)) return;
+    if (!existsSync(clientDir)) return;
+    const targets = [
+      resolve(process.cwd(), ".vercel/output/static"),
+      resolve(process.cwd(), ".output/public"),
+    ].filter((dir) => existsSync(dir));
+    if (targets.length === 0) return;
     for (const file of readdirSync(clientDir)) {
       if (file === "sw.js" || /^workbox-.*\.js$/.test(file)) {
-        copyFileSync(resolve(clientDir, file), resolve(vercelStaticDir, file));
+        const src = resolve(clientDir, file);
+        for (const target of targets) {
+          copyFileSync(src, resolve(target, file));
+        }
       }
     }
   },
