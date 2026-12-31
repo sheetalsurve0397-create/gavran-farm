@@ -3,7 +3,7 @@ import { CloudCheck, CloudOff, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useSyncState } from "@/lib/farm/cloud-sync";
+import { flushCloudSyncNow, useSyncState } from "@/lib/farm/cloud-sync";
 
 const LABEL = {
   syncing: "जतन होत आहे…",
@@ -32,7 +32,17 @@ export function AccountSync() {
     <Panel>
       <SectionHeader title="माझे खाते" sub={s.email ?? ""} />
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><Icon className="size-4 shrink-0" />{LABEL[s.status]}</div>
-      <Button variant="ghost" className="w-full" onClick={() => void supabase.auth.signOut()}><LogOut />बाहेर पडा</Button>
+      <Button
+        variant="ghost"
+        className="w-full"
+        onClick={async () => {
+          await flushCloudSyncNow();
+          await supabase.auth.signOut();
+        }}
+      >
+        <LogOut />
+        बाहेर पडा
+      </Button>
     </Panel>
   );
 }

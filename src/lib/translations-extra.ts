@@ -1322,4 +1322,139 @@ export const translationsExtra: Record<string, readonly [string, string]> = {
     "चारा / खर्च बकाया भुगतान दर्ज करें",
   ],
   "फार्मच्या प्रमुख नोंदी": ["Main farm entries", "फार्म की प्रमुख प्रविष्टियाँ"],
+
+  // About Us page, sitelink descriptions & Privacy Policy
+  "गोपनीयता धोरण": ["Privacy Policy", "गोपनीयता नीति"],
+  "Team — सातारा जिल्ह्यातील विश्वासार्ह उपक्रम": [
+    "Team — A trusted initiative from Satara district",
+    "Team — सातारा ज़िले की एक विश्वसनीय पहल",
+  ],
+  "GavRan Farm ची सुरुवात शुद्ध गावरान कुक्कुटपालनाला आधुनिक, सोप्या आणि विश्वासार्ह तंत्रज्ञानाची जोड देण्यासाठी झाली. मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा येथून आम्ही शेतकरी बांधवांना निरोगी पिल्ली, ताजी गावरान अंडी आणि प्रत्यक्ष अनुभवावर आधारित मराठी मार्गदर्शन देतो.": [
+    "GavRan Farm was started to combine authentic country poultry farming with simple, modern, and reliable technology. From At Post Wadikotawade, Tal. Patan, Dist. Satara, we provide farmers with healthy chicks, fresh country eggs, and practical Marathi guidance based on real farm experience.",
+    "GavRan Farm की शुरुआत शुद्ध गावरान (देसी) कुक्कुटपालन को आधुनिक, सरल और विश्वसनीय तकनीक से जोड़ने के लिए हुई थी। मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा से हम किसान भाइयों को स्वस्थ चूज़े, ताज़े देसी अंडे और वास्तविक अनुभव पर आधारित मराठी मार्गदर्शन देते हैं।",
+  ],
+  "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा, महाराष्ट्र": [
+    "At Post Wadikotawade, Tal. Patan, Dist. Satara, Maharashtra",
+    "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा, महाराष्ट्र",
+  ],
+  "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ पिल्ली, ताजी गावरान अंडी आणि फार्म उत्पादने. GavRan chicks, eggs and poultry products.": [
+    "GavRan, Sonali, Satpuda, Kaveri & Kadaknath chicks, fresh country eggs, and farm products.",
+    "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ चूज़े, ताज़े देसी अंडे और फार्म उत्पाद।",
+  ],
+  "मोफत बेसिक (₹0) व PRO पोल्ट्री फार्म ट्रॅकर ॲप — अंडी, खाद्य, बॅच, लसीकरण, विक्री आणि उधारी हिशोब. Smart poultry farm tracker app.": [
+    "Free Basic (₹0) & PRO poultry farm tracker app — eggs, feed, batches, vaccination, sales, and credit ledger.",
+    "मुफ़्त बेसिक (₹0) व PRO पोल्ट्री फार्म ट्रैकर ऐप — अंडे, चारा, बैच, टीकाकरण, बिक्री और उधारी हिसाब।",
+  ],
+  "मोफत बेसिक प्लॅन (₹0), मासिक PRO (₹99/महिना) आणि वार्षिक PRO (₹799/वर्ष + मोफत ई-बुक). Free & PRO subscription plans.": [
+    "Free Basic Plan (₹0), Monthly PRO (₹99/month), and Annual PRO (₹799/year + free e-book).",
+    "मुफ़्त बेसिक प्लान (₹0), मासिक PRO (₹99/महीना) और वार्षिक PRO (₹799/वर्ष + मुफ़्त ई-बुक)।",
+  ],
+  "मराठी गावरान कुक्कुटपालन संपूर्ण मार्गदर्शक ई-बुक फक्त ₹99 मध्ये; वार्षिक PRO प्लॅनसोबत मोफत. Marathi poultry farming e-book.": [
+    "Complete Marathi country poultry farming guide e-book for just ₹99; free with the Annual PRO plan.",
+    "मराठी गावरान कुक्कुटपालन संपूर्ण मार्गदर्शक ई-बुक केवल ₹99 में; वार्षिक PRO प्लान के साथ मुफ़्त।",
+  ],
+  "GavRan Farm Team — मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा. आमचे ध्येय, सेवा व संपर्क माहिती. About GavRan Farm.": [
+    "GavRan Farm Team — At Post Wadikotawade, Tal. Patan, Dist. Satara. Our mission, services, and contact details.",
+    "GavRan Farm Team — मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा। हमारा उद्देश्य, सेवाएँ और संपर्क जानकारी।",
+  ],
+
+  // Footer & shared location
+  "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा": [
+    "At Post Wadikotawade, Tal. Patan, Dist. Satara",
+    "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा",
+  ],
+
+  // All Plans, Upgrade Prompt & Mobile Checkout Dialog
+  "मासिक PRO": ["Monthly PRO", "मासिक PRO"],
+  "वार्षिक PRO": ["Annual PRO", "वार्षिक PRO"],
+  "मासिक PRO घ्या": ["Get Monthly PRO", "मासिक PRO लें"],
+  "वार्षिक PRO घ्या": ["Get Annual PRO", "वार्षिक PRO लें"],
+  "PRO प्लॅन सुविधा": ["PRO Plan Feature", "PRO प्लान सुविधा"],
+  "डेमोमध्ये वापरून पहा": ["Try in Demo", "डेमो में आज़माएँ"],
+  "सुविधा": ["Feature", "सुविधा"],
+  "एक मोबाईल सुरक्षा": ["Single-mobile security", "एक-मोबाइल सुरक्षा"],
+  "एक मोबाईल सुरक्षा (दिवसातून फक्त 2 बदल)": [
+    "Single-mobile security (max 2 switches/day)",
+    "एक-मोबाइल सुरक्षा (दिन में केवल 2 बार बदलाव)",
+  ],
+  "फक्त 10-अंकी मोबाईल नंबर टाकून पेमेंट करा — ईमेल किंवा पासवर्ड लागणार नाही.": [
+    "Pay using just your 10-digit mobile number — no email or password needed.",
+    "सिर्फ़ 10-अंकों के मोबाइल नंबर से भुगतान करें — ईमेल या पासवर्ड की ज़रूरत नहीं।",
+  ],
+  "फक्त ई-बुकसाठी एक-क्लिक पेमेंट · कायमचा ॲक्सेस": [
+    "One-click payment for e-book only · Lifetime access",
+    "केवल ई-बुक के लिए एक-क्लिक भुगतान · आजीवन एक्सेस",
+  ],
+  "WhatsApp वर मदत घ्या": ["Get help on WhatsApp", "WhatsApp पर मदद लें"],
+  "ई-बुक झलक पहा": ["Preview e-book", "ई-बुक झलक देखें"],
+  "ई-बुक झलक": ["E-book preview", "ई-बुक झलक"],
+  "आधीच पेमेंट केले? मोबाईल नंबरने सुरू करा": [
+    "Already paid? Activate with mobile number",
+    "पहले भुगतान किया? मोबाइल नंबर से शुरू करें",
+  ],
+  "आधीच पेमेंट केले आहे? मोबाईल नंबरने सुरू करा": [
+    "Already paid? Activate with mobile number",
+    "पहले भुगतान किया है? मोबाइल नंबर से शुरू करें",
+  ],
+  "अडचण येत असल्यास WhatsApp वर मदत घ्या": [
+    "Need help? Reach us on WhatsApp",
+    "कोई परेशानी हो तो WhatsApp पर मदद लें",
+  ],
+  "तुमचे मराठी ई-बुक या नंबरवर सक्रिय आहे!": [
+    "Your Marathi e-book is active on this number!",
+    "आपकी मराठी ई-बुक इस नंबर पर सक्रिय है!",
+  ],
+  "Razorpay पेजवर हाच मोबाईल नंबर वापरा.": [
+    "Use this same mobile number on the Razorpay page.",
+    "Razorpay पेज पर यही मोबाइल नंबर उपयोग करें।",
+  ],
+  "पेमेंट होताच परत ॲपवर आल्यावर तुमचा प्लॅन आपोआप सुरू होईल — पेमेंट आयडी टाकायची गरज नाही.": [
+    "As soon as payment completes and you return to the app, your plan activates automatically — no payment ID required.",
+    "भुगतान होते ही ऐप पर वापस आने पर आपका प्लान अपने आप सक्रिय हो जाएगा — पेमेंट ID डालने की ज़रूरत नहीं।",
+  ],
+  "तुमचा PRO प्लॅन आणि जुना शेती हिशोब या मोबाईलवर आपोआप परत येईल व आधीचा जुना मोबाईल लॉक केला जाईल.": [
+    "Your PRO plan and past farm records will restore automatically on this phone, and the previous device will be locked.",
+    "आपका PRO प्लान और पुराना फार्म हिसाब इस मोबाइल पर अपने आप वापस आ जाएगा और पुराना डिवाइस लॉक हो जाएगा।",
+  ],
+  "हा प्लॅन दुसऱ्या मोबाईलवर सुरू केला आहे. खालील बटणाने या मोबाईलवर परत आणा.": [
+    "This plan is active on another phone. Tap below to restore it on this device.",
+    "यह प्लान दूसरे मोबाइल पर चालू है। नीचे दिए बटन से इस मोबाइल पर वापस लाएँ।",
+  ],
+  "सुरक्षेसाठी हा मोबाईल लॉक केला आहे. या मोबाईलवर परत आणण्यासाठी खाली तुमचा मोबाईल नंबर टाकून प्लॅन सुरू करा.": [
+    "For security, this device is locked. Enter your mobile number below to restore your plan on this phone.",
+    "सुरक्षा के लिए यह मोबाइल लॉक है। इस मोबाइल पर वापस लाने के लिए नीचे अपना मोबाइल नंबर डालकर प्लान शुरू करें।",
+  ],
+  "आत्ताच सेव्ह करा": ["Save now", "अभी सहेजें"],
+  "क्लाउडवरून आणा": ["Restore from cloud", "क्लाउड से लाएँ"],
+  "निवडलेल्या फाईलमधील नोंदी सध्याच्या डेटाची जागा घेतील.": [
+    "Records in the selected file will replace your current data.",
+    "चुनी गई फ़ाइल की प्रविष्टियाँ वर्तमान डेटा की जगह ले लेंगी।",
+  ],
+  "हे परत आणता येणार नाही. आधी बॅकअप घेण्याचा सल्ला आहे.": [
+    "This cannot be undone. Taking a backup first is recommended.",
+    "इसे पूर्ववत नहीं किया जा सकता। पहले बैकअप लेने की सलाह दी जाती है।",
+  ],
+  "01 सुरुवात कशी करावी": ["01 How to get started", "01 शुरुआत कैसे करें"],
+  "02 दररोजची नोंद": ["02 Daily entries", "02 रोज़ की प्रविष्टि"],
+  "03 डेटाची प्रत कशी घ्यावी": ["03 How to back up data", "03 डेटा का बैकअप कैसे लें"],
+  "04 PRO पेमेंट व नूतनीकरण": ["04 PRO payment & renewal", "04 PRO भुगतान और नवीनीकरण"],
+  "WhatsApp मदत · +91 9185266472": [
+    "WhatsApp Help · +91 9185266472",
+    "WhatsApp मदद · +91 9185266472",
+  ],
+  "ईमेल मदत · support@gavranfarm.in": [
+    "Email Help · support@gavranfarm.in",
+    "ईमेल मदद · support@gavranfarm.in",
+  ],
+  "शुद्ध गावरान गुणवत्ता": ["Pure Country Poultry Quality", "शुद्ध गावरान गुणवत्ता"],
+  "पिल्ली व फार्म उत्पादने यादी": ["Chicks and farm products list", "चूज़े और फार्म उत्पाद सूची"],
+  "दर व बुकिंग चौकशी": ["Rate & booking inquiry", "दर और बुकिंग पूछताछ"],
+  "मराठी, English आणि हिंदी भाषेत उपलब्ध. ऑफलाइन चालणारे, सोपे व सुरक्षित पोल्ट्री फार्म ॲप.": [
+    "Available in Marathi, English & Hindi. Offline-ready, simple, and secure poultry farm app.",
+    "मराठी, English और हिंदी भाषा में उपलब्ध। ऑफ़लाइन चलने वाला, सरल और सुरक्षित पोल्ट्री फार्म ऐप।",
+  ],
+  "नवीन आणि अनुभवी पोल्ट्री फार्म मालकांसाठी सोप्या मराठीत लिहिलेले व्यावहारिक मार्गदर्शक. मोबाईलवर कधीही वाचा — एकदा घेतल्यावर कायम उपलब्ध.": [
+    "A practical guide written in simple Marathi for new and experienced poultry farmers. Read anytime on your phone — lifetime access once purchased.",
+    "नए और अनुभवी पोल्ट्री फार्म मालिकों के लिए सरल मराठी में लिखा गया व्यावहारिक मार्गदर्शक। मोबाइल पर कभी भी पढ़ें — एक बार खरीदने पर आजीवन उपलब्ध।",
+  ],
 };

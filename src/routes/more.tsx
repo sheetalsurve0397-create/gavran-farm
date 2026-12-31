@@ -61,7 +61,8 @@ import { buildFarmCsv, downloadCsv } from "@/lib/farm/csv";
 import { todayStr } from "@/lib/farm/dates";
 import { farm, useFarm, useFarms } from "@/lib/farm/store";
 import { FREE_EBOOK_BUTTON_LABEL, FREE_PLAN, PURCHASES, YEARLY_PLAN_META } from "@/lib/plans";
-import { hasEbookAccess, isAnnualProActive, isProActive, useProStatus, useUserPlan } from "@/lib/pro";
+import { hasEbookAccess, isAnnualProActive, isProActive, useIsAdmin, useProStatus, useUserPlan } from "@/lib/pro";
+import { useLang } from "@/lib/i18n";
 
 import { buildPageHead } from "@/lib/seo";
 
@@ -166,7 +167,9 @@ function FarmSwitcher() {
 }
 
 function PlansAndSupport() {
+  const lang = useLang();
   const pro = useProStatus();
+  const isAdmin = useIsAdmin();
   const activePlan = useUserPlan();
   const proActive = isProActive(pro);
   const { openCheckout, openRestore } = useMobileCheckout();
@@ -181,7 +184,17 @@ function PlansAndSupport() {
             <span className="flex flex-wrap items-center gap-2 text-gold">
               <Crown className="size-4 shrink-0" />
               <CheckCircle2 className="size-4 shrink-0" />
-              <span>{isAnnualPro ? "वार्षिक PRO सक्रिय" : "मासिक PRO सक्रिय"}</span>
+              <span data-no-translate={isAdmin ? true : undefined}>
+                {isAdmin
+                  ? lang === "en"
+                    ? "Admin · All PRO Features Unlocked"
+                    : lang === "hi"
+                      ? "Admin · सभी PRO सुविधाएं अनलॉक"
+                      : "Admin · सर्व PRO सुविधा अनलॉक"
+                  : isAnnualPro
+                    ? "वार्षिक PRO सक्रिय"
+                    : "मासिक PRO सक्रिय"}
+              </span>
               {pro.daysRemaining != null ? (
                 <span className="font-medium text-pine-foreground/85">
                   · {pro.daysRemaining} दिवस बाकी
@@ -312,54 +325,98 @@ function PlansAndSupport() {
         </div>
       </Panel>
 
-      <Panel>
+      <Panel data-no-translate>
         <SectionHeader
-          title="मदत व मार्गदर्शन (FAQ)"
-          sub="ॲप वापरण्याच्या पायऱ्या आणि नेहमीचे प्रश्न"
+          title={
+            lang === "en"
+              ? "Help & Guide (FAQ)"
+              : lang === "hi"
+                ? "मदद और मार्गदर्शन (FAQ)"
+                : "मदत व मार्गदर्शन (FAQ)"
+          }
+          sub={
+            lang === "en"
+              ? "Steps to use the app and frequently asked questions"
+              : lang === "hi"
+                ? "ऐप उपयोग करने के चरण और अक्सर पूछे जाने वाले प्रश्न"
+                : "ॲप वापरण्याच्या पायऱ्या आणि नेहमीचे प्रश्न"
+          }
         />
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="step-1">
             <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
               <span className="flex items-center gap-2">
                 <HelpCircle className="size-4 shrink-0 text-primary" />
-                01 सुरुवात कशी करावी
+                {lang === "en"
+                  ? "01 How to get started"
+                  : lang === "hi"
+                    ? "01 शुरुआत कैसे करें"
+                    : "01 सुरुवात कशी करावी"}
               </span>
             </AccordionTrigger>
             <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-              प्रथम “माझ्या फार्मची माहिती” कार्डवरील “माहिती संपादित करा / दुरुस्ती करा” बटणाने तुमच्या फार्मचा प्रकार (मिश्रित कुक्कुटपालन, अंडी उत्पादन किंवा ब्रॉयलर), फार्मचे नाव आणि सुरुवातीची शिल्लक (पक्षी, अंडी, खाद्य, रोख व बँक/UPI) भरा. यावरून सर्व डॅशबोर्ड व पैशांचा हिशोब आपोआप अचूक मोजला जातो.
+              {lang === "en"
+                ? "First, tap 'Edit / Update details' on the 'My Farm Info' card to enter your farm type (Mixed Poultry, Egg Production, or Broiler), farm name, and opening balances (birds, eggs, feed, cash, and bank/UPI). Every dashboard figure and account balance is calculated accurately from this automatically."
+                : lang === "hi"
+                  ? "सबसे पहले 'मेरे फार्म की जानकारी' कार्ड पर 'जानकारी संपादित / सुधारें' बटन दबाकर अपने फार्म का प्रकार (मिश्रित कुक्कुटपालन, अंडा उत्पादन या ब्रॉयलर), फार्म का नाम और शुरुआती शेष (पक्षी, अंडे, चारा, नकद व बैंक/UPI) भरें। इसी के आधार पर डैशबोर्ड और पैसों का हिसाब अपने आप सही गिना जाता है।"
+                  : "प्रथम “माझ्या फार्मची माहिती” कार्डवरील “माहिती संपादित करा / दुरुस्ती करा” बटणाने तुमच्या फार्मचा प्रकार (मिश्रित कुक्कुटपालन, अंडी उत्पादन किंवा ब्रॉयलर), फार्मचे नाव आणि सुरुवातीची शिल्लक (पक्षी, अंडी, खाद्य, रोख व बँक/UPI) भरा. यावरून सर्व डॅशबोर्ड व पैशांचा हिशोब आपोआप अचूक मोजला जातो."}
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="step-2">
             <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
               <span className="flex items-center gap-2">
                 <HelpCircle className="size-4 shrink-0 text-primary" />
-                02 दररोजची नोंद
+                {lang === "en"
+                  ? "02 Daily entries"
+                  : lang === "hi"
+                    ? "02 रोज़ की प्रविष्टि"
+                    : "02 दररोजची नोंद"}
               </span>
             </AccordionTrigger>
             <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-              दररोज “नोंद” टॅबमध्ये जाऊन “रोजची नोंद” मधून अंडी, खाद्य वापर आणि मृत्यूदर भरा. विक्री, खरेदी / खर्च आणि नवीन पक्षी आले याची नोंद वेगवेगळ्या कार्डमधून करा. एखादी नोंद चूक झाल्यास ती संपादित किंवा रद्द करता येते आणि त्याचा तपशील “दुरुस्ती इतिहास” मध्ये जतन राहतो.
+              {lang === "en"
+                ? "Each day, open the 'Add Entry' tab and record eggs, feed used, and mortality under 'Daily Entry'. Use the separate cards for sales, purchases/expenses, and new bird arrivals. If any entry has a mistake, you can edit or delete it anytime — changes are recorded in Edit History."
+                : lang === "hi"
+                  ? "रोज़ 'प्रविष्टि' टैब में जाकर 'रोज़ की प्रविष्टि' से अंडे, चारा उपयोग और मृत्यु दर भरें। बिक्री, खरीद/खर्च और नए पक्षी आने की प्रविष्टि अलग-अलग कार्ड से करें। कोई गलती होने पर उसे संपादित या रद्द किया जा सकता है और उसका विवरण 'संपादन इतिहास' में सुरक्षित रहता है।"
+                  : "दररोज “नोंद” टॅबमध्ये जाऊन “रोजची नोंद” मधून अंडी, खाद्य वापर आणि मृत्यूदर भरा. विक्री, खरेदी / खर्च आणि नवीन पक्षी आले याची नोंद वेगवेगळ्या कार्डमधून करा. एखादी नोंद चूक झाल्यास ती संपादित किंवा रद्द करता येते आणि त्याचा तपशील “दुरुस्ती इतिहास” मध्ये जतन राहतो."}
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="step-3">
             <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
               <span className="flex items-center gap-2">
                 <HelpCircle className="size-4 shrink-0 text-primary" />
-                03 डेटाची प्रत कशी घ्यावी
+                {lang === "en"
+                  ? "03 How to back up data"
+                  : lang === "hi"
+                    ? "03 डेटा का बैकअप कैसे लें"
+                    : "03 डेटाची प्रत कशी घ्यावी"}
               </span>
             </AccordionTrigger>
             <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-              PRO प्लॅनमध्ये खालील “डेटा बॅकअप (JSON Backup & Restore)” विभागातून पूर्ण JSON बॅकअप डाउनलोड करता येतो आणि Excel किंवा शेअरिंगसाठी “नोंदी CSV डाउनलोड” उपलब्ध राहते. फोन बदलताना JSON फाईल “बॅकअप भरा (Restore)” ने परत आणता येते व क्लाउड बॅकअपही सुरू राहतो.
+              {lang === "en"
+                ? "On the PRO plan, you can download a complete JSON backup from the 'Data Backup (JSON Backup & Restore)' section below and export 'Download CSV Records' for Excel or sharing. When switching phones, restore your JSON file anytime, and automatic cloud backup stays active too."
+                : lang === "hi"
+                  ? "PRO प्लान में नीचे दिए 'डेटा बैकअप (JSON Backup & Restore)' अनुभाग से पूरा JSON बैकअप डाउनलोड कर सकते हैं और Excel या शेयरिंग के लिए 'प्रविष्टियाँ CSV डाउनलोड' उपलब्ध है। फ़ोन बदलते समय JSON फ़ाइल से डेटा वापस ला सकते हैं और क्लाउड बैकअप भी चालू रहता है।"
+                  : "PRO प्लॅनमध्ये खालील “डेटा बॅकअप (JSON Backup & Restore)” विभागातून पूर्ण JSON बॅकअप डाउनलोड करता येतो आणि Excel किंवा शेअरिंगसाठी “नोंदी CSV डाउनलोड” उपलब्ध राहते. फोन बदलताना JSON फाईल “बॅकअप भरा (Restore)” ने परत आणता येते व क्लाउड बॅकअपही सुरू राहतो."}
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="step-4">
             <AccordionTrigger className="text-left text-sm font-bold text-foreground hover:no-underline">
               <span className="flex items-center gap-2">
                 <HelpCircle className="size-4 shrink-0 text-primary" />
-                04 PRO पेमेंट व नूतनीकरण
+                {lang === "en"
+                  ? "04 PRO payment & renewal"
+                  : lang === "hi"
+                    ? "04 PRO भुगतान और नवीनीकरण"
+                    : "04 PRO पेमेंट व नूतनीकरण"}
               </span>
             </AccordionTrigger>
             <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-              Free बेसिक प्लॅन (₹0) कायम चालू राहतो. पैशांचा हिशोब, बॅच/वय/वजन ट्रॅकिंग, आरोग्य व लसीकरण, हॅचरी नोंद, PDF अहवाल आणि CSV/JSON/क्लाउड बॅकअपसाठी मासिक PRO (₹99/महिना) किंवा वार्षिक PRO (₹799/वर्ष · Save ₹389 + मोफत पोल्ट्री गाईड ई-बुक) घ्या. आधीच पेमेंट केले असल्यास “आधीच पेमेंट केले? मोबाईल नंबरने सुरू करा” या बटणावरून तुमचा प्लॅन लगेच सुरू करा.
+              {lang === "en"
+                ? "The Free Basic Plan (₹0) stays active forever. For accounts ledger, batch/age/weight tracking, health & vaccination, hatchery logs, PDF reports, and CSV/JSON/cloud backup, choose Monthly PRO (₹99/month) or Annual PRO (₹799/year · Save ₹389 + free Poultry Guide E-Book). If you have already paid, tap 'Already paid? Activate with mobile number' to unlock right away."
+                : lang === "hi"
+                  ? "Free बेसिक प्लान (₹0) हमेशा चालू रहता है। पैसों का हिसाब, बैच/उम्र/वजन ट्रैकिंग, स्वास्थ्य व टीकाकरण, हैचरी प्रविष्टि, PDF रिपोर्ट और CSV/JSON/क्लाउड बैकअप के लिए मासिक PRO (₹99/महीना) या वार्षिक PRO (₹799/वर्ष · Save ₹389 + मुफ़्त पोल्ट्री गाइड ई-बुक) लें। पहले भुगतान कर चुके हैं तो 'पहले भुगतान किया? मोबाइल नंबर से शुरू करें' बटन से तुरंत चालू करें।"
+                  : "Free बेसिक प्लॅन (₹0) कायम चालू राहतो. पैशांचा हिशोब, बॅच/वय/वजन ट्रॅकिंग, आरोग्य व लसीकरण, हॅचरी नोंद, PDF अहवाल आणि CSV/JSON/क्लाउड बॅकअपसाठी मासिक PRO (₹99/महिना) किंवा वार्षिक PRO (₹799/वर्ष · Save ₹389 + मोफत पोल्ट्री गाईड ई-बुक) घ्या. आधीच पेमेंट केले असल्यास “आधीच पेमेंट केले? मोबाईल नंबरने सुरू करा” या बटणावरून तुमचा प्लॅन लगेच सुरू करा."}
             </AccordionContent>
           </AccordionItem>
         </Accordion>

@@ -15,6 +15,7 @@ import {
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { ReviewsSection } from "@/components/site/reviews-section";
 import { Button } from "@/components/ui/button";
+import { useLang } from "@/lib/i18n";
 import { buildPageHead, SITELINK_NAV } from "@/lib/seo";
 
 const TITLE = "आमच्याबद्दल | About GavRan Farm · Patan, Satara";
@@ -45,6 +46,8 @@ const ICON_BY_ROUTE = {
 } as const;
 
 function AboutPage() {
+  const lang = useLang();
+
   return (
     <div className="grid gap-4">
       <PageTitle
@@ -59,9 +62,19 @@ function AboutPage() {
         <p>
           GavRan Farm ची सुरुवात शुद्ध गावरान कुक्कुटपालनाला आधुनिक, सोप्या आणि विश्वासार्ह तंत्रज्ञानाची जोड देण्यासाठी झाली. मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा येथून आम्ही शेतकरी बांधवांना निरोगी पिल्ली, ताजी गावरान अंडी आणि प्रत्यक्ष अनुभवावर आधारित मराठी मार्गदर्शन देतो.
         </p>
-        <p>
-          अनेक पोल्ट्री फार्म मालकांना रोजच्या अंडी उत्पादन, खाद्य वापर, लसीकरण, ग्राहक उधारी आणि नफा-तोट्याचा हिशोब वहीत ठेवताना अडचणी येतात. हीच गरज ओळखून आम्ही <strong>GavRan Farm Smart Tracker</strong> हे ऑफलाइन चालणारे मराठी ॲप आणि <strong>मराठी कुक्कुटपालन ई-बुक (₹99)</strong> तयार केले आहे.
-        </p>
+        {lang === "en" ? (
+          <p data-no-translate>
+            Many poultry farm owners find it difficult to track daily egg production, feed usage, vaccination schedules, customer credit, and profit-loss accounts in notebooks. To solve this need, we created the offline-ready <strong>GavRan Farm Smart Tracker</strong> app and the <strong>Marathi Poultry Farming E-Book (₹99)</strong>.
+          </p>
+        ) : lang === "hi" ? (
+          <p data-no-translate>
+            कई पोल्ट्री फार्म मालिकों को रोज़ाना अंडा उत्पादन, चारा उपयोग, टीकाकरण, ग्राहक उधारी और लाभ-हानि का हिसाब कॉपी में रखने में परेशानी होती है। इसी ज़रूरत को समझकर हमने ऑफ़लाइन चलने वाला <strong>GavRan Farm Smart Tracker</strong> ऐप और <strong>मराठी कुक्कुटपालन ई-बुक (₹99)</strong> तैयार किया है।
+          </p>
+        ) : (
+          <p data-no-translate>
+            अनेक पोल्ट्री फार्म मालकांना रोजच्या अंडी उत्पादन, खाद्य वापर, लसीकरण, ग्राहक उधारी आणि नफा-तोट्याचा हिशोब वहीत ठेवताना अडचणी येतात. हीच गरज ओळखून आम्ही <strong>GavRan Farm Smart Tracker</strong> हे ऑफलाइन चालणारे मराठी ॲप आणि <strong>मराठी कुक्कुटपालन ई-बुक (₹99)</strong> तयार केले आहे.
+          </p>
+        )}
       </Panel>
 
       <Panel>

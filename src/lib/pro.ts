@@ -53,7 +53,21 @@ const DEFAULT_PRO_STATUS: ProStatus = {
   deviceLocked: false,
 };
 
+const ADMIN_PRO_STATUS: ProStatus = {
+  isPro: true,
+  planType: "annual",
+  unlockedAt: null,
+  expiresAt: null,
+  isExpired: false,
+  daysRemaining: null,
+  verifiedByServer: true,
+  mobileNumber: null,
+  hasEbook: true,
+  deviceLocked: false,
+};
+
 let currentStatus: ProStatus = DEFAULT_PRO_STATUS;
+let adminAccess = false;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -404,8 +418,19 @@ export function hasEbookAccess(status: ProStatus): boolean {
   return !status.deviceLocked && (status.hasEbook || isAnnualProActive(status));
 }
 
+export function setAdminAccess(active: boolean) {
+  if (adminAccess === active) return;
+  adminAccess = active;
+  notify();
+}
+
+export function isAdminAccessActive(): boolean {
+  return adminAccess;
+}
+
 export function clearProStatusForTests() {
   currentStatus = DEFAULT_PRO_STATUS;
+  adminAccess = false;
   hydrated = false;
   if (typeof window !== "undefined") {
     try {
@@ -422,7 +447,7 @@ export function clearProStatusForTests() {
 }
 
 export function getProStatusSnapshot(): ProStatus {
-  return currentStatus;
+  return adminAccess ? ADMIN_PRO_STATUS : currentStatus;
 }
 
 function subscribe(listener: () => void) {
@@ -455,4 +480,8 @@ export function useUserPlan(): UserPlanTier {
 
 export function useProHydrated(): boolean {
   return useSyncExternalStore(subscribe, () => hydrated, () => false);
+}
+
+export function useIsAdmin(): boolean {
+  return useSyncExternalStore(subscribe, () => adminAccess, () => false);
 }

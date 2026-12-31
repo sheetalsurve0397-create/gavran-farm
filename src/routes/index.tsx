@@ -937,19 +937,19 @@ function Home() {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {FARM_TYPE_OPTIONS.map((ft) => (
                   <button
-                    key={ft}
+                    key={ft.value}
                     type="button"
                     onClick={() => {
-                      farm.updateSettings({ farmType: ft });
-                      toast.success(`${ft} निवडले`);
+                      farm.updateSettings({ farmType: ft.value });
+                      toast.success(`${ft.label} निवडले`);
                     }}
                     className={`rounded-xl border px-2.5 py-2.5 text-xs font-bold transition-colors ${
-                      farmTypeLabel === ft
+                      farmTypeLabel === ft.label
                         ? "border-pine bg-pine text-pine-foreground"
                         : "bg-background text-foreground hover:bg-muted"
                     }`}
                   >
-                    {ft}
+                    {ft.label}
                   </button>
                 ))}
               </div>

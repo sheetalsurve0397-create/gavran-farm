@@ -71,14 +71,29 @@ function AuthPage() {
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
 
+  const isUnconfigured = (err: { message?: string } | null | undefined) =>
+    Boolean(err?.message?.includes("not configured"));
+
   const oauth = async (provider: "google") => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/auth`,
-      },
-    });
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+        },
+      });
+      if (error) {
+        toast.error(
+          isUnconfigured(error)
+            ? t(
+                "या वातावरणात Admin लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
+                "Admin login (Supabase) is not configured in this environment.",
+                "इस वातावरण में Admin लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
+              )
+            : t("लॉगिन झाले नाही. पुन्हा प्रयत्न करा.", "Sign-in failed. Please try again."),
+        );
+      }
+    } catch {
       toast.error(t("लॉगिन झाले नाही. पुन्हा प्रयत्न करा.", "Sign-in failed. Please try again."));
     }
   };
@@ -95,7 +110,15 @@ function AuthPage() {
         redirectTo: `${window.location.origin}/auth`,
       });
       if (error) {
-        toast.error(t("रीसेट लिंक पाठवता आली नाही. पुन्हा प्रयत्न करा.", "Could not send reset link."));
+        toast.error(
+          isUnconfigured(error)
+            ? t(
+                "या वातावरणात ईमेल रीसेट (Supabase) कॉन्फिगर केलेले नाही.",
+                "Password reset (Supabase) is not configured in this environment.",
+                "इस वातावरण में पासवर्ड रीसेट (Supabase) कॉन्फ़िगर नहीं है।",
+              )
+            : t("रीसेट लिंक पाठवता आली नाही. पुन्हा प्रयत्न करा.", "Could not send reset link."),
+        );
       } else {
         toast.success(t("रीसेट लिंक ईमेलवर पाठवली आहे.", "Reset link sent."));
       }
@@ -112,7 +135,17 @@ function AuthPage() {
         email: email.trim(),
         password,
       });
-      if (error) toast.error(t("ईमेल किंवा पासवर्ड चुकीचा आहे.", "Wrong email or password."));
+      if (error) {
+        toast.error(
+          isUnconfigured(error)
+            ? t(
+                "या वातावरणात Admin लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
+                "Admin login (Supabase) is not configured in this environment.",
+                "इस वातावरण में Admin लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
+              )
+            : t("ईमेल किंवा पासवर्ड चुकीचा आहे.", "Wrong email or password."),
+        );
+      }
     } finally {
       setBusy(false);
     }

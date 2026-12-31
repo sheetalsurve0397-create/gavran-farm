@@ -17,9 +17,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { flushCloudSyncNow } from "@/lib/farm/cloud-sync";
 import { formatDate } from "@/lib/farm/dates";
 import { fmtNum } from "@/lib/farm/format";
 import { useT } from "@/lib/i18n";
+import { setAdminAccess } from "@/lib/pro";
 import { approveReview, deleteReview, fetchAllReviews, pendingCount, reviewKeys, type Review } from "@/lib/site/reviews";
 import { useVisitorCount } from "@/lib/site/visitors";
 import { cn } from "@/lib/utils";
@@ -45,7 +47,9 @@ function useIsOwner(userId: string) {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
       if (error) throw error;
-      return data === true;
+      const isAdmin = data === true;
+      setAdminAccess(isAdmin);
+      return isAdmin;
     },
   });
 }
@@ -57,6 +61,7 @@ function OwnerDashboard() {
   const owner = useIsOwner(user.id);
 
   const signOut = async () => {
+    await flushCloudSyncNow();
     await supabase.auth.signOut();
     navigate({ to: "/" });
   };
@@ -72,6 +77,19 @@ function OwnerDashboard() {
       </div>
       {owner.isLoading ? (
         <p className="text-sm text-muted-foreground">{t("लोड होत आहे…", "Loading…")}</p>
+      ) : owner.isError ? (
+        <Panel className="bg-tint-rose">
+          <div className="flex gap-3 text-sm text-tint-rose-ink">
+            <ShieldAlert className="size-5 shrink-0" />
+            <span>
+              {t(
+                "मालक तपासणी (has_role) पूर्ण झाली नाही. Supabase मध्ये migrations / database तपासणी करा.",
+                "Could not verify owner role (has_role). Please check Supabase migrations and database setup.",
+                "मालिक जांच (has_role) पूरी नहीं हो सकी। कृपया Supabase migrations और डेटाबेस सेटअप जांचें।",
+              )}
+            </span>
+          </div>
+        </Panel>
       ) : owner.data ? (
         <OwnerContent />
       ) : (

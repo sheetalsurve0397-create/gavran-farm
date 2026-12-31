@@ -12,7 +12,8 @@ import {
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
-import { PURCHASES } from "@/lib/plans";
+import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
+import { hasEbookAccess, useProStatus } from "@/lib/pro";
 import { buildPageHead } from "@/lib/seo";
 
 const TITLE = "ई-बुक (₹99) | मराठी गावरान कुक्कुटपालन गाईड · GavRan Farm E-Book";
@@ -42,6 +43,8 @@ const CHAPTERS = [
 
 function EbookPage() {
   const { openCheckout } = useMobileCheckout();
+  const pro = useProStatus();
+  const canReadEbook = hasEbookAccess(pro);
 
   return (
     <div className="grid gap-4">
@@ -65,9 +68,18 @@ function EbookPage() {
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
-            <Button type="button" variant="gold" onClick={() => openCheckout("ebook")}>
-              ई-बुक खरेदी करा (₹{PURCHASES.ebook.price})
-            </Button>
+            {canReadEbook ? (
+              <Button asChild variant="gold">
+                <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
+                  <span>{FREE_EBOOK_BUTTON_LABEL}</span>
+                  <ExternalLink className="size-4 shrink-0" />
+                </a>
+              </Button>
+            ) : (
+              <Button type="button" variant="gold" onClick={() => openCheckout("ebook")}>
+                ई-बुक खरेदी करा (₹{PURCHASES.ebook.price})
+              </Button>
+            )}
             <Button
               asChild
               variant="outline"

@@ -180,6 +180,75 @@ const DYNAMIC_PATTERNS: Array<{
     en: () => "Guided Demo — learn the app in 6 steps",
     hi: () => "गाइडेड डेमो — 6 चरणों में ऐप सीखें",
   },
+  {
+    re: /^सर्वाधिक लोकप्रिय\s*\(Save ₹(\d[\d,]*)\)$/,
+    en: (_, s) => `Most Popular (Save ₹${s})`,
+    hi: (_, s) => `सबसे लोकप्रिय (Save ₹${s})`,
+  },
+  {
+    re: /^₹(\d[\d,]*)\/महिना$/,
+    en: (_, p) => `₹${p}/month`,
+    hi: (_, p) => `₹${p}/महीना`,
+  },
+  {
+    re: /^₹(\d[\d,]*)\/वर्ष$/,
+    en: (_, p) => `₹${p}/year`,
+    hi: (_, p) => `₹${p}/वर्ष`,
+  },
+  {
+    re: /^ई-बुक खरेदी करा\s*\(₹(\d[\d,]*)\)$/,
+    en: (_, p) => `Buy E-Book (₹${p})`,
+    hi: (_, p) => `ई-बुक खरीदें (₹${p})`,
+  },
+  {
+    re: /^पेमेंट करा\s*·\s*₹(\d[\d,]*)$/,
+    en: (_, p) => `Pay now · ₹${p}`,
+    hi: (_, p) => `भुगतान करें · ₹${p}`,
+  },
+  {
+    re: /^PRO प्लॅन्स\s*\(₹(\d[\d,]*)\/महिना\s*·\s*₹(\d[\d,]*)\/वर्ष\)$/,
+    en: (_, m, y) => `PRO Plans (₹${m}/month · ₹${y}/year)`,
+    hi: (_, m, y) => `PRO प्लान्स (₹${m}/महीना · ₹${y}/वर्ष)`,
+  },
+  {
+    re: /^गावरान कुक्कुटपालन गाईड\s*—\s*फक्त\s*₹(\d[\d,]*)$/,
+    en: (_, p) => `Country Poultry Farming Guide — Just ₹${p}`,
+    hi: (_, p) => `देसी मुर्गीपालन गाइड — केवल ₹${p}`,
+  },
+  {
+    re: /^Free बेसिक प्लॅन\s*\(₹(\d[\d,]*)\)\s*सुरू आहे$/,
+    en: (_, p) => `Free Basic Plan (₹${p}) is active`,
+    hi: (_, p) => `Free बेसिक प्लान (₹${p}) चालू है`,
+  },
+  {
+    re: /^Free बेसिक प्लॅन\s*\(₹(\d[\d,]*)\)\s*ने आत्ताच सुरू करा$/,
+    en: (_, p) => `Start now with Free Basic Plan (₹${p})`,
+    hi: (_, p) => `Free बेसिक प्लान (₹${p}) से अभी शुरू करें`,
+  },
+  {
+    re: /^तुमचा\s*(वार्षिक|मासिक)\s*PRO प्लॅन संपला आहे\.\s*सध्या मोफत बेसिक सुरू आहे\.$/,
+    en: (_, kind) =>
+      `Your ${kind === "वार्षिक" ? "Annual" : "Monthly"} PRO plan has expired. Free Basic is currently active.`,
+    hi: (_, kind) =>
+      `आपका ${kind === "वार्षिक" ? "वार्षिक" : "मासिक"} PRO प्लान समाप्त हो गया है। अभी मुफ़्त बेसिक चालू है।`,
+  },
+  {
+    re: /^सर्व नोंदी\s*\+91\s*(\d+)\s*वर सुरक्षित जतन$/,
+    en: (_, num) => `All records safely saved on +91 ${num}`,
+    hi: (_, num) => `सभी प्रविष्टियाँ +91 ${num} पर सुरक्षित सहेजी गईं`,
+  },
+  {
+    re: /^तुमच्या\s*\+91\s*(\d+)\s*नंबरवर आपोआप बॅकअप होईल$/,
+    en: (_, num) => `Automatically backed up to your +91 ${num} number`,
+    hi: (_, num) => `आपके +91 ${num} नंबर पर अपने आप बैकअप होगा`,
+  },
+  {
+    re: /^₹(\d[\d,]*)\/वर्ष वार्षिक PRO घेतल्यास स्मार्ट ट्रॅकरच्या सर्व PRO सुविधांसोबत हे ₹(\d[\d,]*)\s*चे मराठी ई-बुक पूर्णपणे मोफत मिळते\.$/,
+    en: (_, y, e) =>
+      `Get Annual PRO at ₹${y}/year and receive this ₹${e} Marathi E-Book completely free along with all Smart Tracker PRO features.`,
+    hi: (_, y, e) =>
+      `₹${y}/वर्ष का वार्षिक PRO लेने पर स्मार्ट ट्रैकर की सभी PRO सुविधाओं के साथ यह ₹${e} की मराठी ई-बुक बिल्कुल मुफ़्त मिलती है।`,
+  },
 ];
 
 function lookupExact(key: string, lang: Lang): string | null {

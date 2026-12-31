@@ -131,7 +131,16 @@ function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
     auth: {
       getSession: async () => ({ data: { session: null }, error: null }),
       getUser: async () => ({ data: { user: null }, error: null }),
+      getClaims: async () => ({ data: null, error: new Error("Supabase is not configured.") }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      signInWithOAuth: async () => ({
+        data: { provider: "google", url: null },
+        error: new Error("Supabase is not configured."),
+      }),
+      resetPasswordForEmail: async () => ({
+        data: null,
+        error: new Error("Supabase is not configured."),
+      }),
       signInWithPassword: async () => ({
         data: { user: null, session: null },
         error: new Error("Supabase is not configured."),

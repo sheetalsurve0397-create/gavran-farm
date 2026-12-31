@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getOrCreateDeviceId, getProStatusSnapshot, markDeviceLocked } from "@/lib/pro";
+import { getOrCreateDeviceId, getProStatusSnapshot, markDeviceLocked, setAdminAccess } from "@/lib/pro";
 import { loadMobileBackupFn, saveMobileBackupFn } from "@/lib/pro.functions";
 import { emptyFarmData } from "./types";
 import { farm, onFarmChange } from "./store";
@@ -101,6 +101,12 @@ async function push() {
   if (error) return set({ status: "error" });
   setDirty(false);
   set({ status: "saved" });
+}
+
+export async function flushCloudSyncNow() {
+  if (!userId || !isDirty()) return;
+  clearTimeout(timer);
+  await push();
 }
 
 async function pull(uid: string) {
@@ -232,18 +238,53 @@ export function startCloudSync() {
     void backupToMobileCloudNow();
   }
 
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+  let disposed = false;
+  let authTimer: ReturnType<typeof setTimeout> | undefined;
+  const syncAdminAccess = async (uid: string | null) => {
+    if (!uid) {
+      setAdminAccess(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.rpc("has_role", { _user_id: uid, _role: "admin" });
+      if (disposed || userId !== uid) return;
+      setAdminAccess(!error && data === true);
+    } catch {
+      if (!disposed && userId === uid) setAdminAccess(false);
+    }
+  };
+
+  const applySession = (session: { user: { id: string; email?: string | null } } | null) => {
     const next = session?.user.id ?? null;
     if (next === userId) return;
     userId = next;
-    if (!next) return set({ status: "signed-out", email: null });
+    clearTimeout(authTimer);
+    if (!next) {
+      setAdminAccess(false);
+      set({ status: "signed-out", email: null });
+      return;
+    }
     set({ email: session?.user.email ?? null });
-    setTimeout(() => void pull(next), 0);
+    authTimer = setTimeout(() => {
+      void pull(next);
+      void syncAdminAccess(next);
+    }, 0);
+  };
+
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    applySession(session);
+  });
+
+  void supabase.auth.getSession().then(({ data: sessionData }) => {
+    if (!disposed) applySession(sessionData.session);
   });
 
   return () => {
+    disposed = true;
+    userId = null;
     offChange();
     clearTimeout(timer);
+    clearTimeout(authTimer);
     clearTimeout(mobileTimer);
     window.removeEventListener("online", onOnline);
     data.subscription.unsubscribe();

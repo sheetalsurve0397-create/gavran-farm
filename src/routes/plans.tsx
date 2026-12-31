@@ -41,10 +41,12 @@ import {
   isAnnualProActive,
   isProActive,
   normalizeIndianMobile,
+  useIsAdmin,
   useProStatus,
   useUserPlan,
 } from "@/lib/pro";
 import { restorePurchaseByMobileFn } from "@/lib/pro.functions";
+import { useLang } from "@/lib/i18n";
 import { buildPageHead } from "@/lib/seo";
 
 const DESCRIPTION =
@@ -62,7 +64,9 @@ export const Route = createFileRoute("/plans")({
 });
 
 function Plans() {
+  const lang = useLang();
   const pro = useProStatus();
+  const isAdmin = useIsAdmin();
   const activePlan = useUserPlan();
   const proActive = isProActive(pro);
   const { openCheckout } = useMobileCheckout();
@@ -108,16 +112,36 @@ function Plans() {
       if (backupResult === "restored") {
         toast.success(
           res.switchedDevice
-            ? `प्लॅन व तुमचा जुना हिशोब परत आला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
-            : "प्लॅन व तुमचा जुना शेती हिशोब आपोआप परत आला!",
+            ? lang === "en"
+              ? `Plan & records restored! Previous mobile locked (switches left today: ${res.switchesRemaining}).`
+              : lang === "hi"
+                ? `प्लान और पुराना हिसाब वापस आ गया! पुराना मोबाइल लॉक हुआ (आज शेष बदलाव: ${res.switchesRemaining})।`
+                : `प्लॅन व तुमचा जुना हिशोब परत आला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
+            : lang === "en"
+              ? "Your plan and past farm records were restored automatically!"
+              : lang === "hi"
+                ? "आपका प्लान और पुराना फार्म हिसाब अपने आप वापस आ गया!"
+                : "प्लॅन व तुमचा जुना शेती हिशोब आपोआप परत आला!",
         );
       } else {
         toast.success(
           res.switchedDevice
-            ? `प्लॅन या मोबाईलवर सुरू झाला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
+            ? lang === "en"
+              ? `Plan activated on this phone! Previous mobile locked (switches left today: ${res.switchesRemaining}).`
+              : lang === "hi"
+                ? `प्लान इस मोबाइल पर चालू हुआ! पुराना मोबाइल लॉक हुआ (आज शेष बदलाव: ${res.switchesRemaining})।`
+                : `प्लॅन या मोबाईलवर सुरू झाला! जुना मोबाईल लॉक झाला (आजचे बाकी बदल: ${res.switchesRemaining}).`
             : res.planType === "annual"
-              ? "वार्षिक PRO सुरू झाले!"
-              : "मासिक PRO सुरू झाले!",
+              ? lang === "en"
+                ? "Annual PRO activated!"
+                : lang === "hi"
+                  ? "वार्षिक PRO शुरू हो गया!"
+                  : "वार्षिक PRO सुरू झाले!"
+              : lang === "en"
+                ? "Monthly PRO activated!"
+                : lang === "hi"
+                  ? "मासिक PRO शुरू हो गया!"
+                  : "मासिक PRO सुरू झाले!",
         );
       }
     } catch {
@@ -166,19 +190,51 @@ function Plans() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold text-gold">
                 <CheckCircle2 className="size-4" />
-                <span>{isAnnualPro ? "वार्षिक PRO सक्रिय" : "मासिक PRO सक्रिय"}</span>
-                {pro.verifiedByServer ? (
+                <span data-no-translate={isAdmin ? true : undefined}>
+                  {isAdmin
+                    ? lang === "en"
+                      ? "Admin · All PRO Features Unlocked"
+                      : lang === "hi"
+                        ? "Admin · सभी PRO सुविधाएं अनलॉक"
+                        : "Admin · सर्व PRO सुविधा अनलॉक"
+                    : isAnnualPro
+                      ? "वार्षिक PRO सक्रिय"
+                      : "मासिक PRO सक्रिय"}
+                </span>
+                {!isAdmin && pro.verifiedByServer ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-gold/20 px-2 py-0.5 text-[11px] font-bold text-gold">
                     <ShieldCheck className="size-3" />
                     एक मोबाईल सुरक्षा
                   </span>
                 ) : null}
               </div>
-              <p className="text-xs text-pine-foreground/85">
-                {pro.mobileNumber ? `मोबाईल: +91 ${pro.mobileNumber} · ` : ""}
-                {pro.unlockedAt ? `सुरू: ${formatDate(pro.unlockedAt.slice(0, 10))}` : ""}
-                {pro.expiresAt ? ` · मुदत: ${formatDate(pro.expiresAt.slice(0, 10))}` : ""}
-                {pro.daysRemaining != null ? ` (${pro.daysRemaining} दिवस बाकी)` : ""}
+              <p data-no-translate className="text-xs text-pine-foreground/85">
+                {isAdmin
+                  ? lang === "en"
+                    ? "Verified admin account · All locks and e-book access unlocked."
+                    : lang === "hi"
+                      ? "सत्यापित एडमिन खाता · सभी लॉक और ई-बुक अनलॉक हैं।"
+                      : "पडताळलेले Admin खाते · सर्व लॉक व ई-बुक उघडलेले आहेत."
+                  : (
+                      <>
+                        {pro.mobileNumber
+                          ? `${lang === "en" ? "Mobile" : lang === "hi" ? "मोबाइल" : "मोबाईल"}: +91 ${pro.mobileNumber} · `
+                          : ""}
+                        {pro.unlockedAt
+                          ? `${lang === "en" ? "Started" : lang === "hi" ? "शुरू" : "सुरू"}: ${formatDate(pro.unlockedAt.slice(0, 10))}`
+                          : ""}
+                        {pro.expiresAt
+                          ? ` · ${lang === "en" ? "Valid till" : lang === "hi" ? "वैधता" : "मुदत"}: ${formatDate(pro.expiresAt.slice(0, 10))}`
+                          : ""}
+                        {pro.daysRemaining != null
+                          ? lang === "en"
+                            ? ` (${pro.daysRemaining} days left)`
+                            : lang === "hi"
+                              ? ` (${pro.daysRemaining} दिन शेष)`
+                              : ` (${pro.daysRemaining} दिवस बाकी)`
+                          : ""}
+                      </>
+                    )}
               </p>
             </div>
           </div>
@@ -207,15 +263,28 @@ function Plans() {
           </div>
         </div>
       ) : pro.isExpired ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-tint-rose p-4 text-sm text-tint-rose-ink">
+        <div
+          data-no-translate
+          className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-tint-rose p-4 text-sm text-tint-rose-ink"
+        >
           <AlertTriangle className="mt-0.5 size-5 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="font-bold">
-              तुमचा {pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लॅन संपला आहे
+              {lang === "en"
+                ? `Your ${pro.planType === "annual" ? "Annual" : "Monthly"} PRO plan has expired`
+                : lang === "hi"
+                  ? `आपका ${pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लान समाप्त हो गया है`
+                  : `तुमचा ${pro.planType === "annual" ? "वार्षिक" : "मासिक"} PRO प्लॅन संपला आहे`}
             </div>
             <p className="mt-0.5 text-xs">
-              {pro.expiresAt ? `मुदत समाप्त: ${formatDate(pro.expiresAt.slice(0, 10))} · ` : ""}
-              पुन्हा सुरू करण्यासाठी खालीलपैकी प्लॅन निवडा.
+              {pro.expiresAt
+                ? `${lang === "en" ? "Expired on" : lang === "hi" ? "समाप्त तिथि" : "मुदत समाप्त"}: ${formatDate(pro.expiresAt.slice(0, 10))} · `
+                : ""}
+              {lang === "en"
+                ? "Choose a plan below to renew."
+                : lang === "hi"
+                  ? "फिर से शुरू करने के लिए नीचे से प्लान चुनें।"
+                  : "पुन्हा सुरू करण्यासाठी खालीलपैकी प्लॅन निवडा."}
             </p>
           </div>
         </div>
