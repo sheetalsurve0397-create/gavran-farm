@@ -16,7 +16,7 @@ export const SITELINK_NAV: readonly SitelinkItem[] = [
     to: "/products",
     url: `${SITE_URL}/products`,
     description:
-      "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ पिल्ली, ताजी गावरान अंडी आणि फार्म उत्पादने. GavRan chicks, eggs and poultry products.",
+      "गावरान, सोनाली व कावेरी पिल्ली, ताजी गावरान अंडी आणि फार्म उत्पादने. GavRan chicks, eggs and poultry products.",
   },
   {
     label: "स्मार्ट ट्रॅकर ॲप",

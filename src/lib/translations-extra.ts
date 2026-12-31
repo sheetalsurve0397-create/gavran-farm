@@ -1104,7 +1104,7 @@ export const translationsExtra: Record<string, readonly [string, string]> = {
     "Healthy, hardy desi chicks — ideal for free-range and backyard farming.",
     "मज़बूत रोग-प्रतिरोधक क्षमता वाले स्वस्थ देसी चूज़े — मुक्त संचार और घरेलू पालन के लिए उत्तम।",
   ],
-  "सोनाली / सातपुडा / कावेरी": ["Sonali / Satpuda / Kaveri", "सोनाली / सतपुड़ा / कावेरी"],
+  "सोनाली व कावेरी": ["Sonali & Kaveri", "सोनाली और कावेरी"],
   "अंडी व मांस दोन्हीसाठी फायदेशीर": [
     "Profitable for both eggs & meat",
     "अंडे और मांस दोनों के लिए लाभदायक",
@@ -1114,12 +1114,7 @@ export const translationsExtra: Record<string, readonly [string, string]> = {
     "Popular improved desi breeds offering strong egg yield and weight gain.",
     "अच्छा अंडा उत्पादन और वजन वृद्धि देने वाली लोकप्रिय उन्नत देसी नस्लें।",
   ],
-  "कडकनाथ पिल्ली व पक्षी": ["Kadaknath chicks & birds", "कड़कनाथ चूज़े और पक्षी"],
   "हंगामाप्रमाणे उपलब्धता": ["Seasonal availability", "मौसम अनुसार उपलब्धता"],
-  "जास्त मागणी असलेली व पौष्टिक मांस-अंडी देणारी कडकनाथ जात.": [
-    "High-demand Kadaknath breed known for nutritious meat and eggs.",
-    "उच्च माँग वाली पौष्टिक मांस और अंडों के लिए प्रसिद्ध कड़कनाथ नस्ल।",
-  ],
   "ताजी गावरान अंडी": ["Fresh Desi Eggs", "ताज़े देसी अंडे"],
   "घरगुती व घाऊक ऑर्डर": ["Retail & wholesale orders", "घरेलू और थोक ऑर्डर"],
   "दररोजची ताजी संकलने": ["Freshly collected daily", "रोज़ाना ताज़ा संग्रह"],
@@ -1136,9 +1131,9 @@ export const translationsExtra: Record<string, readonly [string, string]> = {
     "Supplied from clean, well-managed farms.",
     "स्वच्छ और सुव्यवस्थित फार्म प्रबंधन से आपूर्ति।",
   ],
-  "शुद्ध गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ जातींची निवड": [
-    "Selection of pure desi, Sonali, Satpuda, Kaveri & Kadaknath breeds",
-    "शुद्ध देसी, सोनाली, सतपुड़ा, कावेरी और कड़कनाथ नस्लों का चयन",
+  "शुद्ध गावरान, सोनाली व कावेरी जातींची निवड": [
+    "Selection of pure desi, Sonali & Kaveri breeds",
+    "शुद्ध देसी, सोनाली और कावेरी नस्लों का चयन",
   ],
   "प्राथमिक लसीकरण मार्गदर्शन": ["Basic vaccination guidance", "प्राथमिक टीकाकरण मार्गदर्शन"],
   "योग्य खाद्य नियोजन सल्ला": ["Feed planning advice", "सही चारा नियोजन सलाह"],
@@ -1337,9 +1332,9 @@ export const translationsExtra: Record<string, readonly [string, string]> = {
     "At Post Wadikotawade, Tal. Patan, Dist. Satara, Maharashtra",
     "मु. पो. वाडीकोतावडे, ता. पाटण, जि. सातारा, महाराष्ट्र",
   ],
-  "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ पिल्ली, ताजी गावरान अंडी आणि फार्म उत्पादने. GavRan chicks, eggs and poultry products.": [
-    "GavRan, Sonali, Satpuda, Kaveri & Kadaknath chicks, fresh country eggs, and farm products.",
-    "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ चूज़े, ताज़े देसी अंडे और फार्म उत्पाद।",
+  "गावरान, सोनाली व कावेरी पिल्ली, ताजी गावरान अंडी आणि फार्म उत्पादने. GavRan chicks, eggs and poultry products.": [
+    "GavRan, Sonali & Kaveri chicks, fresh country eggs, and farm products.",
+    "गावरान, सोनाली व कावेरी चूज़े, ताज़े देसी अंडे और फार्म उत्पाद।",
   ],
   "मोफत बेसिक (₹0) व PRO पोल्ट्री फार्म ट्रॅकर ॲप — अंडी, खाद्य, बॅच, लसीकरण, विक्री आणि उधारी हिशोब. Smart poultry farm tracker app.": [
     "Free Basic (₹0) & PRO poultry farm tracker app — eggs, feed, batches, vaccination, sales, and credit ledger.",

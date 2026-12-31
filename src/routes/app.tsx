@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { PlanComparisonTable } from "@/components/farm/upgrade-prompt";
-import { UserGuide } from "@/components/site/user-guide";
 import { Button } from "@/components/ui/button";
 import { FREE_PLAN, PURCHASES } from "@/lib/plans";
 import { buildPageHead } from "@/lib/seo";
@@ -157,7 +156,6 @@ function SmartTrackerAppPage() {
           <Button asChild variant="outline">
             <Link to="/entry">थेट नोंद भरा</Link>
           </Button>
-          <UserGuide className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold text-primary hover:bg-muted" />
         </div>
       </Panel>
 

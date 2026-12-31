@@ -8,7 +8,7 @@ import { buildPageHead } from "@/lib/seo";
 
 const TITLE = "पिल्ली व उत्पादने | Chicks & Poultry Products · GavRan Farm";
 const DESCRIPTION =
-  "गावरान, सोनाली, सातपुडा, कावेरी व कडकनाथ पिल्ली, ताजी गावरान अंडी आणि नैसर्गिक फार्म उत्पादने. Buy healthy desi chicks & farm fresh eggs from GavRan Farm, Patan, Satara.";
+  "गावरान, सोनाली व कावेरी पिल्ली, ताजी गावरान अंडी आणि नैसर्गिक फार्म उत्पादने. Buy healthy desi chicks & farm fresh eggs from GavRan Farm, Patan, Satara.";
 
 export const Route = createFileRoute("/products")({
   head: () =>
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/products")({
       description: DESCRIPTION,
       path: "/products",
       keywords:
-        "गावरान पिल्ली, सोनाली पिल्ली, सातपुडा कोंबडी, कावेरी, कडकनाथ, गावरान अंडी, GavRan chicks, desi poultry Patan Satara",
+        "गावरान पिल्ली, सोनाली पिल्ली, कावेरी पिल्ली, गावरान अंडी, GavRan chicks, desi poultry Patan Satara",
     }),
   component: ProductsPage,
 });
@@ -33,16 +33,10 @@ const PRODUCTS = [
     points: ["एक दिवसाची व मोठी पिल्ली", "प्राथमिक लसीकरण मार्गदर्शन", "हंगामाप्रमाणे उपलब्धता"],
   },
   {
-    name: "सोनाली / सातपुडा / कावेरी",
-    en: "Sonali, Satpuda & Kaveri Breeds",
+    name: "सोनाली व कावेरी",
+    en: "Sonali & Kaveri Breeds",
     desc: "चांगली अंडी व वजन वाढ देणाऱ्या लोकप्रिय गावरान सुधारित जाती.",
     points: ["व्यावसायिक बॅचसाठी योग्य", "अंडी व मांस दोन्हीसाठी फायदेशीर", "योग्य खाद्य नियोजन सल्ला"],
-  },
-  {
-    name: "कडकनाथ पिल्ली व पक्षी",
-    en: "Kadaknath Chicks & Birds",
-    desc: "जास्त मागणी असलेली व पौष्टिक मांस-अंडी देणारी कडकनाथ जात.",
-    points: ["खात्रीशीर निरोगी लॉट", "बुकिंगनुसार पुरवठा", "संगोपनासाठी मराठी गाईड उपलब्ध"],
   },
   {
     name: "ताजी गावरान अंडी",

@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { UserGuide } from "@/components/site/user-guide";
 import { fmtNum } from "@/lib/farm/format";
 import { useLang, useTranslationReady, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -29,9 +28,7 @@ import { cn } from "@/lib/utils";
 const SAMPLE_BREEDS = [
   { value: "गावरान", mr: "गावरान", hi: "गावरान (देसी)", en: "Gavran (Desi)" },
   { value: "सोनाली", mr: "सोनाली", hi: "सोनाली", en: "Sonali" },
-  { value: "सातपुडा", mr: "सातपुडा", hi: "सातपुडा", en: "Satpuda" },
   { value: "कावेरी", mr: "कावेरी", hi: "कावेरी", en: "Kaveri" },
-  { value: "कडकनाथ", mr: "कडकनाथ", hi: "कड़कनाथ", en: "Kadaknath" },
 ] as const;
 
 const FEED_OPTIONS = [
@@ -100,15 +97,15 @@ const COACH_STEPS: CoachStep[] = [
     },
     readyChecklist: {
       mr: [
-        "कोंबड्यांची जात (गावरान, सोनाली, सातपुडा, कावेरी, कडकनाथ)",
+        "कोंबड्यांची जात (गावरान, सोनाली, कावेरी)",
         "एकूण पक्ष्यांची संख्या आणि पिल्लांचे आजचे वय (दिवस)",
       ],
       hi: [
-        "मुर्गियों की नस्ल (गावरान, सोनाली, सातपुडा, कावेरी, कड़कनाथ)",
+        "मुर्गियों की नस्ल (गावरान, सोनाली, कावेरी)",
         "कुल पक्षियों की संख्या और चूज़ों की आज की उम्र (दिन)",
       ],
       en: [
-        "Bird breed (Gavran, Sonali, Satpuda, Kaveri, Kadaknath)",
+        "Bird breed (Gavran, Sonali, Kaveri)",
         "Total bird count and current chick age (in days)",
       ],
     },
@@ -591,11 +588,6 @@ export function InteractiveCoach() {
               </span>
               <ArrowDown className="size-4" />
             </button>
-
-            <UserGuide
-              label="वापरण्याची मार्गदर्शिका ↗"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold text-pine-foreground transition-colors hover:bg-white/20"
-            />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-xs font-bold text-pine-foreground/90 sm:text-sm">

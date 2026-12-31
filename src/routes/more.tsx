@@ -33,7 +33,6 @@ import { ThemeSelectorCard } from "@/components/farm/theme-switcher";
 import { PlanComparisonTable, ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { WorkersSection } from "@/components/farm/workers-section";
-import { UserGuide } from "@/components/site/user-guide";
 import {
   Accordion,
   AccordionContent,
@@ -769,7 +768,6 @@ function More() {
             मोफत सराव डेमो
           </Link>
         </Button>
-        <UserGuide className="col-span-2 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-secondary px-3 text-sm font-semibold text-primary" />
       </div>
       {!unlocked ? <ProViewOnlyBanner feature="batches" /> : null}
       <Batches />

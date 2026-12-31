@@ -20,7 +20,6 @@ import {
 import { PlanComparisonTable } from "@/components/farm/upgrade-prompt";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
-import { UserGuide } from "@/components/site/user-guide";
 import { formatDate } from "@/lib/farm/dates";
 import { supabase } from "@/integrations/supabase/client";
 import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
@@ -502,10 +501,6 @@ function Plans() {
           </a>
         </div>
       </Panel>
-
-      <div className="border-t pt-4">
-        <UserGuide />
-      </div>
     </div>
   );
 }

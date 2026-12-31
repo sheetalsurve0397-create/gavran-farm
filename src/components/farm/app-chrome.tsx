@@ -9,11 +9,9 @@ import {
   ChevronDown,
   Clock,
   Crown,
-  Feather,
   FileSpreadsheet,
   HandCoins,
   Home,
-  Info,
   Layers,
   Lock,
   Menu,
@@ -25,7 +23,6 @@ import {
   Receipt,
   Search,
   Settings,
-  Smartphone,
   Sparkles,
   Wallet,
   Wheat,
@@ -188,16 +185,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/plans", label: "खाते व प्लॅन", icon: Crown },
     ],
   },
-  {
-    title: "GavRan Farm",
-    items: [
-      { to: "/products", label: "पिल्ली व उत्पादने", icon: Feather, exact: true },
-      { to: "/app", label: "स्मार्ट ट्रॅकर ॲप", icon: Smartphone, exact: true },
-      { to: "/plans", label: "PRO प्लॅन्स", icon: Crown, exact: true },
-      { to: "/ebook", label: "ई-बुक (₹99)", icon: BookOpen, exact: true },
-      { to: "/about", label: "आमच्याबद्दल", icon: Info, exact: true },
-    ],
-  },
 ];
 
 const SEARCH_PAGES: { to: string; label: string; proFeature?: ProFeatureKey }[] = [
@@ -218,6 +205,7 @@ const SEARCH_PAGES: { to: string; label: string; proFeature?: ProFeatureKey }[] 
   { to: "/monthly", label: "मासिक अहवाल", proFeature: "monthlyReport" },
   { to: "/more", label: "फार्म सेटिंग्ज" },
   { to: "/demo", label: "मोफत सराव डेमो" },
+  { to: "/guide", label: "वापरकर्ता मार्गदर्शिका" },
 ];
 
 const WHATSAPP_HELP_URL =

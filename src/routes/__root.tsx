@@ -21,7 +21,7 @@ import { MobileCheckoutProvider } from "@/components/farm/mobile-checkout-dialog
 import { ProUnlockManager } from "@/components/farm/pro-unlock-modal";
 import { OfflineBanner, PwaInstallBanner, PwaInstallProvider } from "@/components/farm/pwa-install";
 import { UpgradePromptProvider } from "@/components/farm/upgrade-prompt";
-import { SiteFooter, WhatsAppButton } from "@/components/site/site-footer";
+import { GuideButton, SiteFooter } from "@/components/site/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { startDomTranslation, useLang } from "@/lib/i18n";
 import { applyTheme, THEME_INIT_SCRIPT, useTheme } from "@/lib/theme";
@@ -223,7 +223,7 @@ function RootComponent() {
                   </div>
                 </div>
                 <PwaInstallBanner />
-                <WhatsAppButton />
+                <GuideButton />
                 <BottomNav />
               </div>
               <FarmDialogs />

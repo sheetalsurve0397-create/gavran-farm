@@ -1625,7 +1625,7 @@ function BatchForm() {
         <Field label="जात">
           <select className="field" value={breed} onChange={(e) => setBreed(e.target.value)}>
             {Array.from(
-              new Set(["गावरान", "सोनाली", "सातपुडा", "कावेरी", "कडकनाथ", "इतर", breed]),
+              new Set(["गावरान", "सोनाली", "कावेरी", "इतर", breed]),
             ).map((t) => (
               <option key={t} value={t}>
                 {t}

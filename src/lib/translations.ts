@@ -214,7 +214,6 @@ export const translations: Record<string, readonly [string, string]> = {
     "Birds, age, weight & vaccinations by batch",
     "हर बैच के पक्षी, उम्र, वजन और टीकाकरण",
   ],
-  सातपुडा: ["Satpuda", "सतपुड़ा"],
   कावेरी: ["Kaveri", "कावेरी"],
   "पिल्लांचे वय (दिवस)": ["Chick age (days)", "चूज़ों की उम्र (दिन)"],
   "ही माहिती पशुवैद्यकीय सल्ल्याचा पर्याय नाही.": [
@@ -519,7 +518,6 @@ export const translations: Record<string, readonly [string, string]> = {
   "बॅचचे नाव": ["Batch name", "बैच का नाम"],
   "उदा. बॅच 1 - शेड A": ["e.g. Batch 1 - Shed A", "जैसे बैच 1 - शेड A"],
   जात: ["Breed", "नस्ल"],
-  कडकनाथ: ["Kadaknath", "कड़कनाथ"],
   सोनाली: ["Sonali", "सोनाली"],
   ब्रॉयलर: ["Broiler", "ब्रॉयलर"],
   "पक्ष्यांची संख्या": ["Bird count", "पक्षियों की संख्या"],
