@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
   BookOpen,
@@ -22,6 +22,7 @@ import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { UserGuide } from "@/components/site/user-guide";
 import { formatDate } from "@/lib/farm/dates";
+import { supabase } from "@/integrations/supabase/client";
 import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
 import {
   FREE_EBOOK_BUTTON_LABEL,
@@ -64,6 +65,7 @@ export const Route = createFileRoute("/plans")({
 });
 
 function Plans() {
+  const navigate = useNavigate();
   const lang = useLang();
   const pro = useProStatus();
   const isAdmin = useIsAdmin();
@@ -109,6 +111,25 @@ function Plans() {
         hasEbook: res.hasEbook,
       });
       const backupResult = await restoreFromMobileCloudNow(res.mobileNumber);
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        sessionStorage.setItem("gavranfarm:after-login", "/");
+        toast.success(
+          backupResult === "restored"
+            ? lang === "en"
+              ? "Plan & records restored! Please sign in to sync your data."
+              : lang === "hi"
+                ? "प्लान और पुराना हिसाब वापस आ गया! डेटा सुरक्षित रखने के लिए कृपया लॉगिन करें।"
+                : "प्लॅन व जुना हिशोब परत आला! डेटा सुरक्षित ठेवण्यासाठी कृपया लॉगिन करा."
+            : lang === "en"
+              ? "Your PRO plan is active! Please sign in to continue."
+              : lang === "hi"
+                ? "आपका PRO प्लान सक्रिय है! जारी रखने के लिए कृपया लॉगिन करें।"
+                : "तुमचा PRO प्लॅन सुरू झाला आहे! डेटा सुरक्षित ठेवण्यासाठी कृपया लॉगिन करा.",
+        );
+        navigate({ to: "/auth", search: { plan: "pro" } });
+        return;
+      }
       if (backupResult === "restored") {
         toast.success(
           res.switchedDevice

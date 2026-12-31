@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { BookOpen, CheckCircle2, Crown, ExternalLink, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import {
   getProStatusSnapshot,
   getStoredMobileNumber,
   hydrateProStatus,
+  isProActive,
   markDeviceLocked,
 } from "@/lib/pro";
 import { checkMobileProStatusFn, fetchVerifiedProStatusFn } from "@/lib/pro.functions";
@@ -41,6 +43,7 @@ const UNLOCK_MESSAGES: Record<PurchaseKind, { title: string; body: string }> = {
 };
 
 export function ProUnlockManager() {
+  const navigate = useNavigate();
   const [unlockedPlan, setUnlockedPlan] = useState<PurchaseKind | null>(null);
 
   useEffect(() => {
@@ -85,6 +88,15 @@ export function ProUnlockManager() {
           });
           if (pending || (!before.isPro && after.isPro)) {
             clearPendingPayment();
+            const { data: sessionData } = await supabase.auth.getSession();
+            if (!cancelled && !sessionData.session) {
+              sessionStorage.setItem("gavranfarm:after-login", "/");
+              toast.success(
+                "तुमचा PRO प्लॅन सुरू झाला आहे! डेटा सुरक्षित ठेवण्यासाठी कृपया लॉगिन करा.",
+              );
+              navigate({ to: "/auth", search: { plan: "pro" } });
+              return true;
+            }
             setUnlockedPlan(res.subscription.planType);
           }
           return true;
@@ -113,7 +125,7 @@ export function ProUnlockManager() {
     const syncLegacyAuth = async () => {
       try {
         const before = getProStatusSnapshot();
-        if (before.mobileNumber) return;
+        if (isProActive(before)) return;
         const { data } = await supabase.auth.getSession();
         if (!data.session) return;
         const res = await fetchVerifiedProStatusFn();
@@ -182,7 +194,7 @@ export function ProUnlockManager() {
       sub.subscription.unsubscribe();
       window.clearInterval(periodicTimer);
     };
-  }, []);
+  }, [navigate]);
 
   const copy = unlockedPlan ? UNLOCK_MESSAGES[unlockedPlan] : null;
   const isAnnual = unlockedPlan === "annual";

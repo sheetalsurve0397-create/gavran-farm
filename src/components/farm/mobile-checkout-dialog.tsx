@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import {
   BookOpen,
   Crown,
@@ -31,6 +32,7 @@ import {
   buildRazorpayUrl,
   type PurchaseKind,
 } from "@/lib/plans";
+import { supabase } from "@/integrations/supabase/client";
 import { restoreFromMobileCloudNow } from "@/lib/farm/cloud-sync";
 import {
   applyEbookAccess,
@@ -92,6 +94,7 @@ export function useMobileCheckout(): MobileCheckoutContextValue {
 }
 
 export function MobileCheckoutProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [dialog, setDialog] = useState<DialogState>({ open: false });
   const [mobileInput, setMobileInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -165,6 +168,17 @@ export function MobileCheckoutProvider({ children }: { children: ReactNode }) {
       });
       const backupResult = await restoreFromMobileCloudNow(res.mobileNumber);
       setDialog({ open: false });
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        sessionStorage.setItem("gavranfarm:after-login", "/");
+        toast.success(
+          backupResult === "restored"
+            ? "प्लॅन व जुना हिशोब परत आला! आता सुरक्षित बॅकअपसाठी कृपया लॉगिन करा."
+            : "तुमचा PRO प्लॅन सुरू झाला आहे! डेटा सुरक्षित ठेवण्यासाठी कृपया लॉगिन करा.",
+        );
+        navigate({ to: "/auth", search: { plan: "pro" } });
+        return;
+      }
       if (backupResult === "restored") {
         toast.success(
           res.switchedDevice

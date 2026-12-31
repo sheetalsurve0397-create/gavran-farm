@@ -935,6 +935,107 @@ function FeedForm() {
 /** 4. "खर्च / खरेदी" form */
 const EXPENSE_TYPES = ["खाद्य", "औषध", "लस", "हर्बल", "मजुरी", "वीज", "इतर"] as const;
 
+const EXPENSE_META: Record<
+  string,
+  {
+    nameLabel: string;
+    namePlaceholder: string;
+    qtyLabel: string;
+    qtyPlaceholder: string;
+    supplierLabel: string;
+    supplierNone: string;
+    supplierNew: string;
+    supplierPlaceholder: string;
+    notePlaceholder: string;
+    submitToast: string;
+  }
+> = {
+  खाद्य: {
+    nameLabel: "खाद्य प्रकार",
+    namePlaceholder: "",
+    qtyLabel: "खरेदी केलेले खाद्य (किलो)",
+    qtyPlaceholder: "0",
+    supplierLabel: "पुरवठादार निवडा",
+    supplierNone: "पुरवठादार नाही",
+    supplierNew: "+ नवीन पुरवठादार",
+    supplierPlaceholder: "उदा. सह्याद्री फीड्स / पाटण अ‍ॅग्रो",
+    notePlaceholder: "उदा. पोत्यांची संख्या / पावती क्र.",
+    submitToast: "खाद्य खर्च नोंदवला",
+  },
+  औषध: {
+    nameLabel: "औषधाचे नाव / प्रकार",
+    namePlaceholder: "उदा. अँटिबायोटिक, व्हिटॅमिन टॉनिक, कॅल्शियम",
+    qtyLabel: "नग / प्रमाण",
+    qtyPlaceholder: "उदा. 2 बाटल्या / 500 ml",
+    supplierLabel: "मेडिकल / दुकान निवडा",
+    supplierNone: "मेडिकल / दुकान नाही",
+    supplierNew: "+ नवीन मेडिकल / दुकान",
+    supplierPlaceholder: "उदा. पशुवैद्यकीय मेडिकल / डॉक्टर",
+    notePlaceholder: "उदा. डोस / वापर तपशील / पावती क्र.",
+    submitToast: "औषध खर्च नोंदवला",
+  },
+  लस: {
+    nameLabel: "लसीचे नाव",
+    namePlaceholder: "उदा. रानीखेत (RD), लासोटा, गंबोरो",
+    qtyLabel: "डोस / व्हायल प्रमाण",
+    qtyPlaceholder: "उदा. 1000 डोस / 2 व्हायल",
+    supplierLabel: "लस पुरवठादार / दुकान",
+    supplierNone: "पुरवठादार नाही",
+    supplierNew: "+ नवीन पुरवठादार",
+    supplierPlaceholder: "उदा. व्हेटरनरी मेडिकल / पशुवैद्यकीय केंद्र",
+    notePlaceholder: "उदा. बॅच क्र. / पावती क्र.",
+    submitToast: "लस खर्च नोंदवला",
+  },
+  हर्बल: {
+    nameLabel: "हर्बल साहित्याचे नाव",
+    namePlaceholder: "उदा. कडुनिंब पावडर, लसूण-आले, हळद, गूळ",
+    qtyLabel: "प्रमाण / वजन",
+    qtyPlaceholder: "उदा. 2 किलो / 1 लिटर",
+    supplierLabel: "दुकान / पुरवठादार निवडा",
+    supplierNone: "दुकान नाही",
+    supplierNew: "+ नवीन दुकान / पुरवठादार",
+    supplierPlaceholder: "उदा. स्थानिक दुकान / आयुर्वेदिक केंद्र",
+    notePlaceholder: "उदा. वापर तपशील / पावती क्र.",
+    submitToast: "हर्बल खर्च नोंदवला",
+  },
+  मजुरी: {
+    nameLabel: "कामगार / कामाचे नाव",
+    namePlaceholder: "उदा. शेड साफसफाई / दैनंदिन मजुरी",
+    qtyLabel: "दिवस / कामगार संख्या",
+    qtyPlaceholder: "उदा. 2 कामगार / 15 दिवस",
+    supplierLabel: "कामगार / कंत्राटदार निवडा",
+    supplierNone: "थेट / निवड नाही",
+    supplierNew: "+ नवीन कामगार / कंत्राटदार",
+    supplierPlaceholder: "उदा. रमेश पवार",
+    notePlaceholder: "उदा. आठवडा / महिन्याचा तपशील",
+    submitToast: "मजुरी खर्च नोंदवला",
+  },
+  वीज: {
+    nameLabel: "बिल महिना / शेड तपशील",
+    namePlaceholder: "उदा. डिसेंबर वीज बिल / शेड क्र. 1",
+    qtyLabel: "युनिट / बिल क्र.",
+    qtyPlaceholder: "उदा. 240 युनिट / बिल क्र.",
+    supplierLabel: "वीज कंपनी / पुरवठादार",
+    supplierNone: "महावितरण / थेट बिल",
+    supplierNew: "+ नवीन पुरवठादार",
+    supplierPlaceholder: "उदा. महावितरण",
+    notePlaceholder: "उदा. ग्राहक क्र. / पावती क्र.",
+    submitToast: "वीज खर्च नोंदवला",
+  },
+  इतर: {
+    nameLabel: "खर्चाचे नाव / कारण",
+    namePlaceholder: "उदा. वाहतूक, शेड दुरुस्ती, तूस / लिटर",
+    qtyLabel: "नग / प्रमाण (ऐच्छिक)",
+    qtyPlaceholder: "उदा. 10 पोती / 1 फेरी",
+    supplierLabel: "पुरवठादार / दुकान निवडा",
+    supplierNone: "पुरवठादार नाही",
+    supplierNew: "+ नवीन पुरवठादार",
+    supplierPlaceholder: "उदा. दुकानाचे / व्यक्तीचे नाव",
+    notePlaceholder: "उदा. पावती क्र. / तपशील",
+    submitToast: "खर्च नोंदवला",
+  },
+};
+
 function ExpenseForm() {
   const d = useFarm();
   const { preset } = useForms();
@@ -944,6 +1045,8 @@ function ExpenseForm() {
   const [date, setDate] = useState(ex?.date ?? todayStr());
   const [category, setCategory] = useState<string>(ex?.category ?? EXPENSE_TYPES[0]);
   const [feedType, setFeedType] = useState("लेयर खाद्य");
+  const [itemName, setItemName] = useState(ex?.title && ex.title !== ex.category ? ex.title : "");
+  const [qtyDetail, setQtyDetail] = useState("");
   const [supplierChoice, setSupplierChoice] = useState(
     ex?.supplier ? (knownSuppliers.includes(ex.supplier) ? ex.supplier : "__new__") : "",
   );
@@ -963,12 +1066,29 @@ function ExpenseForm() {
   const [paySource, setPaySource] = useState<"रोख" | "बँक">(matchedExpSource ?? "रोख");
   const [note, setNote] = useState(initialExpNote);
 
+  const isFeed = category === "खाद्य";
+  const isMedical = category === "औषध" || category === "लस" || category === "हर्बल";
+  const meta = EXPENSE_META[category] ?? EXPENSE_META["इतर"]!;
+
   const totalAmt = n(amount);
   const paidVal = paid === "" ? totalAmt : Math.min(totalAmt, n(paid));
   const due = Math.max(0, totalAmt - paidVal);
   const finalSupplier =
     supplierChoice === "__new__" ? supplierName.trim() : supplierChoice || supplierName.trim();
-  const boughtKg = Math.max(0, n(feedQtyKg));
+  const boughtKg = isFeed ? Math.max(0, n(feedQtyKg)) : 0;
+  const rateHint =
+    isFeed && boughtKg > 0 && totalAmt > 0
+      ? `अंदाजे दर: ${fmtRupee(Math.round((totalAmt / boughtKg) * 100) / 100)} / किलो`
+      : "साठ्यात आपोआप जमा होईल";
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setCategory(nextCategory);
+    if (nextCategory !== "खाद्य") {
+      setFeedQtyKg("");
+    }
+    setQtyDetail("");
+    if (!ex) setItemName("");
+  };
 
   return (
     <Shell
@@ -977,15 +1097,19 @@ function ExpenseForm() {
       {...(ex ? { submitLabel: UPDATE_LABEL } : {})}
       onSubmit={() => {
         if (totalAmt <= 0 && boughtKg <= 0) {
-          toast.error("एकूण खर्च किंवा खरेदी केलेले खाद्य भरा");
+          toast.error(isFeed ? "एकूण खर्च किंवा खरेदी केलेले खाद्य भरा" : "एकूण खर्च (₹) भरा");
           return false;
         }
         if (due > 0 && !finalSupplier) {
-          toast.error("उधारी असल्यास पुरवठादाराचे नाव भरा");
+          toast.error(
+            category === "मजुरी"
+              ? "उधारी / बाकी असल्यास कामगार किंवा कंत्राटदाराचे नाव भरा"
+              : "उधारी असल्यास पुरवठादाराचे नाव भरा",
+          );
           return false;
         }
 
-        if (!ex && boughtKg > 0) {
+        if (!ex && isFeed && boughtKg > 0) {
           farm.addFeedPurchase({
             date,
             feedType,
@@ -999,26 +1123,31 @@ function ExpenseForm() {
           return true;
         }
 
+        const defaultTitle = isFeed ? feedType : category;
         const rec = {
           date,
           category,
-          title: note.trim() || category,
+          title: itemName.trim() || note.trim() || defaultTitle,
           amount: totalAmt,
           paid: paidVal,
           supplier: finalSupplier,
-          note: [paySource, note.trim()].filter(Boolean).join(" · "),
+          note: [paySource, qtyDetail.trim(), note.trim()].filter(Boolean).join(" · "),
         };
         if (ex) farm.updateExpense(ex.id, rec);
         else farm.addExpense(rec);
-        toast.success(ex ? "खर्च अपडेट झाला" : "खर्च नोंदवला");
+        toast.success(ex ? "खर्च अपडेट झाला" : meta.submitToast);
         return true;
       }}
     >
       <QuickDateField value={date} onChange={setDate} />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="खर्च प्रकार">
-          <select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select
+            className="field"
+            value={category}
+            onChange={(e) => handleCategoryChange(e.target.value)}
+          >
             {EXPENSE_TYPES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -1026,22 +1155,31 @@ function ExpenseForm() {
             ))}
           </select>
         </Field>
-        <Field label="खाद्य प्रकार">
-          <select className="field" value={feedType} onChange={(e) => setFeedType(e.target.value)}>
-            {FEED_TYPES.map((ft) => (
-              <option key={ft} value={ft}>
-                {ft}
-              </option>
-            ))}
-          </select>
-        </Field>
+        {isFeed ? (
+          <Field label={meta.nameLabel}>
+            <select className="field" value={feedType} onChange={(e) => setFeedType(e.target.value)}>
+              {FEED_TYPES.map((ft) => (
+                <option key={ft} value={ft}>
+                  {ft}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <Field label={meta.nameLabel}>
+            <input
+              className="field"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value)}
+              placeholder={meta.namePlaceholder}
+            />
+          </Field>
+        )}
       </div>
 
-      {category === "औषध" || category === "लस" || category === "हर्बल" ? (
-        <VetDisclaimer className="-mt-1" />
-      ) : null}
+      {isMedical ? <VetDisclaimer className="-mt-1" /> : null}
 
-      <Field label="पुरवठादार निवडा">
+      <Field label={meta.supplierLabel}>
         <select
           className="field"
           value={supplierChoice}
@@ -1051,23 +1189,23 @@ function ExpenseForm() {
             if (v !== "__new__") setSupplierName(v);
           }}
         >
-          <option value="">पुरवठादार नाही</option>
+          <option value="">{meta.supplierNone}</option>
           {knownSuppliers.map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
           ))}
-          <option value="__new__">+ नवीन पुरवठादार</option>
+          <option value="__new__">{meta.supplierNew}</option>
         </select>
       </Field>
 
       {supplierChoice === "__new__" || due > 0 ? (
-        <Field label="पुरवठादाराचे नाव">
+        <Field label={category === "मजुरी" ? "कामगार / कंत्राटदाराचे नाव" : "पुरवठादाराचे नाव"}>
           <input
             className="field"
             value={supplierName}
             onChange={(e) => setSupplierName(e.target.value)}
-            placeholder="उदा. सह्याद्री फीड्स / पाटण अ‍ॅग्रो"
+            placeholder={meta.supplierPlaceholder}
           />
         </Field>
       ) : null}
@@ -1085,9 +1223,20 @@ function ExpenseForm() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 items-end">
-        <Field label="खरेदी केलेले खाद्य (किलो)" hint="इतर खर्च असल्यास 0 ठेवा">
-          <NumInput value={feedQtyKg} onChange={setFeedQtyKg} placeholder="0" />
-        </Field>
+        {isFeed ? (
+          <Field label={meta.qtyLabel} hint={rateHint}>
+            <NumInput value={feedQtyKg} onChange={setFeedQtyKg} placeholder={meta.qtyPlaceholder} />
+          </Field>
+        ) : (
+          <Field label={meta.qtyLabel}>
+            <input
+              className="field"
+              value={qtyDetail}
+              onChange={(e) => setQtyDetail(e.target.value)}
+              placeholder={meta.qtyPlaceholder}
+            />
+          </Field>
+        )}
         <div className="grid gap-1.5">
           <span className="text-sm font-semibold text-foreground">पैसे कुठून दिले?</span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -1110,7 +1259,7 @@ function ExpenseForm() {
         </div>
       </div>
 
-      <OptionalNoteField value={note} onChange={setNote} placeholder="उदा. पावती क्र. / तपशील" />
+      <OptionalNoteField value={note} onChange={setNote} placeholder={meta.notePlaceholder} />
     </Shell>
   );
 }

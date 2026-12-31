@@ -1,16 +1,26 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronUp, LogIn, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronUp, LogIn, ShieldCheck, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import hensBannerImg from "@/assets/images/gavran_farm_hens_banner_1796918114620.jpg";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useT, useTranslationReady } from "@/lib/i18n";
-import { ensureDefaultFreePlan } from "@/lib/pro";
+import {
+  applyVerifiedProStatus,
+  ensureDefaultFreePlan,
+  hydrateProStatus,
+  isProActive,
+  useProStatus,
+} from "@/lib/pro";
+import { fetchVerifiedProStatusFn } from "@/lib/pro.functions";
 
 import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { plan?: "pro" } => ({
+    ...(search["plan"] === "pro" ? { plan: "pro" as const } : {}),
+  }),
   head: () =>
     buildPageHead({
       title: "Admin लॉगिन | Admin Sign In · GavRan Farm",
@@ -47,29 +57,70 @@ function AuthPage() {
   useTranslationReady();
   const t = useT();
   const navigate = useNavigate();
+  const search = Route.useSearch();
+  const pro = useProStatus();
+  const proActive = isProActive(pro);
+  const isProCustomerLogin = search.plan === "pro" && proActive;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
 
   useEffect(() => {
-    const go = () => {
+    hydrateProStatus();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const go = async (userId: string) => {
       ensureDefaultFreePlan();
       const next = sessionStorage.getItem("gavranfarm:after-login");
       sessionStorage.removeItem("gavranfarm:after-login");
-      navigate({
-        to: next === "/more" ? "/more" : next === "/plans" ? "/plans" : "/owner",
-        replace: true,
-      });
+      if (next === "/more") {
+        navigate({ to: "/more", replace: true });
+        return;
+      }
+      if (next === "/plans") {
+        navigate({ to: "/plans", replace: true });
+        return;
+      }
+      if (next === "/" || isProCustomerLogin) {
+        navigate({ to: "/", replace: true });
+        return;
+      }
+      try {
+        const [{ data: isAdmin }, subRes] = await Promise.all([
+          supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+          fetchVerifiedProStatusFn().catch(() => null),
+        ]);
+        if (!active) return;
+        if (isAdmin === true) {
+          navigate({ to: "/owner", replace: true });
+          return;
+        }
+        if (subRes?.subscription) {
+          applyVerifiedProStatus(subRes.subscription);
+          navigate({ to: "/", replace: true });
+          return;
+        }
+      } catch {
+        // Fall through to /owner
+      }
+      if (active) navigate({ to: "/owner", replace: true });
     };
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) go();
+      if (data.session?.user) void go(data.session.user.id);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) go();
+      if (event === "SIGNED_IN" && session?.user) void go(session.user.id);
     });
-    return () => sub.subscription.unsubscribe();
-  }, [navigate]);
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate, isProCustomerLogin]);
 
   const isUnconfigured = (err: { message?: string } | null | undefined) =>
     Boolean(err?.message?.includes("not configured"));
@@ -79,16 +130,16 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth`,
+          redirectTo: `${window.location.origin}/auth${isProCustomerLogin ? "?plan=pro" : ""}`,
         },
       });
       if (error) {
         toast.error(
           isUnconfigured(error)
             ? t(
-                "या वातावरणात Admin लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
-                "Admin login (Supabase) is not configured in this environment.",
-                "इस वातावरण में Admin लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
+                "या वातावरणात लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
+                "Login (Supabase) is not configured in this environment.",
+                "इस वातावरण में लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
               )
             : t("लॉगिन झाले नाही. पुन्हा प्रयत्न करा.", "Sign-in failed. Please try again."),
         );
@@ -101,13 +152,13 @@ function AuthPage() {
   const resetPassword = async () => {
     const clean = email.trim();
     if (!clean) {
-      toast.error(t("आधी Admin ईमेल भरा.", "Enter the admin email first."));
+      toast.error(t("आधी ईमेल भरा.", "Enter your email first.", "पहले ईमेल दर्ज करें।"));
       return;
     }
     setBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(clean, {
-        redirectTo: `${window.location.origin}/auth`,
+        redirectTo: `${window.location.origin}/auth${isProCustomerLogin ? "?plan=pro" : ""}`,
       });
       if (error) {
         toast.error(
@@ -131,6 +182,40 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      if (isProCustomerLogin && isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth?plan=pro`,
+          },
+        });
+        if (error) {
+          toast.error(
+            isUnconfigured(error)
+              ? t(
+                  "या वातावरणात लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
+                  "Login (Supabase) is not configured in this environment.",
+                  "इस वातावरण में लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
+                )
+              : t(
+                  "खाते तयार करता आले नाही. पुन्हा प्रयत्न करा.",
+                  "Could not create account. Please try again.",
+                  "खाता नहीं बन सका। कृपया पुनः प्रयास करें।",
+                ),
+          );
+        } else if (!data.session) {
+          toast.success(
+            t(
+              "खाते तयार झाले! कृपया ईमेल तपासून लिंकवर क्लिक करा.",
+              "Account created! Please verify your email to continue.",
+              "खाता बन गया! कृपया ईमेल सत्यापित करें।",
+            ),
+          );
+        }
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -139,9 +224,9 @@ function AuthPage() {
         toast.error(
           isUnconfigured(error)
             ? t(
-                "या वातावरणात Admin लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
-                "Admin login (Supabase) is not configured in this environment.",
-                "इस वातावरण में Admin लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
+                "या वातावरणात लॉगिन (Supabase) कॉन्फिगर केलेले नाही.",
+                "Login (Supabase) is not configured in this environment.",
+                "इस वातावरण में लॉगिन (Supabase) कॉन्फ़िगर नहीं है।",
               )
             : t("ईमेल किंवा पासवर्ड चुकीचा आहे.", "Wrong email or password."),
         );
@@ -176,23 +261,46 @@ function AuthPage() {
                 <div className="font-brand text-lg font-extrabold leading-tight">
                   <span>GavRan</span> <span className="text-gold">Farm</span>
                 </div>
-                <div className="text-[11px] font-bold text-gold/95">ADMIN ONLY</div>
+                <div className="text-[11px] font-bold text-gold/95">
+                  {isProCustomerLogin ? "PRO ACCOUNT" : "ADMIN ONLY"}
+                </div>
               </div>
             </div>
             <h1 className="font-display text-2xl font-extrabold leading-snug text-pine-foreground">
-              Admin प्रवेश
+              {isProCustomerLogin
+                ? t("तुमचे खाते लॉगिन करा", "Sign In to Your Account", "अपने खाते में लॉगिन करें")
+                : "Admin प्रवेश"}
             </h1>
           </div>
         </div>
 
         <div className="relative z-20 -mt-5 rounded-t-3xl bg-card px-5 pb-6 pt-6 sm:px-6">
-          <div className="mb-4 rounded-xl border border-gold/50 bg-tint-amber/70 px-3 py-2.5 text-center text-xs font-bold text-tint-amber-ink">
-            हे पान फक्त Admin साठी आहे. ग्राहकांना येथे लॉगिनची गरज नाही —{" "}
-            <Link to="/plans" className="underline">
-              फक्त 10-अंकी मोबाईल नंबरने प्लॅन अनलॉक करा
-            </Link>
-            .
-          </div>
+          {isProCustomerLogin ? (
+            <div className="mb-4 rounded-xl border border-gold/50 bg-tint-green/80 px-3 py-2.5 text-center text-xs font-bold text-primary">
+              {t(
+                "तुमचा PRO प्लॅन सक्रिय आहे! तुमचा फार्म डेटा क्लाउडवर सुरक्षित ठेवण्यासाठी कृपया लॉगिन करा.",
+                "Your PRO plan is active! Sign in to keep your farm data safely synced across logins.",
+                "आपका PRO प्लान सक्रिय है! अपना फार्म डेटा सुरक्षित रखने के लिए कृपया लॉगिन करें।",
+              )}
+            </div>
+          ) : (
+            <div className="mb-4 rounded-xl border border-gold/50 bg-tint-amber/70 px-3 py-2.5 text-center text-xs font-bold text-tint-amber-ink">
+              {t(
+                "नवीन ग्राहक फक्त 10-अंकी मोबाईल नंबरने प्लॅन अनलॉक करू शकतात — ",
+                "New customers can unlock directly with their 10-digit mobile number — ",
+                "नए ग्राहक सीधे 10-अंकों के मोबाइल नंबर से प्लान अनलॉक कर सकते हैं — ",
+              )}
+              <Link to="/plans" className="underline">
+                {t("प्लॅन्स पहा", "view plans", "प्लान देखें")}
+              </Link>
+              .{" "}
+              {t(
+                "जुने ईमेल-लॉगिन PRO ग्राहक किंवा Admin खाली Google / ईमेलने लॉगिन करा.",
+                "Existing email-login PRO customers or Admin can sign in below.",
+                "पुराने ईमेल-लॉगिन PRO ग्राहक या Admin नीचे लॉगिन करें।",
+              )}
+            </div>
+          )}
 
           <div className="grid gap-3">
             <button
@@ -203,15 +311,31 @@ function AuthPage() {
               <span className="grid size-7 place-items-center rounded-full bg-card shadow-xs">
                 {GOOGLE_G}
               </span>
-              <span>Admin Google प्रवेश</span>
+              <span>
+                {isProCustomerLogin
+                  ? t("Google ने लॉगिन करा", "Continue with Google", "Google से लॉगिन करें")
+                  : "Admin Google प्रवेश"}
+              </span>
             </button>
 
-            <Button asChild variant="outline" className="h-11 rounded-2xl">
-              <Link to="/plans">
-                <ShieldCheck className="size-4 text-primary" />
-                ग्राहक आहात? मोबाईल नंबरने अनलॉक करा
-              </Link>
-            </Button>
+            {isProCustomerLogin ? (
+              <Button asChild variant="outline" className="h-11 rounded-2xl">
+                <Link to="/">
+                  {t(
+                    "आत्ता नाही, थेट ॲप वापरा →",
+                    "Skip for now, open app →",
+                    "अभी नहीं, सीधे ऐप खोलें →",
+                  )}
+                </Link>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="h-11 rounded-2xl">
+                <Link to="/plans">
+                  <ShieldCheck className="size-4 text-primary" />
+                  ग्राहक आहात? मोबाईल नंबरने अनलॉक करा
+                </Link>
+              </Button>
+            )}
           </div>
 
           <div className="mt-5 border-t pt-4">
@@ -220,12 +344,38 @@ function AuthPage() {
               onClick={() => setShowEmail((v) => !v)}
               className="flex w-full items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary"
             >
-              <span>{t("Admin ईमेल / पासवर्ड", "Admin email / password")}</span>
+              <span>
+                {isProCustomerLogin
+                  ? t(
+                      "ईमेल / पासवर्डने लॉगिन किंवा नवीन खाते",
+                      "Email / password sign in or sign up",
+                      "ईमेल / पासवर्ड से लॉगिन या नया खाता",
+                    )
+                  : t("Admin ईमेल / पासवर्ड", "Admin email / password")}
+              </span>
               {showEmail ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
             </button>
 
             {showEmail ? (
               <div className="mt-3 grid gap-3">
+                {isProCustomerLogin ? (
+                  <div className="grid grid-cols-2 rounded-xl bg-muted p-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsSignUp(false)}
+                      className={`rounded-lg py-1.5 text-xs font-bold transition-colors ${!isSignUp ? "bg-card text-primary shadow-xs" : "text-muted-foreground"}`}
+                    >
+                      {t("लॉगिन", "Sign in", "लॉगिन")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsSignUp(true)}
+                      className={`rounded-lg py-1.5 text-xs font-bold transition-colors ${isSignUp ? "bg-card text-primary shadow-xs" : "text-muted-foreground"}`}
+                    >
+                      {t("नवीन खाते", "Create account", "नया खाता")}
+                    </button>
+                  </div>
+                ) : null}
                 <form onSubmit={onSubmit} className="grid gap-3">
                   <label className="grid gap-1.5">
                     <span className="text-sm font-semibold">{t("ईमेल", "Email")}</span>
@@ -245,24 +395,30 @@ function AuthPage() {
                       type="password"
                       required
                       minLength={6}
-                      autoComplete="current-password"
+                      autoComplete={
+                        isProCustomerLogin && isSignUp ? "new-password" : "current-password"
+                      }
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </label>
                   <Button type="submit" className="h-11" disabled={busy}>
-                    <LogIn />
-                    {t("प्रवेश करा", "Sign in")}
+                    {isProCustomerLogin && isSignUp ? <UserPlus /> : <LogIn />}
+                    {isProCustomerLogin && isSignUp
+                      ? t("नवीन खाते तयार करा", "Create account", "नया खाता बनाएं")
+                      : t("प्रवेश करा", "Sign in")}
                   </Button>
                 </form>
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="w-full text-center text-xs font-semibold text-muted-foreground hover:text-primary"
-                  onClick={resetPassword}
-                >
-                  {t("पासवर्ड विसरलात?", "Forgot password?")}
-                </button>
+                {!(isProCustomerLogin && isSignUp) ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="w-full text-center text-xs font-semibold text-muted-foreground hover:text-primary"
+                    onClick={resetPassword}
+                  >
+                    {t("पासवर्ड विसरलात?", "Forgot password?")}
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
