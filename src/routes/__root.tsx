@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { setupServiceWorker } from "../lib/pwa";
 import { Toaster } from "@/components/ui/sonner";
 import { AppHeader, BottomNav, DesktopSidebar } from "@/components/farm/app-chrome";
+import { AppLockOverlay } from "@/components/farm/app-lock-overlay";
 import { FormsProvider } from "@/components/farm/forms-context";
 import { FarmDialogs } from "@/components/farm/forms";
 import { MobileCheckoutProvider } from "@/components/farm/mobile-checkout-dialog";
@@ -228,6 +229,7 @@ function RootComponent() {
               </div>
               <FarmDialogs />
               <ProUnlockManager />
+              <AppLockOverlay />
               <Toaster position="top-center" richColors />
             </FormsProvider>
           </UpgradePromptProvider>

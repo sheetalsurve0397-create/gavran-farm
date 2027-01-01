@@ -27,6 +27,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
 import { AdminEbookButton } from "@/components/farm/admin-ebook-button";
+import { AppLockCard } from "@/components/farm/app-lock-card";
 import { Batches } from "@/components/farm/batches";
 import { FarmProfileCard } from "@/components/farm/farm-profile-card";
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
@@ -849,6 +850,7 @@ function More() {
       <PageTitle title="अधिक / मदत व मार्गदर्शन" sub="फार्म माहिती, Free vs PRO प्लॅन, बॅकअप, CSV डाउनलोड आणि FAQ" />
       <FarmProfileCard />
       <ThemeSelectorCard />
+      <AppLockCard />
       {unlocked ? <FarmSwitcher /> : <ProLockCard feature="multiFarm" compact />}
       <PlansAndSupport />
       {!unlocked ? (

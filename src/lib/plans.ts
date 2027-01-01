@@ -111,7 +111,8 @@ export type ProFeatureKey =
   | "vaccineForm"
   | "weightForm"
   | "hatchForm"
-  | "transferForm";
+  | "transferForm"
+  | "biometricLock";
 
 export const PRO_FEATURE_META: Record<ProFeatureKey, { title: string; desc: string }> = {
   credits: {
@@ -213,6 +214,10 @@ export const PRO_FEATURE_META: Record<ProFeatureKey, { title: string; desc: stri
   transferForm: {
     title: "स्वतःचे पैसे हस्तांतरण",
     desc: "रोख व बँक/UPI मधील स्वतःचे पैसे हस्तांतरण नोंदवण्यासाठी PRO घ्या.",
+  },
+  biometricLock: {
+    title: "फिंगरप्रिंट लॉक व स्मार्ट ऑटो-लॉक",
+    desc: "बेसिक PIN लॉक सर्वांसाठी मोफत आहे. फिंगरप्रिंट / फेस लॉक आणि आपोआप लॉक होण्याचे टायमर PRO प्लॅनमध्ये उपलब्ध आहेत.",
   },
 };
 
@@ -318,6 +323,14 @@ export const PLAN_COMPARISON: PlanComparisonRow[] = [
     category: "डेटा सुरक्षा",
     label: "स्वयंचलित क्लाउड बॅकअप (मोबाईलवर सुरक्षित)",
     free: false,
+    pro: true,
+    monthly: true,
+    yearly: true,
+  },
+  {
+    category: "डेटा सुरक्षा",
+    label: "ॲप लॉक (फिंगरप्रिंट व स्मार्ट ऑटो-लॉक)",
+    free: "फक्त PIN",
     pro: true,
     monthly: true,
     yearly: true,
