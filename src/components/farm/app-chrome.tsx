@@ -794,7 +794,7 @@ export function DesktopSidebar() {
         mini ? "w-[74px]" : "w-56 lg:w-64",
       )}
     >
-      <div className="sticky top-[57px] flex max-h-[calc(100dvh-57px)] flex-col overflow-y-auto p-3">
+      <div className="sticky top-[57px] flex max-h-[calc(100dvh-57px)] flex-col overflow-y-auto p-3 pb-20 lg:pb-3">
         <div
           className={cn(
             "mb-2 flex items-center",
@@ -829,10 +829,10 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-chrome-border bg-chrome text-chrome-foreground shadow-float safe-bottom transition-colors md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-chrome-border bg-chrome text-chrome-foreground shadow-float safe-bottom transition-colors lg:hidden"
       aria-label="मुख्य मेनू"
     >
-      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5 items-center px-1">
         <li>
           <Link
             to="/"

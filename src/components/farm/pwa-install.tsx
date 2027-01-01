@@ -135,7 +135,7 @@ export function PwaInstallBanner() {
     <div
       role="region"
       aria-label="ॲप इन्स्टॉल करा"
-      className="fixed bottom-[10rem] inset-x-3 z-40 mx-auto max-w-md animate-rise md:bottom-6 md:left-6 md:right-auto md:mx-0 md:w-[340px]"
+      className="fixed bottom-[10rem] inset-x-3 z-40 mx-auto max-w-md animate-rise lg:bottom-6 lg:left-6 lg:right-auto lg:mx-0 lg:w-[340px]"
     >
       <div className="flex items-center gap-3 rounded-2xl border-2 border-gold bg-pine p-3 text-pine-foreground shadow-float">
         <img

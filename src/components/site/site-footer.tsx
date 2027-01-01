@@ -7,7 +7,7 @@ import { UserGuide } from "./user-guide";
 export function SiteFooter() {
   const t = useT();
   return (
-    <footer className="mx-auto mt-1 w-full max-w-2xl px-3 pb-24 sm:px-5 md:max-w-5xl md:px-6 md:pb-20 lg:px-8">
+    <footer className="mx-auto mt-1 w-full max-w-2xl px-3 pb-24 sm:px-5 md:max-w-5xl md:px-6 lg:px-8 lg:pb-20">
       <div className="grid gap-1.5 border-t border-card-line/80 pt-3 text-center text-[11px] leading-snug text-muted-foreground">
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <span className="font-brand text-xs font-extrabold">
@@ -85,7 +85,7 @@ export function GuideButton() {
   if (pathname === "/guide") return null;
   const shortLabel = lang === "en" ? "Guide" : lang === "hi" ? "गाइड" : "गाईड";
   return (
-    <UserGuide className="fixed bottom-24 right-4 z-30 flex size-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border border-gold/45 bg-pine text-gold shadow-float transition-transform hover:scale-105 active:scale-95 md:bottom-6 md:right-6">
+    <UserGuide className="fixed bottom-24 right-4 z-30 flex size-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border border-gold/45 bg-pine text-gold shadow-float transition-transform hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6">
       <BookOpen className="size-5 shrink-0" aria-hidden="true" />
       <span className="text-[10px] font-semibold leading-none">{shortLabel}</span>
     </UserGuide>
