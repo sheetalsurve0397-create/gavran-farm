@@ -305,6 +305,51 @@ export const farm = {
     changeListeners.forEach((l) => l(false));
     return id;
   },
+  renameFarm(id: string, name: string) {
+    const clean = name.trim();
+    if (!clean) return;
+    const meta = readFarmsMeta();
+    const target = meta.farms.find((f) => f.id === id);
+    if (!target) return;
+    if (id === meta.activeId) {
+      const d = load();
+      commit({ ...d, settings: { ...d.settings, farmName: clean } });
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(target.storageKey);
+      const data = normalize(raw ? JSON.parse(raw) : null);
+      window.localStorage.setItem(
+        target.storageKey,
+        JSON.stringify({ ...data, settings: { ...data.settings, farmName: clean } }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+    writeFarmsMeta({
+      ...meta,
+      farms: meta.farms.map((f) => (f.id === id ? { ...f, name: clean } : f)),
+    });
+    changeListeners.forEach((l) => l(false));
+  },
+  deleteFarm(id: string): boolean {
+    const meta = readFarmsMeta();
+    if (meta.farms.length <= 1) return false;
+    const target = meta.farms.find((f) => f.id === id);
+    if (!target) return false;
+    const remaining = meta.farms.filter((f) => f.id !== id);
+    const nextActiveId = meta.activeId === id ? remaining[0]!.id : meta.activeId;
+    try {
+      window.localStorage.removeItem(target.storageKey);
+    } catch {
+      // ignore storage errors
+    }
+    if (meta.activeId === id) cache = null;
+    writeFarmsMeta({ activeId: nextActiveId, farms: remaining });
+    listeners.forEach((l) => l());
+    changeListeners.forEach((l) => l(false));
+    return true;
+  },
   updateSettings(s: Partial<Settings>) {
     const d = read();
     commit({ ...d, settings: { ...d.settings, ...s } });

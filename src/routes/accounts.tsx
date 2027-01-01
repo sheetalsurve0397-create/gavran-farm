@@ -67,10 +67,12 @@ function Accounts() {
   const overallAcc = accountingSummary(d);
   const bal = availableBalance(d);
   const fcr = monthlyFcr(d, ym || undefined);
-  const cashSales = d.sales
+  const [showAllCashSales, setShowAllCashSales] = useState(false);
+  const allCashSales = d.sales
     .filter((s) => !s.customerId)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 10);
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const cashSales = showAllCashSales ? allCashSales : allCashSales.slice(0, 10);
+  const transfers = [...(d.transfers ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   const payable = pendingPayable(d);
   const suppliers = supplierLedgers(d).filter((s) => s.due > 0);
 
@@ -412,7 +414,55 @@ function Accounts() {
             ))}
           </ul>
         )}
+        {allCashSales.length > 10 ? (
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            className="mt-3 w-full"
+            onClick={() => setShowAllCashSales((v) => !v)}
+          >
+            {showAllCashSales ? "कमी दाखवा" : `सर्व पहा (${fmtNum(allCashSales.length)})`}
+          </Button>
+        ) : null}
       </Panel>
+
+      {transfers.length > 0 ? (
+        <Panel>
+          <SectionHeader title="अलीकडील स्वतःचे पैसे हस्तांतरण" sub="रोख ↔ बँक / UPI नोंदी" />
+          <ul className="divide-y">
+            {transfers.map((tr) => (
+              <li
+                key={tr.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-2.5"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">
+                    {tr.direction === "cash_to_bank" ? "रोख → बँक / UPI" : "बँक / UPI → रोख"}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {formatDate(tr.date)}
+                    {tr.note ? ` · ${tr.note}` : ""}
+                  </div>
+                </div>
+                <span className="text-sm font-bold tabular-nums">{fmtRupee(tr.amount)}</span>
+                <div className="col-span-2 flex justify-end">
+                  <RowActions
+                    onEdit={() => open("transfer", { editId: tr.id })}
+                    onDelete={(reason) => {
+                      if (!unlocked) {
+                        openUpgradePrompt("transferForm");
+                        return;
+                      }
+                      farm.deleteTransfer(tr.id, reason);
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
     </div>
   );
 }

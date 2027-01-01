@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { CustomerEbookButton } from "@/components/farm/customer-ebook-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -249,21 +250,11 @@ export function MobileCheckoutProvider({ children }: { children: ReactNode }) {
                 <p className="text-sm font-bold text-primary">
                   तुमचे मराठी ई-बुक या नंबरवर सक्रिय आहे!
                 </p>
-                <Button
-                  asChild
+                <CustomerEbookButton
                   size="xl"
-                  variant="gold"
-                  className="h-auto w-full whitespace-normal py-3 font-extrabold"
-                >
-                  <a
-                    href={PURCHASES.yearly.freeEbookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-                    <ExternalLink className="size-4 shrink-0" />
-                  </a>
-                </Button>
+                  label={FREE_EBOOK_BUTTON_LABEL}
+                  className="w-full"
+                />
                 <Button type="button" variant="outline" onClick={close}>
                   बंद करा
                 </Button>

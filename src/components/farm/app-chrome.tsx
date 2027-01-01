@@ -369,21 +369,26 @@ function SidebarNavContent({
                 <span>PRO मध्ये अपग्रेड करा</span>
               </button>
             ) : null}
-            <a
-              href={
-                isAnnualProActive(pro)
-                  ? PURCHASES.yearly.freeEbookUrl
-                  : PURCHASES.ebook.previewUrl
-              }
-              target="_blank"
-              rel="noreferrer"
-              className={cn("mt-2 inline-flex items-center gap-1.5 font-bold hover:underline", goldTextClass)}
-            >
-              <BookOpen className="size-3.5" />
-              <span>
-                {isAnnualProActive(pro) ? "मोफत ई-बुक मिळवा" : "ebook.gavranfarm.in"}
-              </span>
-            </a>
+            {isAnnualProActive(pro) ? (
+              <Link
+                to="/ebook"
+                onClick={onNavigate}
+                className={cn("mt-2 inline-flex items-center gap-1.5 font-bold hover:underline", goldTextClass)}
+              >
+                <BookOpen className="size-3.5" />
+                <span>मोफत ई-बुक मिळवा</span>
+              </Link>
+            ) : (
+              <a
+                href={PURCHASES.ebook.previewUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={cn("mt-2 inline-flex items-center gap-1.5 font-bold hover:underline", goldTextClass)}
+              >
+                <BookOpen className="size-3.5" />
+                <span>ebook.gavranfarm.in</span>
+              </a>
+            )}
           </div>
         )}
       </div>

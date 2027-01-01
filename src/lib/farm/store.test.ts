@@ -223,5 +223,33 @@ describe("batch lifecycle preserves records", () => {
     expect(csv).toContain("दुरुस्ती इतिहास");
     expect(csv).toContain("दुबार नोंद रद्द");
   });
+
+  it("renames and deletes extra farms while preventing deletion of the last farm", () => {
+    farm.switchFarm("default");
+    const beforeCount = farm.snapshotAll().farms.length;
+    const extraId = farm.addFarm("शेड 2", "पुणे");
+    expect(farm.snapshotAll().farms.length).toBe(beforeCount + 1);
+
+    farm.renameFarm(extraId, "शेड 2 नवीन");
+    expect(farm.snapshot().settings.farmName).toBe("शेड 2 नवीन");
+    expect(farm.snapshotAll().farms.find((f) => f.id === extraId)?.name).toBe("शेड 2 नवीन");
+
+    farm.switchFarm("default");
+    farm.renameFarm(extraId, "शेड 2 अद्ययावत");
+    expect(farm.snapshotAll().farms.find((f) => f.id === extraId)?.name).toBe("शेड 2 अद्ययावत");
+
+    expect(farm.deleteFarm(extraId)).toBe(true);
+    expect(farm.snapshotAll().farms.length).toBe(beforeCount);
+
+    for (const f of [...farm.snapshotAll().farms]) {
+      if (farm.snapshotAll().farms.length > 1) {
+        expect(farm.deleteFarm(f.id)).toBe(true);
+      }
+    }
+    const lastId = farm.snapshotAll().farms[0]!.id;
+    expect(farm.snapshotAll().farms.length).toBe(1);
+    expect(farm.deleteFarm(lastId)).toBe(false);
+    expect(farm.snapshotAll().farms.length).toBe(1);
+  });
 });
 

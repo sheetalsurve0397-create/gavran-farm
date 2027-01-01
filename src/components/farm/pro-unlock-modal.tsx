@@ -1,7 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
-import { BookOpen, CheckCircle2, Crown, ExternalLink, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle2, Crown, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { CustomerEbookButton } from "@/components/farm/customer-ebook-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { FREE_EBOOK_BUTTON_LABEL, PURCHASES, type PurchaseKind } from "@/lib/plans";
+import { FREE_EBOOK_BUTTON_LABEL, type PurchaseKind } from "@/lib/plans";
 import {
   applyEbookAccess,
   applyVerifiedProStatus,
@@ -239,21 +240,11 @@ export function ProUnlockManager() {
 
           <div className="mt-1 grid gap-2.5">
             {showEbookButton ? (
-              <Button
-                asChild
+              <CustomerEbookButton
                 size="xl"
-                variant="gold"
-                className="h-auto w-full whitespace-normal py-3 font-extrabold leading-snug"
-              >
-                <a
-                  href={PURCHASES.yearly.freeEbookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-                  <ExternalLink className="size-4 shrink-0" />
-                </a>
-              </Button>
+                label={FREE_EBOOK_BUTTON_LABEL}
+                className="w-full"
+              />
             ) : null}
 
             <Button

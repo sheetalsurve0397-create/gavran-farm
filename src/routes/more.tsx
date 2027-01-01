@@ -12,6 +12,7 @@ import {
   Lock,
   Mail,
   MessageCircle,
+  Pencil,
   Plus,
   RotateCcw,
   Save,
@@ -19,11 +20,13 @@ import {
   Smartphone,
   Sparkles,
   Tag,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountSync } from "@/components/farm/account-sync";
+import { AdminEbookButton } from "@/components/farm/admin-ebook-button";
 import { Batches } from "@/components/farm/batches";
 import { FarmProfileCard } from "@/components/farm/farm-profile-card";
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
@@ -31,6 +34,7 @@ import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { PwaInstallCard } from "@/components/farm/pwa-install";
 import { ThemeSelectorCard } from "@/components/farm/theme-switcher";
 import { PlanComparisonTable, ProLockCard, useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { CustomerEbookButton } from "@/components/farm/customer-ebook-button";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { WorkersSection } from "@/components/farm/workers-section";
 import {
@@ -81,6 +85,9 @@ function FarmSwitcher() {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newVillage, setNewVillage] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   return (
     <Panel>
@@ -97,30 +104,102 @@ function FarmSwitcher() {
       <div className="grid gap-2">
         {meta.farms.map((f) => {
           const active = f.id === meta.activeId;
+          const isEditing = editingId === f.id;
+          if (isEditing) {
+            return (
+              <form
+                key={f.id}
+                className="grid gap-2 rounded-2xl border border-primary bg-muted/50 p-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!editName.trim()) {
+                    toast.error("फार्मचे नाव भरा");
+                    return;
+                  }
+                  farm.renameFarm(f.id, editName.trim());
+                  setEditingId(null);
+                  setEditName("");
+                  toast.success("फार्मचे नाव अपडेट झाले");
+                }}
+              >
+                <input
+                  className="field"
+                  placeholder="फार्मचे नाव"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  autoFocus
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" size="sm" variant="soft" onClick={() => setEditingId(null)}>
+                    रद्द करा
+                  </Button>
+                  <Button type="submit" size="sm">
+                    <Check />
+                    बदल जतन करा
+                  </Button>
+                </div>
+              </form>
+            );
+          }
           return (
-            <button
+            <div
               key={f.id}
-              type="button"
-              onClick={() => {
-                if (!active) {
-                  farm.switchFarm(f.id);
-                  toast.success(`${f.name} सुरू केले`);
-                }
-              }}
-              className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+              className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-sm font-semibold transition-colors ${
                 active ? "border-primary bg-tint-green text-primary" : "bg-card hover:bg-muted"
               }`}
             >
-              <span className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!active) {
+                    farm.switchFarm(f.id);
+                    toast.success(`${f.name} सुरू केले`);
+                  }
+                }}
+                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+              >
                 <Building2 className="size-4 shrink-0" />
                 <span className="truncate">{f.name}</span>
-              </span>
-              {active ? (
-                <Check className="size-4 shrink-0" />
-              ) : (
-                <span className="text-xs text-muted-foreground">निवडा</span>
-              )}
-            </button>
+                {active ? <Check className="ml-auto size-4 shrink-0" /> : null}
+              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                {!active ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      farm.switchFarm(f.id);
+                      toast.success(`${f.name} सुरू केले`);
+                    }}
+                    className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
+                  >
+                    निवडा
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label="फार्मचे नाव बदला"
+                  title="संपादित करा"
+                  onClick={() => {
+                    setEditingId(f.id);
+                    setEditName(f.name);
+                  }}
+                  className="grid size-8 place-items-center rounded-xl text-secondary-foreground hover:bg-accent"
+                >
+                  <Pencil className="size-3.5" />
+                </button>
+                {meta.farms.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-label="काढा"
+                    title="काढा"
+                    onClick={() => setDeleteTarget({ id: f.id, name: f.name })}
+                    className="grid size-8 place-items-center rounded-xl text-destructive/80 hover:bg-tint-rose hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
           );
         })}
       </div>
@@ -161,6 +240,35 @@ function FarmSwitcher() {
           </div>
         </form>
       ) : null}
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>फार्म काढायचे का?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget ? `${deleteTarget.name} · ` : ""}हा फार्म आणि त्याच्या सर्व नोंदी कायमच्या काढल्या जातील. ही क्रिया परत आणता येणार नाही.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>रद्द</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const target = deleteTarget;
+                setDeleteTarget(null);
+                if (target && farm.deleteFarm(target.id)) {
+                  toast.success("फार्म काढले");
+                }
+              }}
+            >
+              काढा
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Panel>
   );
 }
@@ -200,21 +308,17 @@ function PlansAndSupport() {
                 </span>
               ) : null}
             </span>
-            {canReadEbook ? (
-              <Button
-                asChild
-                variant="gold"
-                className="h-auto w-full whitespace-normal py-2.5 text-xs font-extrabold leading-snug"
-              >
-                <a
-                  href={PURCHASES.yearly.freeEbookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-                  <ExternalLink className="size-3.5 shrink-0" />
-                </a>
-              </Button>
+            {isAdmin ? (
+              <AdminEbookButton
+                label={FREE_EBOOK_BUTTON_LABEL}
+                className="w-full"
+              />
+            ) : canReadEbook ? (
+              <CustomerEbookButton
+                label={FREE_EBOOK_BUTTON_LABEL}
+                mobileNumber={pro.mobileNumber}
+                className="w-full"
+              />
             ) : null}
           </div>
         ) : pro.deviceLocked ? (

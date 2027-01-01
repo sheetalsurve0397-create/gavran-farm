@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { AdminEbookButton } from "@/components/farm/admin-ebook-button";
+import { CustomerEbookButton } from "@/components/farm/customer-ebook-button";
 import {
   RESTORE_ERROR_MSG,
   useMobileCheckout,
@@ -258,17 +260,17 @@ function Plans() {
               </p>
             </div>
           </div>
-          {canReadEbook ? (
-            <Button
-              asChild
-              variant="gold"
-              className="h-auto w-full whitespace-normal py-3 font-extrabold leading-snug"
-            >
-              <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
-                <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-                <ExternalLink className="size-4 shrink-0" />
-              </a>
-            </Button>
+          {isAdmin ? (
+            <AdminEbookButton
+              label={FREE_EBOOK_BUTTON_LABEL}
+              className="w-full"
+            />
+          ) : canReadEbook ? (
+            <CustomerEbookButton
+              label={FREE_EBOOK_BUTTON_LABEL}
+              mobileNumber={pro.mobileNumber}
+              className="w-full"
+            />
           ) : null}
         </div>
       ) : pro.deviceLocked ? (
@@ -314,16 +316,11 @@ function Plans() {
             <CheckCircle2 className="size-4" />
             <span>तुमचे मराठी ई-बुक सक्रिय आहे!</span>
           </div>
-          <Button
-            asChild
-            variant="gold"
-            className="h-auto w-full whitespace-normal py-2.5 font-extrabold"
-          >
-            <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
-              <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-              <ExternalLink className="size-4 shrink-0" />
-            </a>
-          </Button>
+          <CustomerEbookButton
+            label={FREE_EBOOK_BUTTON_LABEL}
+            mobileNumber={pro.mobileNumber}
+            className="w-full"
+          />
         </div>
       ) : (
         <div className="border-b pb-4 text-sm text-muted-foreground">

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Leaf, Lock, Plus, Syringe, Wheat } from "lucide-react";
+import { useState } from "react";
 import { useForms } from "@/components/farm/forms-context";
 import { ProViewOnlyBanner } from "@/components/farm/pro-view-banner";
 import { RowActions } from "@/components/farm/row-actions";
@@ -48,11 +49,13 @@ function FeedHealthPage() {
     fn();
   };
 
+  const [showAllPurchases, setShowAllPurchases] = useState(false);
   const stock = feedStock(d);
   const byType = feedStocks(d).filter((f) => f.bought > 0 || f.used > 0);
   const dueVaccines = today ? upcomingVaccines(d, today, 7) : [];
   const allVaccines = [...d.vaccines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const purchases = [...d.feedPurchases].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  const allPurchases = [...d.feedPurchases].sort((a, b) => b.date.localeCompare(a.date));
+  const purchases = showAllPurchases ? allPurchases : allPurchases.slice(0, 15);
   const HEALTH_CATEGORIES = new Set(["औषध", "लस", "हर्बल", "औषध / लस", "हर्बल / आयुर्वेदिक"]);
   const healthRecords = [...(d.expenses ?? [])]
     .filter((ex) => HEALTH_CATEGORIES.has(ex.category))
@@ -169,8 +172,8 @@ function FeedHealthPage() {
                   </div>
                 </div>
                 <RowActions
-                  onEdit={() => guardHealth(() => open("expense", { editId: ex.id }))}
-                  onDelete={(reason) => guardHealth(() => farm.deleteExpense(ex.id, reason))}
+                  onEdit={() => open("expense", { editId: ex.id })}
+                  onDelete={(reason) => farm.deleteExpense(ex.id, reason)}
                 />
               </li>
             ))}
@@ -200,13 +203,24 @@ function FeedHealthPage() {
                   </div>
                 </div>
                 <RowActions
-                  onEdit={() => guardHealth(() => open("feed", { editId: p.id }))}
-                  onDelete={(reason) => guardHealth(() => farm.deleteFeedPurchase(p.id, reason))}
+                  onEdit={() => open("feed", { editId: p.id })}
+                  onDelete={(reason) => farm.deleteFeedPurchase(p.id, reason)}
                 />
               </li>
             ))}
           </ul>
         )}
+        {allPurchases.length > 15 ? (
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            className="mt-3 w-full"
+            onClick={() => setShowAllPurchases((v) => !v)}
+          >
+            {showAllPurchases ? "कमी दाखवा" : `सर्व पहा (${fmtNum(allPurchases.length)})`}
+          </Button>
+        ) : null}
       </Panel>
     </div>
   );

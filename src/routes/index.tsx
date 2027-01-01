@@ -143,7 +143,9 @@ function Home() {
   const overallAcc = accountingSummary(d);
   const spanLabel = span === "today" ? "आज" : span === "7d" ? "7 दिवस" : "महिना";
   const farmTypeLabel = displayFarmType(d.settings.farmType);
-  const farmDisplayName = d.settings.farmName?.trim() || "माझा पोल्ट्री फार्म";
+  const rawFarmName = d.settings.farmName?.trim() || "";
+  const isDefaultFarmName = !rawFarmName || rawFarmName === "माझा पोल्ट्री फार्म";
+  const farmDisplayName = isDefaultFarmName ? "माझा पोल्ट्री फार्म" : rawFarmName;
 
   return (
     <div className="grid gap-5">
@@ -168,7 +170,12 @@ function Home() {
                 {today ? formatDate(today) : ""}
               </div>
               <h1 className="mt-0.5 font-display text-xl font-extrabold leading-tight text-pine-foreground sm:text-2xl">
-                नमस्कार, <span data-no-translate>{farmDisplayName}</span>
+                नमस्कार,{" "}
+                {isDefaultFarmName ? (
+                  <span>{farmDisplayName}</span>
+                ) : (
+                  <span data-no-translate>{farmDisplayName}</span>
+                )}
               </h1>
             </div>
             {!unlocked ? (

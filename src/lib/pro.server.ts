@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isEbookAdminLinkConfigured } from "./ebook.server";
 import { PURCHASES, type PurchaseKind } from "./plans";
 import { computeProExpiry, normalizeIndianMobile } from "./pro";
 
@@ -45,6 +46,7 @@ export function getDeploymentHealth() {
     razorpayVerify: isRazorpayVerificationConfigured(),
     razorpayWebhook: isRazorpayWebhookConfigured(),
     supabaseAdmin: isSupabaseAdminConfigured(),
+    ebookAdminLink: isEbookAdminLinkConfigured(),
   };
 }
 

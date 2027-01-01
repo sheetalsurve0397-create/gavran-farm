@@ -9,11 +9,13 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
+import { AdminEbookButton } from "@/components/farm/admin-ebook-button";
+import { CustomerEbookButton } from "@/components/farm/customer-ebook-button";
 import { useMobileCheckout } from "@/components/farm/mobile-checkout-dialog";
 import { PageTitle, Panel, SectionHeader } from "@/components/farm/ui-bits";
 import { Button } from "@/components/ui/button";
 import { FREE_EBOOK_BUTTON_LABEL, PURCHASES } from "@/lib/plans";
-import { hasEbookAccess, useProStatus } from "@/lib/pro";
+import { hasEbookAccess, useIsAdmin, useProStatus } from "@/lib/pro";
 import { buildPageHead } from "@/lib/seo";
 
 const TITLE = "ई-बुक (₹99) | मराठी गावरान कुक्कुटपालन गाईड · GavRan Farm E-Book";
@@ -44,6 +46,7 @@ const CHAPTERS = [
 function EbookPage() {
   const { openCheckout } = useMobileCheckout();
   const pro = useProStatus();
+  const isAdmin = useIsAdmin();
   const canReadEbook = hasEbookAccess(pro);
 
   return (
@@ -68,13 +71,13 @@ function EbookPage() {
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
-            {canReadEbook ? (
-              <Button asChild variant="gold">
-                <a href={PURCHASES.yearly.freeEbookUrl} target="_blank" rel="noopener noreferrer">
-                  <span>{FREE_EBOOK_BUTTON_LABEL}</span>
-                  <ExternalLink className="size-4 shrink-0" />
-                </a>
-              </Button>
+            {isAdmin ? (
+              <AdminEbookButton label={FREE_EBOOK_BUTTON_LABEL} />
+            ) : canReadEbook ? (
+              <CustomerEbookButton
+                label={FREE_EBOOK_BUTTON_LABEL}
+                mobileNumber={pro.mobileNumber}
+              />
             ) : (
               <Button type="button" variant="gold" onClick={() => openCheckout("ebook")}>
                 ई-बुक खरेदी करा (₹{PURCHASES.ebook.price})

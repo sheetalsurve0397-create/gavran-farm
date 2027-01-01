@@ -285,7 +285,7 @@ function Reports() {
                 </div>
                 <RowActions
                   onEdit={() => open("daily", { editId: e.id })}
-                  onDelete={() => farm.deleteDaily(e.id)}
+                  onDelete={(reason) => farm.deleteDaily(e.id, reason)}
                 />
               </li>
             ))}
@@ -315,7 +315,7 @@ function Reports() {
                 </div>
                 <RowActions
                   onEdit={() => open("feed", { editId: p.id })}
-                  onDelete={() => farm.deleteFeedPurchase(p.id)}
+                  onDelete={(reason) => farm.deleteFeedPurchase(p.id, reason)}
                 />
               </li>
             ))}
@@ -345,7 +345,7 @@ function Reports() {
                 </div>
                 <RowActions
                   onEdit={() => open("expense", { editId: ex.id })}
-                  onDelete={() => farm.deleteExpense(ex.id)}
+                  onDelete={(reason) => farm.deleteExpense(ex.id, reason)}
                 />
               </li>
             ))}

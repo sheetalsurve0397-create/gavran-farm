@@ -1,3 +1,13 @@
+import {
+  GUIDE_DAY_FLOW_EN,
+  GUIDE_DAY_FLOW_HI,
+  GUIDE_FAQS_EN,
+  GUIDE_FAQS_HI,
+  GUIDE_LESSONS_EN,
+  GUIDE_LESSONS_HI,
+} from "./guide-content-i18n";
+import type { Lang } from "./i18n";
+
 export type GuideRoute =
   | "/"
   | "/plans"
@@ -484,3 +494,25 @@ export const GUIDE_FAQS: ReadonlyArray<GuideFaq> = [
     a: "‘मोफत सराव डेमो’ किंवा मुख्य पानावरील ‘नमुना डेटा (तात्पुरता सराव)’ वापरा. येथे केलेला कोणताही सराव तुमच्या खऱ्या हिशोबात मिसळत नाही.",
   },
 ];
+
+export function getGuideLessons(lang: Lang): ReadonlyArray<GuideLesson> {
+  if (lang === "mr") return GUIDE_LESSONS;
+  const map = lang === "en" ? GUIDE_LESSONS_EN : GUIDE_LESSONS_HI;
+  return GUIDE_LESSONS.map((lesson) => {
+    const tr = map[lesson.id];
+    return tr ? { ...lesson, ...tr } : lesson;
+  });
+}
+
+export function getGuideDayFlow(lang: Lang): ReadonlyArray<GuideDayStep> {
+  if (lang === "en") return GUIDE_DAY_FLOW_EN;
+  if (lang === "hi") return GUIDE_DAY_FLOW_HI;
+  return GUIDE_DAY_FLOW;
+}
+
+export function getGuideFaqs(lang: Lang): ReadonlyArray<GuideFaq> {
+  if (lang === "en") return GUIDE_FAQS_EN;
+  if (lang === "hi") return GUIDE_FAQS_HI;
+  return GUIDE_FAQS;
+}
+

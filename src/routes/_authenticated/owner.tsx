@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, LogOut, MessageSquareText, ShieldAlert, Trash2, Users } from "lucide-react";
+import { BookOpen, Check, LogOut, MessageSquareText, ShieldAlert, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AdminEbookButton } from "@/components/farm/admin-ebook-button";
 import { EmptyNote, PageTitle, Panel, SectionHeader, StatCard } from "@/components/farm/ui-bits";
 import { Stars } from "@/components/site/stars";
 import {
@@ -141,6 +142,25 @@ function OwnerContent() {
         <StatCard label={t("एकूण भेटी", "Total Visitors")} value={visitors.data != null ? fmtNum(visitors.data) : "—"} icon={Users} tint="sky" />
         <StatCard label={t("तपासणी बाकी", "Pending reviews")} value={fmtNum(pending)} icon={MessageSquareText} tint="rose" />
       </div>
+
+      <Panel className="border-gold/70 bg-pine text-pine-foreground">
+        <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
+          <div className="grid gap-1">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-gold">
+              <BookOpen className="size-4 shrink-0" />
+              <span>{t("संपूर्ण मराठी ई-बुक (Admin प्रवेश)", "Full Marathi E-Book (Admin Access)", "संपूर्ण मराठी ई-बुक (एडमिन एक्सेस)")}</span>
+            </div>
+            <p className="text-xs text-pine-foreground/85">
+              {t(
+                "कोणताही कोड न टाकता सर्व 50 धडे सुरक्षित अल्प-काळ लिंकने थेट उघडा.",
+                "Open all 50 chapters directly via a secure short-lived link with no code entry.",
+                "बिना कोई कोड डाले सुरक्षित अस्थायी लिंक से सभी 50 अध्याय सीधे खोलें।",
+              )}
+            </p>
+          </div>
+          <AdminEbookButton className="w-full sm:w-auto sm:min-w-44" />
+        </div>
+      </Panel>
 
       <Panel>
         <SectionHeader

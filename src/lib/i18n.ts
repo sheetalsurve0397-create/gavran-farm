@@ -249,6 +249,11 @@ const DYNAMIC_PATTERNS: Array<{
     hi: (_, y, e) =>
       `₹${y}/वर्ष का वार्षिक PRO लेने पर स्मार्ट ट्रैकर की सभी PRO सुविधाओं के साथ यह ₹${e} की मराठी ई-बुक बिल्कुल मुफ़्त मिलती है।`,
   },
+  {
+    re: /^अंदाजे दर:\s*(.+?)\s*\/\s*किलो$/,
+    en: (_, r) => `Est. rate: ${r} / kg`,
+    hi: (_, r) => `अनुमानित दर: ${r} / किलो`,
+  },
 ];
 
 function lookupExact(key: string, lang: Lang): string | null {
@@ -270,11 +275,26 @@ function lookup(text: string, lang: Lang): string | null {
   const direct = lookupExact(key, lang);
   if (direct) return text.replace(key, direct);
 
-  // Handle leading/trailing bullet separator (e.g. "· बदला", "· उशीर")
+  // Handle leading/trailing bullet separator (e.g. "· बदला", "· उशीर", "पक्षी ·", "· उधारी बाकी:")
   const leadBullet = key.match(/^(·\s*)(.+)$/);
   if (leadBullet) {
     const inner = lookupExact(leadBullet[2], lang);
     if (inner) return text.replace(key, `${leadBullet[1]}${inner}`);
+    if (leadBullet[2].endsWith(":")) {
+      const bare = leadBullet[2].slice(0, -1).trim();
+      const innerBare = lookupExact(bare, lang);
+      if (innerBare) return text.replace(key, `${leadBullet[1]}${innerBare}:`);
+    }
+  }
+  const trailBullet = key.match(/^(.+?)(\s*·)$/);
+  if (trailBullet) {
+    const inner = lookupExact(trailBullet[1].trim(), lang);
+    if (inner) return text.replace(key, `${inner}${trailBullet[2]}`);
+  }
+  if (key.endsWith(":")) {
+    const bare = key.slice(0, -1).trim();
+    const innerBare = lookupExact(bare, lang);
+    if (innerBare) return text.replace(key, `${innerBare}:`);
   }
 
   // Handle compound "A · B" phrases when each known part translates cleanly
@@ -282,10 +302,19 @@ function lookup(text: string, lang: Lang): string | null {
     const parts = key.split(" · ");
     let changed = false;
     const mapped = parts.map((p) => {
-      const trPart = lookupExact(p.trim(), lang);
+      const trimmed = p.trim();
+      const trPart = lookupExact(trimmed, lang);
       if (trPart) {
         changed = true;
         return trPart;
+      }
+      if (trimmed.endsWith(":")) {
+        const bare = trimmed.slice(0, -1).trim();
+        const trBare = lookupExact(bare, lang);
+        if (trBare) {
+          changed = true;
+          return `${trBare}:`;
+        }
       }
       return p;
     });

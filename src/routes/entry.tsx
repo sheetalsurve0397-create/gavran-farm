@@ -16,9 +16,11 @@ import {
   Wallet,
   Wheat,
 } from "lucide-react";
+import { useState } from "react";
 import { RowActions } from "@/components/farm/row-actions";
 import { useForms, type FormKind } from "@/components/farm/forms-context";
 import { useUpgradePrompt } from "@/components/farm/upgrade-prompt";
+import { Button } from "@/components/ui/button";
 import {
   EmptyNote,
   PageTitle,
@@ -201,9 +203,10 @@ function EntryPage() {
   const d = useFarm();
   const { open } = useForms();
   const { unlocked } = useUpgradePrompt();
+  const [showAll, setShowAll] = useState(false);
   const customerName = (id: string) => d.customers.find((c) => c.id === id)?.name ?? "रोख ग्राहक";
 
-  const items: Item[] = [
+  const allItems: Item[] = [
     ...d.daily.map((e) => ({
       id: e.id,
       date: e.date,
@@ -290,9 +293,8 @@ function EntryPage() {
       tint: "green" as Tint,
       icon: FlaskConical,
     })),
-  ]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 25);
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const items = showAll ? allItems : allItems.slice(0, 25);
 
   const correctionLog = d.correctionLog ?? [];
 
@@ -371,6 +373,17 @@ function EntryPage() {
             })}
           </ul>
         )}
+        {allItems.length > 25 ? (
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            className="mt-3 w-full"
+            onClick={() => setShowAll((v) => !v)}
+          >
+            {showAll ? "कमी दाखवा" : `सर्व नोंदी पहा (${fmtNum(allItems.length)})`}
+          </Button>
+        ) : null}
       </Panel>
 
       <Panel>
