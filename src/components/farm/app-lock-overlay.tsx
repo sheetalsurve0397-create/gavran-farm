@@ -1,22 +1,10 @@
-import { useRouterState } from "@tanstack/react-router";
 import { Delete, Fingerprint, Lock, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   getRemainingLockoutSeconds,
   handleVisibilityChange,
   isInIframe,
-  isProtectedPath,
   MAX_FAILED_ATTEMPTS,
   resetAppLock,
   useAppLockConfig,
@@ -34,7 +22,6 @@ export function AppLockOverlay() {
   const locked = useIsAppLocked();
   const { unlocked: proUnlocked } = useUpgradePrompt();
   const farmData = useFarm();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const canUseBiometric = config.biometricEnabled && proUnlocked;
 
@@ -48,7 +35,18 @@ export function AppLockOverlay() {
 
   const autoBioTriedRef = useRef(false);
 
-  const visible = config.enabled && locked && isProtectedPath(pathname);
+  // Lock the entire app whenever the owner has enabled App Lock on this device.
+  // Default state is disabled so visitors and search crawlers are never blocked.
+  const visible = config.enabled && locked;
+
+  useEffect(() => {
+    if (!visible) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [visible]);
 
   useEffect(() => {
     const onVisibility = () => handleVisibilityChange(proUnlocked);
@@ -374,33 +372,42 @@ export function AppLockOverlay() {
         </button>
       </div>
 
-      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
-        <AlertDialogContent data-no-translate>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+      {resetOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-no-translate
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl">
+            <h2 className="font-display text-lg font-bold text-foreground">
               {text("ॲप लॉक रीसेट करायचे का?", "ऐप लॉक रीसेट करना है?", "Reset App Lock?")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {text(
                 "यामुळे फक्त या डिव्हाइसवरील PIN व फिंगरप्रिंट लॉक बंद होईल. तुमच्या फार्मच्या नोंदी सुरक्षित राहतील.",
                 "इससे केवल इस डिवाइस का PIN और फिंगरप्रिंट लॉक बंद होगा। आपके फार्म के सभी रिकॉर्ड सुरक्षित रहेंगे।",
                 "This only removes the local PIN and fingerprint lock on this device. All your farm records remain safe.",
               )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{text("रद्द", "रद्द", "Cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setResetOpen(false);
-                resetAppLock();
-              }}
-            >
-              {text("लॉक रीसेट करा", "लॉक रीसेट करें", "Reset Lock")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setResetOpen(false)}>
+                {text("रद्द", "रद्द", "Cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  setResetOpen(false);
+                  resetAppLock();
+                }}
+              >
+                {text("लॉक रीसेट करा", "लॉक रीसेट करें", "Reset Lock")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
